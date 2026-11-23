@@ -125,18 +125,18 @@ const EmpTalent = (() => {
           <div class="form-field"><label>سمت</label><input type="text" maxlength="60" data-ceo="title" value="${e(C.title || "")}" placeholder="${isCo ? "مدیرعامل" : "مسئول فنی"}"></div>
           <div class="form-field full"><label>معرفی کوتاه</label><textarea rows="2" maxlength="400" data-ceo="bio">${e(C.bio || "")}</textarea></div>
           <div class="form-field"><label>لینکدین</label><input type="url" dir="ltr" maxlength="200" data-ceo="linkedin" value="${e(C.linkedin || "")}" placeholder="https://"></div>
-          <div class="form-field"><label>عکس</label><label class="btn btn-outline btn-sm">📷 انتخاب عکس<input type="file" accept="image/jpeg,image/png,image/webp" data-ceoimg hidden></label>${C.img ? ' <span class="chip teal">عکس دارد</span> <button type="button" class="btn btn-sm btn-ghost" data-rmceoimg>حذف عکس</button>' : ""}</div>
+          <div class="form-field"><label>عکس</label><label class="btn btn-outline btn-sm">انتخاب عکس<input type="file" accept="image/jpeg,image/png,image/webp" data-ceoimg hidden></label>${C.img ? ' <span class="chip teal">عکس دارد</span> <button type="button" class="btn btn-sm btn-ghost" data-rmceoimg>حذف عکس</button>' : ""}</div>
         </div></div>`;
-      const fileRow = (f, i, k) => `<li class="file-row"><span>📄 <bdi>${e(f.name)}</bdi></span><small class="muted">${e(f.size || "")}${f.kind ? " · " + e(f.kind) : ""}</small>${k === "documents" ? `<span class="chip ${f.status === "verified" ? "teal" : ""}">${f.status === "verified" ? "تأییدشده" : "در انتظار بررسی"}</span>` : ""}<button type="button" class="btn btn-sm btn-ghost danger" data-rmfile="${k}:${i}">حذف</button></li>`;
+      const fileRow = (f, i, k) => `<li class="file-row"><span><bdi>${e(f.name)}</bdi></span><small class="muted">${e(f.size || "")}${f.kind ? " · " + e(f.kind) : ""}</small>${k === "documents" ? `<span class="chip ${f.status === "verified" ? "teal" : ""}">${f.status === "verified" ? "تأییدشده" : "در انتظار بررسی"}</span>` : ""}<button type="button" class="btn btn-sm btn-ghost danger" data-rmfile="${k}:${i}">حذف</button></li>`;
       h += `<div class="panel"><h2>${isCo ? "کاتالوگ محصولات و فایل‌ها" : "بروشور و فهرست خدمات"}</h2>
           <p class="muted" style="font-size:13px">PDF یا تصویر، هر فایل تا ۱۰ مگابایت؛ در صفحه‌ی عمومی برای دانلود نمایش داده می‌شود.</p>
           <ul class="file-list">${D.catalogs.map((f, i) => fileRow(f, i, "catalogs")).join("")}</ul>
-          ${D.catalogs.length < 10 ? `<label class="btn btn-outline btn-sm">⬆ آپلود فایل<input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" multiple data-fup="catalogs" hidden></label>` : ""}</div>
+          ${D.catalogs.length < 10 ? `<label class="btn btn-outline btn-sm">آپلود فایل<input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" multiple data-fup="catalogs" hidden></label>` : ""}</div>
         <div class="panel"><h2>مدارک و احراز</h2>
           <p class="muted" style="font-size:13px">مدارک فقط برای مدیر سایت دیده می‌شود؛ پس از بررسی، نشان «مدارک تأییدشده» روی صفحه‌ی ${isCo ? "شرکت" : "مرکز"} می‌آید.</p>
           <ul class="file-list">${D.documents.map((f, i) => fileRow(f, i, "documents")).join("")}</ul>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select data-dockind aria-label="نوع مدرک">${Tax.list("docKinds").map(k => `<option>${e(k)}</option>`).join("")}</select>
-          <label class="btn btn-outline btn-sm">⬆ آپلود مدرک<input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" data-fup="documents" hidden></label></div></div>`;
+          <label class="btn btn-outline btn-sm">آپلود مدرک<input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" data-fup="documents" hidden></label></div></div>`;
       return h;
     }
     function draw() {
@@ -154,7 +154,7 @@ const EmpTalent = (() => {
         <div class="gal-edit">${D.gallery.map((g, i) => `<div><div class="gi" style="background:${e(g.c || "#94a3b8")}">${g.img ? `<img src="${e(g.img)}" alt="">` : "بدون تصویر"}</div>
           <input type="text" maxlength="60" data-gal="${i}" value="${e(g.t || "")}" placeholder="عنوان">
           <div style="display:flex"><button type="button" data-mv="${i}:-1" style="background:var(--navy-50);color:var(--navy-600)" ${i ? "" : "disabled"}>→</button><button type="button" data-rmg="${i}">حذف</button><button type="button" data-mv="${i}:1" style="background:var(--navy-50);color:var(--navy-600)" ${i < D.gallery.length - 1 ? "" : "disabled"}>←</button></div></div>`).join("")}</div>
-        ${D.gallery.length < 10 ? `<label class="btn btn-outline btn-sm" style="margin-top:12px">📷 افزودن تصویر<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-up hidden></label>` : ""}
+        ${D.gallery.length < 10 ? `<label class="btn btn-outline btn-sm" style="margin-top:12px">افزودن تصویر<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-up hidden></label>` : ""}
         <div style="margin-top:14px">${TUI.slider(D.gallery)}</div>
       </div>
 
@@ -262,7 +262,7 @@ const EmpTalent = (() => {
           ${hasTax ? `<datalist id="brand-list">${Tax.list("brands").map(b => `<option value="${e(b.name)}">${e(b.country || "")}</option>`).join("")}</datalist>` : ""}</div>
         <div class="form-field"><label>مدل</label><input type="text" maxlength="60" data-p="model" dir="ltr" value="${e(d.model || "")}"></div>
         <div class="form-field"><label>قیمت (تومان) — خالی = استعلامی</label><input type="number" min="0" data-p="price" data-num value="${e(d.price || "")}"></div>
-        <div class="form-field"><label>تصویر</label><label class="btn btn-outline btn-sm">📷 انتخاب تصویر<input type="file" accept="image/jpeg,image/png,image/webp" data-pimg hidden></label>${d.img ? ' <span class="chip teal">تصویر دارد</span> <button type="button" class="btn btn-sm btn-ghost" data-noimg>حذف تصویر</button>' : ""}</div>
+        <div class="form-field"><label>تصویر</label><label class="btn btn-outline btn-sm">انتخاب تصویر<input type="file" accept="image/jpeg,image/png,image/webp" data-pimg hidden></label>${d.img ? ' <span class="chip teal">تصویر دارد</span> <button type="button" class="btn btn-sm btn-ghost" data-noimg>حذف تصویر</button>' : ""}</div>
         <div class="form-field full"><label>توضیحات</label><textarea rows="3" maxlength="1000" data-p="desc">${e(d.desc || "")}</textarea></div>
         ${hasTax && Tax.catFields(d.cat).length ? `<div class="form-field full"><label>ویژگی‌های ${e(Tax.name("categories", d.cat))} <small class="muted">(فیلدها را مدیر سایت برای هر دسته تعریف می‌کند؛ آزمایشگاه‌ها با همین‌ها فیلتر می‌کنند)</small></label>
           <div class="form-grid">${Tax.catFields(d.cat).map(f => `<div class="form-field"><label>${e(f.label)}${f.unit ? ` (${e(f.unit)})` : ""}</label>${f.type === "select"
@@ -367,7 +367,7 @@ const EmpTalent = (() => {
       const blocks = TUI.byDevice(R.skills);
       if (!blocks.some(b => !b.device)) blocks.push({ device: "", base: null, items: [] });
       return blocks.map(b => `<div class="sd-block${b.device ? "" : " sd-plain"}">
-        <div class="sd-head"><b>${b.device ? "🔧 دستگاه: " + e(name.skill(b.device)) : "مهارت‌های بدون دستگاه خاص"}</b>${b.device ? `<button type="button" class="btn btn-sm btn-ghost danger" data-rmdev="${e(b.device)}">حذف دستگاه</button>` : ""}</div>
+        <div class="sd-head"><b>${b.device ? "دستگاه: " + e(name.skill(b.device)) : "مهارت‌های بدون دستگاه خاص"}</b>${b.device ? `<button type="button" class="btn btn-sm btn-ghost danger" data-rmdev="${e(b.device)}">حذف دستگاه</button>` : ""}</div>
         ${b.base ? reqRow(b.base.s, b.base.i, "کار با دستگاه (کلی)") : ""}
         ${b.items.map(({ s: x, i }) => reqRow(x, i, e(name.skill(x.id)))).join("") || (b.device ? "" : '<div class="empty-inline">موردی ندارد.</div>')}
         <div class="sd-add">${TUI.picker({ multi: true, options: O.plainSkills().filter(o => !b.items.some(({ s: x }) => x.id === o[0])), value: [], addLabel: b.device ? "مهارت روی این دستگاه" : "مهارت",

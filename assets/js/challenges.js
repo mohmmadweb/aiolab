@@ -119,7 +119,7 @@ const sponsorRequests = {
 };
 
 /* ---------- قطعه‌های نمایشی مشترک ---------- */
-const CH_MEDALS = ["", "🥇", "🥈", "🥉"];
+const CH_MEDALS = ["", "۱", "۲", "۳"];
 function challengeSponsorHTML(c, compact) {
   const o = _chOrg(c.sponsorOrgId);
   if (!o) return compact ? "" : `<div class="ch-sponsor none">جایزه‌ی این چالش را آیولب تأمین کرده است · <a href="employer.html#sponsor">اسپانسر چالش بعدی شوید</a></div>`;
@@ -133,7 +133,7 @@ function challengeCardHTML(c) {
       ${c.status === "open" ? `<span class="chip amber">${c.daysLeft > 0 ? _chFa(c.daysLeft) + " روز مانده" : "آخرین روز"}</span>` : `<span class="chip">${CH_STATUS[c.status]}</span>`}</div>
     <h3>${_chE(c.title)}</h3>
     <p>${_chE(String(c.question).split("\n")[0].slice(0, 120))}…</p>
-    <div class="ch-card-foot"><span>🏆 ${_chE(c.prize)}</span><span>👥 ${_chFa(c.participantsShown || c.participants || 0)} شرکت‌کننده</span></div>
+    <div class="ch-card-foot"><span>${_chE(c.prize)}</span><span>${_chFa(c.participantsShown || c.participants || 0)} شرکت‌کننده</span></div>
     <small class="muted">طراح: ${_chE(c.owner || AIO_CH_OWNERS[c.id] || "آکادمی آیولب")}${o ? " · با حمایت " + _chE(o.name) : ""}</small>
   </a>`;
 }
@@ -171,7 +171,7 @@ const ChallengeMine = {
     const me = (Auth.user || {}).name;
     el.innerHTML = `<div class="ch-mine">${rows.map(({ c, e }) => {
       const w = (c.winners || []).find(x => x.self || (me && x.name === me));
-      const st = w ? `<span class="chip teal">${CH_MEDALS[w.rank]} رتبه ${_chFa(w.rank)}</span>`
+      const st = w ? `<span class="chip teal">رتبه ${_chFa(w.rank)}</span>`
         : !e.text ? `<span class="chip amber">پرداخت شده — پاسخ ارسال نشده</span>`
         : c.status === "closed" ? `<span class="chip">پایان‌یافته</span>` : `<span class="chip sky">در انتظار داوری</span>`;
       return `<div class="order-item"><span class="oi-code">${CH_PERIODS[c.period]}</span>

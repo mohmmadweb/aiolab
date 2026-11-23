@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#0f172a">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='4' y='4' width='40' height='40' rx='12' fill='%230d9488'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-<link rel="stylesheet" href="assets/css/style.css?v=20261123a">
+<link rel="stylesheet" href="assets/css/style.css?v=20261123b">
 <style>body{background:var(--navy-50)}</style>
 </head>
 <body data-page="courses.html">
@@ -49,13 +49,13 @@
 
 <footer id="site-footer" class="site-footer"></footer>
 
-<script src="assets/js/geo.js?v=20261123a"></script>
-<script src="assets/js/data.js?v=20261123a"></script>
-<script src="assets/js/talent-data.js?v=20261123a"></script>
-<script src="assets/js/match.js?v=20261123a"></script>
-<script src="assets/js/talent-ui.js?v=20261123a"></script>
-<script src="assets/js/i18n.js?v=20261123a"></script>
-<script src="assets/js/app.js?v=20261123a"></script>
+<script src="assets/js/geo.js?v=20261123b"></script>
+<script src="assets/js/data.js?v=20261123b"></script>
+<script src="assets/js/talent-data.js?v=20261123b"></script>
+<script src="assets/js/match.js?v=20261123b"></script>
+<script src="assets/js/talent-ui.js?v=20261123b"></script>
+<script src="assets/js/i18n.js?v=20261123b"></script>
+<script src="assets/js/app.js?v=20261123b"></script>
 <script>
 let C, L = [], idx = 0;
 
@@ -138,7 +138,7 @@ function contentHTML(l) {
     : ["مطالعه دستورالعمل تمرین", "انجام مراحل عملی", "ثبت نتیجه در برگه تمرین", "مقایسه با پاسخ نمونه"];
   return `
     <div class="lab-box">
-      <h3>${l.type === "project" ? "🎯 پروژه" : "🧪 تمرین عملی"}: ${l.t}</h3>
+      <h3>${l.type === "project" ? "پروژه" : "تمرین عملی"}: ${l.t}</h3>
       <p>${l.type === "project" ? "پروژه پایانی، جمع‌بندی مهارت‌های این دوره است و توسط مدرس بازبینی می‌شود." : "این تمرین را با داده یا ابزار واقعی انجام دهید و مراحل را تیک بزنید."} زمان تقریبی: ${fa(l.min)} دقیقه.</p>
       <div class="lab-steps">${steps.map((s, i) => `<label><input type="checkbox" onchange="labCheck()"> ${fa(i + 1)}. ${s}</label>`).join("")}</div>
       <p id="lab-hint" style="margin-top:10px;font-size:12.5px;color:var(--navy-400)">همه مراحل را تیک بزنید تا دکمه تکمیل فعال شود.</p>
@@ -152,8 +152,8 @@ function slidesHTML(l) {
   slideAt = Math.min(slideAt, deck.length - 1);
   const sl = deck[slideAt], esc = x => String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;");
   const file = l.file && l.file.name
-    ? (l.file.data ? `<a class="btn btn-sm btn-outline" href="${l.file.data}" download="${esc(l.file.name)}">⬇ دانلود ${esc(l.file.name)}</a>`
-                   : `<button class="btn btn-sm btn-outline" onclick="toast('دانلود فایل اصلی در نسخه‌ی متصل به سرور فعال است (دمو)')">⬇ دانلود <span dir="ltr">${esc(l.file.name)}</span></button>`)
+    ? (l.file.data ? `<a class="btn btn-sm btn-outline" href="${l.file.data}" download="${esc(l.file.name)}">دانلود ${esc(l.file.name)}</a>`
+                   : `<button class="btn btn-sm btn-outline" onclick="toast('دانلود فایل اصلی در نسخه‌ی متصل به سرور فعال است (دمو)')">دانلود <span dir="ltr">${esc(l.file.name)}</span></button>`)
     : "";
   return `
     <div class="slide-box">
@@ -181,7 +181,7 @@ function quizHTML(l) {
   window._quiz = qs3;
   return `
     <div class="quiz-box">
-      <h3>✔ آزمون ماژول ${fa(l.mi + 1)}</h3>
+      <h3>✓ آزمون ماژول ${fa(l.mi + 1)}</h3>
       <p>${fa(qs3.length)} سؤال · حد نصاب قبولی ${fa(Math.ceil(qs3.length * 0.66))} پاسخ درست · قابل تکرار</p>
       ${qs3.map((q, i) => `<div class="qz-q"><b>${fa(i + 1)}. ${q.q}</b>${q.opts.map(o => `<label><input type="radio" name="qz${i}" value="${o.replace(/"/g, "&quot;")}"> ${o}</label>`).join("")}</div>`).join("")}
       <div id="qz-result"></div>
@@ -220,15 +220,15 @@ function issueCert() {
   if (!C.cert) return;
   if (MyCerts.all().some(c => c.courseId === C.id)) return;
   const code = "AIO-C" + C.id + "-" + String(hash(Auth.user.name + C.id)).slice(0, 6);
-  MyCerts.add({ type: "course", courseId: C.id, title: "گواهی دوره: " + C.title, badge: "🎓", score: 100, code, date: "۱۴۰۵/۰۴/۰۵", issuer: provider(C.providerId).name + " + آیولب" });
-  toast("🎓 گواهی دوره صادر و به رزومه شما اضافه شد");
+  MyCerts.add({ type: "course", courseId: C.id, title: "گواهی دوره: " + C.title, badge: "grad", score: 100, code, date: "۱۴۰۵/۰۴/۰۵", issuer: provider(C.providerId).name + " + آیولب" });
+  toast("گواهی دوره صادر و به رزومه شما اضافه شد");
 }
 function renderDone(pr) {
   const box = document.getElementById("done-strip");
   if (pr.pct < 100) { box.innerHTML = ""; return; }
   const cert = MyCerts.all().find(c => c.courseId === C.id);
   box.innerHTML = `<div class="learn-done">
-    <b>🎉 دوره را کامل کردید!</b>
+    <b>دوره را کامل کردید!</b>
     <p>${cert ? `گواهی «${C.title}» با کد رهگیری <b>${cert.code}</b> صادر شد و روی رزومه شما قرار گرفت.` : "این دوره گواهی ندارد، اما پیشرفت شما ذخیره شد."}</p>
     <a class="btn btn-primary btn-sm" href="dashboard.html#certs">مشاهده گواهی‌ها</a>
     ${C.relatedExamId ? `<a class="btn btn-outline btn-sm" href="exam.html?id=${C.relatedExamId}">شرکت در آزمون مهارت مرتبط</a>` : ""}

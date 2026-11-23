@@ -254,7 +254,7 @@ ${(c.langs || []).length ? `<h2>زبان</h2><div class="tags">${c.langs.map(l =
       ${exp.length ? `<div class="cd-timeline">${exp.map(x => `<div><b>${e(name.role(x.role))}</b> — ${e(x.orgName || "")}<small>${e(AioDate.toJ(x.start, true))} تا ${x.end ? e(AioDate.toJ(x.end, true)) : "اکنون"} · ${e(AioDate.durText(AioDate.months(x.start, x.end)))} · ${e(name.dept(x.dept))}</small></div>`).join("")}</div>` : '<p class="muted">بدون سابقه کاری</p>'}
       <h3>تحصیلات</h3>${(c.education || []).map(x => `<p>${e(name.degree(x.degree))} ${e(x.field)} — ${e(name.uni(x.uni))} <small class="muted">${x.start ? fa(x.start - 621) : ""}${x.end ? "–" + fa(x.end - 621) : " (در حال تحصیل)"}</small></p>`).join("") || '<p class="muted">—</p>'}
       <h3>مهارت‌ها و دستگاه‌ها</h3>${skillTags(c.skills || [])}
-      ${courseCertsOf(c).length ? `<h3>گواهی دوره‌های آکادمی آیولب</h3><div class="tag-list">${courseCertsOf(c).map(id => `<a class="tag" href="course.html?id=${e(id)}">🎓 ${e(name.course(id))}</a>`).join("")}</div>` : ""}
+      ${courseCertsOf(c).length ? `<h3>گواهی دوره‌های آکادمی آیولب</h3><div class="tag-list">${courseCertsOf(c).map(id => `<a class="tag" href="course.html?id=${e(id)}">${e(name.course(id))}</a>`).join("")}</div>` : ""}
       ${(c.licenses || []).length ? `<h3>مدارک و پروانه‌ها</h3><div class="tag-list">${c.licenses.map(l => `<span class="tag">${e(name.license(l.id))}${l.expires && l.expires < new Date().toISOString().slice(0, 7) ? " (منقضی)" : ""}</span>`).join("")}</div>` : ""}
       ${(c.langs || []).length ? `<h3>زبان</h3><div class="tag-list">${c.langs.map(l => `<span class="tag">${e(name.lang(l.id))} · ${e(name.langLevel(l.lvl))}</span>`).join("")}</div>` : ""}
       <h3>ترجیحات</h3><p>نوع همکاری: ${e((c.wantTypes || []).join("، ") || "—")} · شیفت: ${e((c.wantShifts || []).join("، ") || "—")} · حقوق درخواستی: ${c.salaryMin ? fa(c.salaryMin) + (c.salaryMax ? " تا " + fa(c.salaryMax) : "") + " میلیون" : "توافقی"}</p>
@@ -392,7 +392,7 @@ ${(c.langs || []).length ? `<h2>زبان</h2><div class="tags">${c.langs.map(l =
     opt = opt || {};
     const tag = s => `<span class="tag">${e(name.skill(s.id))} · ${e(name.level(s.lvl))}${opt.req && s.w ? " · وزن " + fa(s.w) : ""}${opt.req && s.must ? " · کلیدی" : ""}</span>`;
     return byDevice(list).map(b => `<div class="sd-tags">${b.device
-      ? `<b class="sd-dev">🔧 ${e(name.skill(b.device))}${b.base ? ` <small>${opt.req ? "حداقل " : ""}${e(name.level(b.base.s.lvl))}${opt.req && b.base.s.must ? " · کلیدی" : ""}</small>` : ""}</b>`
+      ? `<b class="sd-dev">${e(name.skill(b.device))}${b.base ? ` <small>${opt.req ? "حداقل " : ""}${e(name.level(b.base.s.lvl))}${opt.req && b.base.s.must ? " · کلیدی" : ""}</small>` : ""}</b>`
       : (byDevice(list).length > 1 ? '<b class="sd-dev sd-none">بدون دستگاه خاص</b>' : "")}
       <div class="tag-list">${b.items.map(({ s }) => tag(s)).join("")}</div></div>`).join("");
   }
@@ -401,7 +401,7 @@ ${(c.langs || []).length ? `<h2>زبان</h2><div class="tags">${c.langs.map(l =
     const imp = w => `<div class="cc-progress" style="width:90px" title="اهمیت ${fa(w)} از ۱۰"><i style="width:${(+w || 0) * 10}%"></i></div>`;
     const row = (s, label) => `<tr><td>${label}${s.must ? ' <span class="chip sm warn">کلیدی</span>' : ""}</td><td>${e(name.level(s.lvl))}</td><td>${imp(s.w)}</td></tr>`;
     return `<div class="table-wrap"><table class="data sd-table"><thead><tr><th>مهارت</th><th>سطح لازم</th><th>اهمیت</th></tr></thead><tbody>
-      ${byDevice(list).map(b => (b.device ? `<tr class="sd-row-dev"><td colspan="3">🔧 دستگاه: ${e(name.skill(b.device))}</td></tr>` + (b.base ? row(b.base.s, "کار با دستگاه") : "")
+      ${byDevice(list).map(b => (b.device ? `<tr class="sd-row-dev"><td colspan="3">دستگاه: ${e(name.skill(b.device))}</td></tr>` + (b.base ? row(b.base.s, "کار با دستگاه") : "")
         : (byDevice(list).length > 1 ? '<tr class="sd-row-dev"><td colspan="3">بدون دستگاه خاص</td></tr>' : "")) + b.items.map(({ s }) => row(s, e(name.skill(s.id)))).join("")).join("")}
       </tbody></table></div>`;
   }

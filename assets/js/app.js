@@ -48,6 +48,10 @@ const LOGO_SVG = `<svg class="logo-mark" viewBox="0 0 48 48" fill="none">
   <circle cx="27" cy="34" r="1.2" fill="#5eead4"/>
 </svg>`;
 
+/* نشان آزمون/گواهی: کلید آیکن (drop, shield, …) یا مقدار قدیمی ذخیره‌شده؛ همیشه آیکن خطی رسمی برمی‌گرداند */
+const BADGE_ALIAS = { "\u{1FA78}": "drop", "\u{1F6E1}\u{FE0F}": "shield", "\u{1F6E1}": "shield", "\u{1F9E4}": "flask", "\u{1F9EC}": "dna", "\u{1F52C}": "scope", "\u{1F396}\u{FE0F}": "shield", "\u{1F396}": "shield", "\u{1F393}": "grad" };
+function badgeHTML(b) { const k = BADGE_ALIAS[b] || b; return ICONS[k] || ICONS.shield; }
+
 /* ---------- Demo auth (localStorage) ---------- */
 /* چهار پرسونا:
    کارجو      → role "seeker" (stage: "pro" | "student")؛ «volunteer» (داوطلب قبلی) همان کارجو با stage=student است
@@ -430,7 +434,7 @@ function labCardHTML(l) {
   return `
     <a class="lab-card" href="lab.html?id=${l.id}">
       <div class="job-logo" style="background:${l.color}">${l.name.replace("آزمایشگاه ", "").replace("شرکت ", "").charAt(0)}</div>
-      <h3>${l.name} ${l.verified ? "✔️" : ""}</h3>
+      <h3>${l.name} ${l.verified ? "✓" : ""}</h3>
       <p>${l.type} · ${l.city}</p>
       <div class="lc-rate">${starsHTML(l.rating)}<b>${fa(l.rating)}</b><span>(${fa(l.ratingCount)} نظر)</span></div>
       <div class="lc-salary">میانگین حقوق: <b>${fa(l.avgSalary)}</b> میلیون تومان</div>
@@ -774,7 +778,7 @@ function pathCardHTML(p) {
         <span>${fa(list.length)} دوره</span><span>${fa(hours)} ساعت</span><span>${p.level}</span>
         ${ratingHTML(p.rating, null)}
       </div>
-      ${pr.started ? `<div class="cc-progress"><i style="width:${pr.pct}%"></i></div><small class="cc-pct">${fa(pr.pct)}٪ مسیر طی شده</small>` : `<span class="pc-role">🎯 ${p.role}</span>`}
+      ${pr.started ? `<div class="cc-progress"><i style="width:${pr.pct}%"></i></div><small class="cc-pct">${fa(pr.pct)}٪ مسیر طی شده</small>` : `<span class="pc-role">${p.role}</span>`}
     </a>`;
 }
 

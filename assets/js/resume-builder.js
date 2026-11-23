@@ -179,7 +179,7 @@ const ResumeBuilder = (() => {
 
       <div class="panel rb-section"><div class="syllabus-head"><div><h2>مهارت‌ها و دستگاه‌ها</h2><p>بگویید «با دستگاه X، مهارت Y را دارم»: برای هر دستگاه یک بلوک بسازید و مهارت‌هایی را که روی آن انجام می‌دهید با سطح (۱ آشنایی تا ۵ خبره) اضافه کنید. یک مهارت می‌تواند زیر چند دستگاه بیاید؛ مهارت‌های بدون دستگاه (مثل ارتباط با مراجع) در بلوک آخر.</p></div></div>
         ${blocks.map(b => b.device ? `<div class="sd-block">
-          <div class="sd-head"><b>🔧 دستگاه: ${e(name.skill(b.device))}</b><button type="button" class="btn btn-sm btn-ghost danger" data-deldev="${e(b.device)}">حذف دستگاه</button></div>
+          <div class="sd-head"><b>دستگاه: ${e(name.skill(b.device))}</b><button type="button" class="btn btn-sm btn-ghost danger" data-deldev="${e(b.device)}">حذف دستگاه</button></div>
           ${b.base ? lvRow("کار با دستگاه (کلی)", b.base.i, "skills:" + b.base.i) : ""}
           ${b.items.map(({ s: x, i }) => lvRow(e(name.skill(x.id)), i, "skills:" + i)).join("")}
           <div class="sd-add">${TUI.picker({ multi: true, options: O.plainSkills().filter(o => !b.items.some(({ s: x }) => x.id === o[0])), value: [], addLabel: "مهارت روی این دستگاه",
@@ -209,7 +209,7 @@ const ResumeBuilder = (() => {
 
       <div class="panel"><h2>رزومه PDF <small class="muted" style="font-weight:400">(اختیاری)</small></h2>
         <p style="margin-bottom:12px">موتور تطبیق فقط از داده‌های ساخت‌یافته‌ی بالا استفاده می‌کند؛ فایل PDF فقط ضمیمه‌ی درخواست‌هاست.</p>
-        ${opts.filePanel ? opts.filePanel() : `<button type="button" class="btn btn-outline" onclick="toast('بارگذاری فایل در نسخه متصل به سرور فعال است')">📎 بارگذاری فایل PDF</button>`}</div>
+        ${opts.filePanel ? opts.filePanel() : `<button type="button" class="btn btn-outline" onclick="toast('بارگذاری فایل در نسخه متصل به سرور فعال است')">بارگذاری فایل PDF</button>`}</div>
 
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px">
         <span class="muted" style="font-size:13px">${R.updated ? "آخرین ذخیره: " + e(AioDate.toJ(R.updated)) : "هنوز ذخیره نشده"}</span>

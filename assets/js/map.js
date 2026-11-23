@@ -78,7 +78,7 @@ function renderLabsMap(elId, labs, onSelect) {
     const jobsCount = (typeof AIO_JOBS !== "undefined") ? AIO_JOBS.filter(j => j.labId === l.id).length : 0;
     m.bindPopup(`
       <div class="map-pop">
-        <b>${l.name} ${l.verified ? "✔️" : ""}</b>
+        <b>${l.name} ${l.verified ? "✓" : ""}</b>
         <span class="mp-type">${l.type} · ${l.city}</span>
         <div class="mp-row">
           <span class="mp-star">★ ${l.rating.toLocaleString("fa-IR")}</span>
@@ -120,7 +120,7 @@ function renderPickerMap(elId, opts) {
   let marker = null;
   function place(latlng) {
     if (marker) marker.setLatLng(latlng);
-    else marker = L.marker(latlng, { icon: aioPin("#0d9488", "📍"), draggable: true }).addTo(map)
+    else marker = L.marker(latlng, { icon: aioPin("#0d9488", "•"), draggable: true }).addTo(map)
       .on("dragend", e => opts.onPick && opts.onPick(e.target.getLatLng()));
     opts.onPick && opts.onPick(marker.getLatLng());
   }

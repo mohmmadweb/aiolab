@@ -17,7 +17,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='4' y='4' width='40' height='40' rx='12' fill='%230d9488'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="assets/css/style.css?v=20261123a">
+<link rel="stylesheet" href="assets/css/style.css?v=20261123b">
 </head>
 <body data-page="companies.html" data-orgtype="company">
 
@@ -36,7 +36,7 @@
 
     <!-- Tabs -->
     <div class="view-tabs">
-      <button class="vt active" data-view="map" onclick="setView('map')">🗺️ <span data-i18n="labs.map">نمایش روی نقشه</span></button>
+      <button class="vt active" data-view="map" onclick="setView('map')"><span data-i18n="labs.map">نمایش روی نقشه</span></button>
       <button class="vt" data-view="list" onclick="setView('list')">☰ <span data-i18n="labs.list">نمایش فهرستی</span></button>
       <span class="vt-count"><b id="lab-count">۰</b> <span>شرکت ثبت‌شده</span></span>
       <a href="employer.html#addlab" class="btn btn-primary vt-add">+ ثبت شرکت من</a>
@@ -102,14 +102,14 @@
 <footer id="site-footer" class="site-footer"></footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="assets/js/geo.js?v=20261123a"></script>
-<script src="assets/js/data.js?v=20261123a"></script>
-<script src="assets/js/talent-data.js?v=20261123a"></script>
-<script src="assets/js/match.js?v=20261123a"></script>
-<script src="assets/js/talent-ui.js?v=20261123a"></script>
-<script src="assets/js/i18n.js?v=20261123a"></script>
-<script src="assets/js/app.js?v=20261123a"></script>
-<script src="assets/js/map.js?v=20261123a"></script>
+<script src="assets/js/geo.js?v=20261123b"></script>
+<script src="assets/js/data.js?v=20261123b"></script>
+<script src="assets/js/talent-data.js?v=20261123b"></script>
+<script src="assets/js/match.js?v=20261123b"></script>
+<script src="assets/js/talent-ui.js?v=20261123b"></script>
+<script src="assets/js/i18n.js?v=20261123b"></script>
+<script src="assets/js/app.js?v=20261123b"></script>
+<script src="assets/js/map.js?v=20261123b"></script>
 <script>
 let mapApi = null, currentList = [];
 /* این صفحه فقط یک نوع سازمان را نشان می‌دهد: آزمایشگاه‌ها (labs.html) یا شرکت‌ها (companies.html) */
@@ -181,7 +181,7 @@ function render() {
     <button class="ms-item" onclick="focusLab(${l.id})">
       <span class="ms-dot" style="background:${l.color}"></span>
       <div class="ms-body">
-        <b>${l.name} ${l.verified ? "✔️" : ""}</b>
+        <b>${l.name} ${l.verified ? "✓" : ""}</b>
         <span>${l.city} · ${l.tagline || sectorName(l.sector)}</span>
         <div class="ms-meta">
           ${starsHTML(l.rating)} <b>${fa(l.rating)}</b>

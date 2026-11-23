@@ -16,7 +16,7 @@
 <meta property="og:url" content="https://demo.aiolab.ir/exam.html">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='4' y='4' width='40' height='40' rx='12' fill='%230d9488'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-<link rel="stylesheet" href="assets/css/style.css?v=20261123a">
+<link rel="stylesheet" href="assets/css/style.css?v=20261123b">
 <style>body{background:var(--navy-50)}</style>
 </head>
 <body data-page="exams.html">
@@ -30,7 +30,7 @@
   <!-- ===== Intro ===== -->
   <div id="intro" class="exam-panel">
     <div class="ep-head">
-      <div class="ex-badge big" id="i-badge">🎖️</div>
+      <div class="ex-badge big" id="i-badge"></div>
       <div>
         <h1 id="i-title">…</h1>
         <div class="ex-by" id="i-by"></div>
@@ -89,24 +89,24 @@
 
 <footer id="site-footer" class="site-footer"></footer>
 
-<script src="assets/js/geo.js?v=20261123a"></script>
-<script src="assets/js/data.js?v=20261123a"></script>
-<script src="assets/js/talent-data.js?v=20261123a"></script>
-<script src="assets/js/match.js?v=20261123a"></script>
-<script src="assets/js/talent-ui.js?v=20261123a"></script>
-<script src="assets/js/i18n.js?v=20261123a"></script>
-<script src="assets/js/app.js?v=20261123a"></script>
+<script src="assets/js/geo.js?v=20261123b"></script>
+<script src="assets/js/data.js?v=20261123b"></script>
+<script src="assets/js/talent-data.js?v=20261123b"></script>
+<script src="assets/js/match.js?v=20261123b"></script>
+<script src="assets/js/talent-ui.js?v=20261123b"></script>
+<script src="assets/js/i18n.js?v=20261123b"></script>
+<script src="assets/js/app.js?v=20261123b"></script>
 <script>
 let EX = null, answers = [], idx = 0, timeLeft = 0, timerId = null;
 
 document.addEventListener("DOMContentLoaded", () => {
   EX = AIO_EXAMS.find(e => e.id === Number(qs("id"))) || AIO_EXAMS[0];
   const l = lab(EX.authorLabId);
-  document.getElementById("i-badge").textContent = EX.badge;
+  document.getElementById("i-badge").innerHTML = badgeHTML(EX.badge);
   document.getElementById("i-title").textContent = EX.title;
   document.getElementById("bc-exam").textContent = EX.title;
   injectBreadcrumbLD(EX.title);
-  document.getElementById("i-by").textContent = "طراح آزمون: " + l.name + (l.verified ? " ✔️" : "");
+  document.getElementById("i-by").textContent = "طراح آزمون: " + l.name + (l.verified ? " ✓" : "");
   document.getElementById("i-desc").textContent = EX.desc;
   document.getElementById("i-meta").innerHTML = `
     <div><b>${fa(EX.questions.length)}</b><span>سؤال چندگزینه‌ای</span></div>
@@ -175,8 +175,8 @@ function finishExam(auto) {
 
   document.getElementById("res-hero").innerHTML = passed ? `
     <div class="rh pass">
-      <div class="rh-icon">${EX.badge}</div>
-      <h1>قبول شدید! 🎉</h1>
+      <div class="rh-icon">${badgeHTML(EX.badge)}</div>
+      <h1>قبول شدید! </h1>
       <p>نمره شما <b>${fa(score)}٪</b> از حد نصاب <b>${fa(EX.passScore)}٪</b></p>
       <div class="cert-strip">
         <b>گواهی «${EX.title}»</b>
@@ -186,7 +186,7 @@ function finishExam(auto) {
       <p class="rh-note">از این پس پروفایل شما نشان مهارت تأییدشده دارد و در فیلتر «دارای نشان مهارت» بانک رزومه کارفرمایان نمایش داده می‌شود.</p>
     </div>` : `
     <div class="rh fail">
-      <div class="rh-icon">📘</div>
+      <div class="rh-icon">${ICONS.doc}</div>
       <h1>این بار نشد</h1>
       <p>نمره شما <b>${fa(score)}٪</b> — حد نصاب قبولی <b>${fa(EX.passScore)}٪</b> است.</p>
       <p class="rh-note">این نمره در پروفایل عمومی شما نمایش داده نمی‌شود. می‌توانید پس از ۷ روز دوباره شرکت کنید. دوره پیشنهادی برای آمادگی در بخش «آموزش و رشد حرفه‌ای» موجود است.</p>

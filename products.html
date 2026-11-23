@@ -16,7 +16,7 @@
 <meta property="og:url" content="https://demo.aiolab.ir/products.html">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='4' y='4' width='40' height='40' rx='12' fill='%230d9488'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-<link rel="stylesheet" href="assets/css/style.css?v=20261123a">
+<link rel="stylesheet" href="assets/css/style.css?v=20261123b">
 </head>
 <body data-page="products.html">
 
@@ -33,7 +33,7 @@
   <div class="container">
     <div class="mk-tabs" role="tablist">
       <button type="button" role="tab" data-tab="products" class="on">محصولات و تجهیزات</button>
-      <button type="button" role="tab" data-tab="repair">🔧 یافتن تعمیرکار</button>
+      <button type="button" role="tab" data-tab="repair">یافتن تعمیرکار</button>
     </div>
 
     <!-- جستجوی پارامتریک محصول: همه‌ی فیلترها از طبقه‌بندی پویا -->
@@ -77,14 +77,14 @@
 
 <footer id="site-footer" class="site-footer"></footer>
 
-<script src="assets/js/geo.js?v=20261123a"></script>
-<script src="assets/js/data.js?v=20261123a"></script>
-<script src="assets/js/talent-data.js?v=20261123a"></script>
-<script src="assets/js/match.js?v=20261123a"></script>
-<script src="assets/js/talent-ui.js?v=20261123a"></script>
-<script src="assets/js/i18n.js?v=20261123a"></script>
-<script src="assets/js/app.js?v=20261123a"></script>
-<script src="assets/js/marketplace.js?v=20261123a"></script>
+<script src="assets/js/geo.js?v=20261123b"></script>
+<script src="assets/js/data.js?v=20261123b"></script>
+<script src="assets/js/talent-data.js?v=20261123b"></script>
+<script src="assets/js/match.js?v=20261123b"></script>
+<script src="assets/js/talent-ui.js?v=20261123b"></script>
+<script src="assets/js/i18n.js?v=20261123b"></script>
+<script src="assets/js/app.js?v=20261123b"></script>
+<script src="assets/js/marketplace.js?v=20261123b"></script>
 <script>
 const $ = id => document.getElementById(id);
 const opts = (list, sel) => list.map(x => `<option value="${TUI.e(x[0])}" ${String(x[0]) === String(sel || "") ? "selected" : ""}>${TUI.e(x[1])}</option>`).join("");
@@ -170,7 +170,7 @@ function renderRepair() {
   const e = TUI.e;
   $("r-list").innerHTML = [...byOrg.values()].map(({ org, rows }) => `<div class="panel rep-card">
       <div class="rep-head"><a href="lab.html?id=${org.id}" class="rep-org"><span class="job-logo" style="background:${org.color}">${e(org.name.replace("شرکت ", "").charAt(0))}</span>
-        <span><b>${e(org.name)}${org.verified ? " ✔️" : ""}</b><small>${e(org.city)} · ${orgCompanyTypes(org).map(t => e(Tax.name("companyTypes", t))).join("، ")}</small></span></a>
+        <span><b>${e(org.name)}${org.verified ? " ✓" : ""}</b><small>${e(org.city)} · ${orgCompanyTypes(org).map(t => e(Tax.name("companyTypes", t))).join("، ")}</small></span></a>
         <button type="button" class="btn btn-primary btn-sm" data-ri="${REQ.push({ kind: "repair", toOrg: org.id, repair: Object.assign({}, f, { item: f.item || rows[0].item, brand: f.brand || rows[0].brand }) }) - 1}">درخواست تعمیر</button></div>
       <table class="data"><thead><tr><th>گروه</th><th>دستگاه</th><th>برند</th><th>مدل‌ها</th></tr></thead><tbody>
       ${rows.map(r => `<tr><td>${e(Tax.name("groups", r.group))}</td><td>${e(Tax.itemName(r.item))}</td><td dir="auto">${e(Tax.brandName(r.brand))}</td><td dir="ltr">${e(r.models || "")}</td></tr>`).join("")}</tbody></table></div>`).join("")

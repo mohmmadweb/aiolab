@@ -16,7 +16,7 @@
 <meta property="og:url" content="https://demo.aiolab.ir/employer.html">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='4' y='4' width='40' height='40' rx='12' fill='%230d9488'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-<link rel="stylesheet" href="assets/css/style.css?v=20261123a">
+<link rel="stylesheet" href="assets/css/style.css?v=20261123b">
 <style>body{background:var(--navy-50)}</style>
 </head>
 <body data-page="employer.html">
@@ -29,7 +29,7 @@
     <div class="dash-profile">
       <div class="avatar" id="p-avatar" style="border-radius:16px">آ</div>
       <b id="p-name">...</b>
-      <span id="p-badge">کارفرمای تأییدشده ✔️</span>
+      <span id="p-badge">کارفرمای تأییدشده ✓</span>
     </div>
     <nav class="dash-nav" id="dash-nav">
       <!-- منو بر اساس پرسونا (آزمایشگاه / شرکت) از NAV_ITEMS ساخته می‌شود -->
@@ -106,7 +106,7 @@
           <span id="sp-cmp"></span>
         </div>
         <div class="salary-note">
-          ℹ️ در نسخه‌های بعدی این عدد به‌صورت خودکار از ترکیب آگهی‌های ثبت‌شده، حقوق توافق‌شده استخدام‌های موفق و
+          ℹ در نسخه‌های بعدی این عدد به‌صورت خودکار از ترکیب آگهی‌های ثبت‌شده، حقوق توافق‌شده استخدام‌های موفق و
           گزارش‌های ناشناس پرسنل محاسبه می‌شود و مقدار دستی فقط به‌عنوان مقدار اولیه استفاده خواهد شد.
         </div>
       </div>
@@ -116,8 +116,8 @@
         <h2>لوکیشن دفتر اصلی روی نقشه *</h2>
         <p>روی نقشه کلیک کنید تا پین قرار بگیرد؛ می‌توانید پین را بکشید و جابه‌جا کنید.</p>
         <div class="map-tools">
-          <button class="btn btn-outline btn-sm" onclick="locateMe()">📍 موقعیت فعلی من</button>
-          <button class="btn btn-outline btn-sm" onclick="goToCity()">🏙️ رفتن به شهر انتخاب‌شده</button>
+          <button class="btn btn-outline btn-sm" onclick="locateMe()">موقعیت فعلی من</button>
+          <button class="btn btn-outline btn-sm" onclick="goToCity()">رفتن به شهر انتخاب‌شده</button>
           <button class="btn btn-ghost btn-sm" onclick="clearPin()">حذف پین</button>
           <span class="coord" id="coord">مختصات: هنوز انتخاب نشده</span>
         </div>
@@ -347,18 +347,18 @@
 <footer id="site-footer" class="site-footer"></footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="assets/js/geo.js?v=20261123a"></script>
-<script src="assets/js/data.js?v=20261123a"></script>
-<script src="assets/js/talent-data.js?v=20261123a"></script>
-<script src="assets/js/match.js?v=20261123a"></script>
-<script src="assets/js/talent-ui.js?v=20261123a"></script>
-<script src="assets/js/i18n.js?v=20261123a"></script>
-<script src="assets/js/app.js?v=20261123a"></script>
-<script src="assets/js/map.js?v=20261123a"></script>
-<script src="assets/js/talent-center.js?v=20261123a"></script>
-<script src="assets/js/employer-talent.js?v=20261123a"></script>
-<script src="assets/js/challenges.js?v=20261123a"></script>
-<script src="assets/js/marketplace.js?v=20261123a"></script>
+<script src="assets/js/geo.js?v=20261123b"></script>
+<script src="assets/js/data.js?v=20261123b"></script>
+<script src="assets/js/talent-data.js?v=20261123b"></script>
+<script src="assets/js/match.js?v=20261123b"></script>
+<script src="assets/js/talent-ui.js?v=20261123b"></script>
+<script src="assets/js/i18n.js?v=20261123b"></script>
+<script src="assets/js/app.js?v=20261123b"></script>
+<script src="assets/js/map.js?v=20261123b"></script>
+<script src="assets/js/talent-center.js?v=20261123b"></script>
+<script src="assets/js/employer-talent.js?v=20261123b"></script>
+<script src="assets/js/challenges.js?v=20261123b"></script>
+<script src="assets/js/marketplace.js?v=20261123b"></script>
 <script>
 /* [بخش، عنوان، آیکن، فقط برای] — منو بر اساس پرسونا: lab | company (بدون مقدار = هر دو) */
 /* [بخش، عنوان، آیکن، فقط برای] — منو بر اساس پرسونا: lab | company (بدون مقدار = هر دو)
@@ -396,7 +396,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   /* پرسونا: آزمایشگاه یا شرکت — منو، عنوان‌ها و بخش‌ها */
   const persona = Auth.persona, isCo = persona === "company";
-  document.getElementById("p-badge").textContent = isCo ? "شرکت تأییدشده ✔️" : "آزمایشگاه تأییدشده ✔️";
+  document.getElementById("p-badge").textContent = isCo ? "شرکت تأییدشده ✓" : "آزمایشگاه تأییدشده ✓";
   document.getElementById("ov-title").textContent = isCo ? "پنل شرکت" : "پنل آزمایشگاه";
   document.getElementById("market-title").textContent = isCo ? "آزمایشگاه‌ها و مشتریان" : "یافتن محصول، تعمیرکار و آزمایشگاه‌های هم‌حوزه";
   document.title = (isCo ? "پنل شرکت" : "پنل آزمایشگاه") + " | آیولب";
@@ -517,7 +517,7 @@ function appsHTML(J) {
       <b class="app-score ${x.score >= 75 ? "hi" : x.score >= 55 ? "mid" : ""}">${fa(x.score)}٪</b>
       <select data-st="${x.c.id}" aria-label="وضعیت ${e(x.c.name)}">${Object.entries(APP_ST).map(([k, v]) => `<option value="${k}" ${x.status === k ? "selected" : ""}>${v[0]}</option>`).join("")}</select>
       <span class="app-acts"><button type="button" class="btn btn-sm btn-outline" data-det="${x.c.id}">مشاهده جزئیات</button>
-        <button type="button" class="btn btn-sm btn-ghost" data-dl="${x.c.id}">⬇ رزومه</button>
+        <button type="button" class="btn btn-sm btn-ghost" data-dl="${x.c.id}">رزومه</button>
         <button type="button" class="btn btn-sm btn-primary" data-inv="${x.c.id}">دعوت به مصاحبه</button></span>
     </div>`).join("") || '<div class="empty-inline">متقاضی‌ای با این فیلترها نیست.</div>'}
     ${list.length > F.lim ? `<div class="tl-more"><button type="button" class="btn btn-outline" data-amore>نمایش بیشتر (${fa(list.length - F.lim)} نفر دیگر)</button></div>` : ""}`;
@@ -539,7 +539,7 @@ function initJobsUI() {
     const key = card.dataset.job, J = myJobs().find(x => x.key === key); if (!J) return;
     const app = id => applicantsOf(J).find(x => String(x.c.id) === String(id));
     const b = ev.target.closest("[data-det],[data-dl],[data-inv],[data-amore],[data-areset]"); if (!b) return;
-    if (b.dataset.det) { const x = app(b.dataset.det); TalentCenter.open(TUI.candDetail(x.c, x.m) + `<div class="fb-actions" style="margin-top:18px"><button class="btn btn-outline" onclick="TUI.downloadResume(TalentCenter.cand('${x.c.id}'))">⬇ دانلود رزومه</button></div>`); }
+    if (b.dataset.det) { const x = app(b.dataset.det); TalentCenter.open(TUI.candDetail(x.c, x.m) + `<div class="fb-actions" style="margin-top:18px"><button class="btn btn-outline" onclick="TUI.downloadResume(TalentCenter.cand('${x.c.id}'))">دانلود رزومه</button></div>`); }
     if (b.dataset.dl) { TUI.downloadResume(app(b.dataset.dl).c); toast("رزومه دانلود شد"); }
     if (b.dataset.inv) { setAppStatus(key, b.dataset.inv, "interview"); redrawApps(key); toast("دعوت به مصاحبه ارسال شد ✓"); }
     if (b.dataset.amore !== undefined) { AF[key].lim += APP_PAGE; redrawApps(key); }

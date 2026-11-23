@@ -158,8 +158,8 @@ function canSeeContact(orgId) {
 }
 function contactHTML(o) {
   const e = TUI.e, soc = Object.assign({}, o.socials || {}, o.website ? { website: o.website } : {});
-  return `<div class="bc-contact">${o.phone ? `<span>📞 <b dir="ltr">${e(o.phone)}</b></span>` : ""}${o.email ? `<span>✉️ <b dir="ltr">${e(o.email)}</b></span>` : ""}
-    ${o.address ? `<span>📍 ${e(o.address)}</span>` : ""}${soc.website ? `<span>🌐 <a href="${e(soc.website)}" target="_blank" rel="noopener nofollow" dir="ltr">${e(soc.website.replace(/^https?:\/\//, ""))}</a></span>` : ""}</div>`;
+  return `<div class="bc-contact">${o.phone ? `<span><b dir="ltr">${e(o.phone)}</b></span>` : ""}${o.email ? `<span><b dir="ltr">${e(o.email)}</b></span>` : ""}
+    ${o.address ? `<span>${e(o.address)}</span>` : ""}${soc.website ? `<span><a href="${e(soc.website)}" target="_blank" rel="noopener nofollow" dir="ltr">${e(soc.website.replace(/^https?:\/\//, ""))}</a></span>` : ""}</div>`;
 }
 /* نمای کارت ویزیت یک سازمان */
 function bizCardHTML(o, offer) {
@@ -223,7 +223,7 @@ function adCardHTML(a) {
     <a class="ad-media" href="product.html?id=${p.id || ""}" style="--pc:${p.color || cat.color || "#0d9488"};--pbg:${cat.bg || "#f1f5f9"}">${p.img ? `<img src="${e(p.img)}" alt="">` : (ICONS[cat.icon] || ICONS.flask)}${a.plan === "featured" ? '<span class="ad-tag">ویژه</span>' : ""}</a>
     <div class="ad-body"><small class="muted">${e(p.group ? Tax.name("groups", p.group) : "")}${p.group && cat.name ? " · " : ""}${e(cat.name || "")}</small>
       <h3><a href="product.html?id=${p.id || ""}">${e(a.title)}</a></h3><p>${e(a.text)}</p>
-      ${a.offer ? `<span class="ad-offer">🎁 ${e(a.offer)}</span>` : ""}
+      ${a.offer ? `<span class="ad-offer">${e(a.offer)}</span>` : ""}
       <div class="ad-foot"><a href="lab.html?id=${o.id}">${e(o.name || "")}</a>${a.until ? `<small class="muted">تا ${e(a.until)}</small>` : ""}</div>
       <div class="fb-actions"><button type="button" class="btn btn-sm btn-primary" data-adq="${a.orgId}:${p.id || ""}">استعلام</button><button type="button" class="btn btn-sm btn-outline" data-adcard="${a.orgId}">کارت ویزیت</button></div></div></div>`;
 }
@@ -336,7 +336,7 @@ const OrgPanel = (() => {
     /* آزمایشگاه: جستجوی محصول و تعمیرکار همین‌جا در پنل (بدون رفتن به صفحه‌ی دیگر) */
     const opt = (list, ph) => `<option value="">${ph}</option>` + list.map(([v, n]) => `<option value="${e(v)}">${e(n)}</option>`).join("");
     const groups = Tax.list("groups").map(g => [g.id, g.name]), brands = Tax.list("brands").map(b => [b.id, b.name]);
-    host.innerHTML = `<div class="panel"><div class="mk-tabs"><button type="button" data-mt="prod" class="on">یافتن محصول</button><button type="button" data-mt="rep">🔧 یافتن تعمیرکار</button></div>
+    host.innerHTML = `<div class="panel"><div class="mk-tabs"><button type="button" data-mt="prod" class="on">یافتن محصول</button><button type="button" data-mt="rep">یافتن تعمیرکار</button></div>
         <form class="mk-search" data-prod>
           <input type="text" name="q" placeholder="نام محصول یا مدل… (مثلاً TSH)">
           <select name="group">${opt(groups, "همه‌ی گروه‌ها")}</select>

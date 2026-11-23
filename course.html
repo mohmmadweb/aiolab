@@ -16,7 +16,7 @@
 <meta property="og:url" content="https://demo.aiolab.ir/course.html">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='4' y='4' width='40' height='40' rx='12' fill='%230d9488'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-<link rel="stylesheet" href="assets/css/style.css?v=20261123a">
+<link rel="stylesheet" href="assets/css/style.css?v=20261123b">
 </head>
 <body data-page="courses.html">
 
@@ -102,14 +102,14 @@
 
 <footer id="site-footer" class="site-footer"></footer>
 
-<script src="assets/js/geo.js?v=20261123a"></script>
-<script src="assets/js/data.js?v=20261123a"></script>
-<script src="assets/js/talent-data.js?v=20261123a"></script>
-<script src="assets/js/match.js?v=20261123a"></script>
-<script src="assets/js/talent-ui.js?v=20261123a"></script>
-<script src="assets/js/i18n.js?v=20261123a"></script>
-<script src="assets/js/app.js?v=20261123a"></script>
-<script src="assets/js/academy-extra.js?v=20261123a"></script>
+<script src="assets/js/geo.js?v=20261123b"></script>
+<script src="assets/js/data.js?v=20261123b"></script>
+<script src="assets/js/talent-data.js?v=20261123b"></script>
+<script src="assets/js/match.js?v=20261123b"></script>
+<script src="assets/js/talent-ui.js?v=20261123b"></script>
+<script src="assets/js/i18n.js?v=20261123b"></script>
+<script src="assets/js/app.js?v=20261123b"></script>
+<script src="assets/js/academy-extra.js?v=20261123b"></script>
 <script>
 let C;
 const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>';
@@ -120,7 +120,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (draft) {
     C.subtitle = C.subtitle || "—";
     document.querySelector(".crs-hero .container").insertAdjacentHTML("afterbegin",
-      `<div class="draft-banner">👁 <b>پیش‌نمایش دوره منتشرنشده</b> — وضعیت: ${{ draft: "پیش‌نویس", pending: "در انتظار بازبینی", published: "منتشرشده" }[draft.status]} ·
+      `<div class="draft-banner"><b>پیش‌نمایش دوره منتشرنشده</b> — وضعیت: ${{ draft: "پیش‌نویس", pending: "در انتظار بازبینی", published: "منتشرشده" }[draft.status]} ·
        <a href="course-builder.html?id=${draft.id}">بازگشت به ویرایش</a></div>`);
   }
   const cat = courseCat(C.cat), pv = provider(C.providerId);
@@ -257,12 +257,12 @@ function renderEnroll() {
   document.getElementById("enroll-card").innerHTML = `
     <div class="ec-price"><b class="${!C.price ? "free" : ""}">${coursePrice(C)}</b>${C.oldPrice ? `<s>${fa(C.oldPrice)}</s><span class="ec-off">${fa(off)}٪ تخفیف</span>` : ""}</div>
     <div class="ec-note">${C.price ? "دارندگان اشتراک سالانه کارجو تا ۴۰٪ تخفیف می‌گیرند · پرداخت امن" : "بدون هزینه؛ فقط ثبت‌نام کنید و شروع کنید"}</div>
-    ${C.seats ? `<div class="ec-seats">⏳ شروع ${C.nextStart} · ظرفیت محدود ${fa(C.seats)} نفر</div>` : ""}
+    ${C.seats ? `<div class="ec-seats">شروع ${C.nextStart} · ظرفیت محدود ${fa(C.seats)} نفر</div>` : ""}
     ${pr.enrolled ? `
       <div class="ec-progress"><div class="bar"><i style="width:${pr.pct}%"></i></div><small>${fa(pr.done)} از ${fa(pr.total)} درس · ${fa(pr.pct)}٪</small></div>
       <a class="btn btn-primary btn-block btn-lg" href="learn.html?id=${C.id}">${pr.pct === 100 ? "مرور دوره" : pr.pct ? "ادامه یادگیری" : "شروع یادگیری"}</a>`
     : `<button class="btn btn-primary btn-block btn-lg" onclick="enrollCourse(${C.id})">${C.price ? "ثبت‌نام در دوره" : "ثبت‌نام رایگان"}</button>`}
-    <button class="btn btn-outline btn-block" onclick="wish()">${wl ? "💚 در علاقه‌مندی‌ها" : "🤍 افزودن به علاقه‌مندی‌ها"}</button>
+    <button class="btn btn-outline btn-block" onclick="wish()">${wl ? "در علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها"}</button>
     <ul class="ec-list">
       <li>${CHECK} ${fa(C.hours)} ساعت محتوا · ${fa(courseLessons(C).length)} درس</li>
       <li>${CHECK} ${fa(courseCount(C, "lab") + courseCount(C, "project"))} تمرین عملی و پروژه</li>
@@ -272,8 +272,8 @@ function renderEnroll() {
       <li>${CHECK} دسترسی از موبایل و دسکتاپ</li>
     </ul>
     ${paths.length ? `<div class="ec-path">این دوره بخشی از ${paths.map(p => `<a href="path.html?id=${p.id}">${p.title}</a>`).join(" و ")} است.</div>` : ""}
-    ${C.relatedExamId ? `<div class="ec-path">🎖️ آزمون مرتبط: <a href="exam.html?id=${C.relatedExamId}">${AIO_EXAMS.find(e => e.id === C.relatedExamId).title}</a></div>` : ""}
-    <button class="btn btn-ghost btn-block btn-sm" style="margin-top:10px" onclick="navigator.clipboard&&navigator.clipboard.writeText(location.href);toast('لینک دوره کپی شد ✓')">🔗 اشتراک‌گذاری</button>`;
+    ${C.relatedExamId ? `<div class="ec-path">آزمون مرتبط: <a href="exam.html?id=${C.relatedExamId}">${AIO_EXAMS.find(e => e.id === C.relatedExamId).title}</a></div>` : ""}
+    <button class="btn btn-ghost btn-block btn-sm" style="margin-top:10px" onclick="navigator.clipboard&&navigator.clipboard.writeText(location.href);toast('لینک دوره کپی شد ✓')">اشتراک‌گذاری</button>`;
 }
 /* نوبت‌های برگزاری — فراگیر در یک نوبت مشخص (شهر/مکان/روز) ثبت‌نام می‌کند */
 function renderSessions() {

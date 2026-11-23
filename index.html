@@ -16,7 +16,7 @@
 <meta property="og:url" content="https://demo.aiolab.ir/index.html">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='4' y='4' width='40' height='40' rx='12' fill='%230d9488'/%3E%3Cpath d='M20 12v8.5L13.5 32a4 4 0 0 0 3.5 6h14a4 4 0 0 0 3.5-6L28 20.5V12' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-<link rel="stylesheet" href="assets/css/style.css?v=20261123a">
+<link rel="stylesheet" href="assets/css/style.css?v=20261123b">
 </head>
 <body data-page="index.html">
 
@@ -29,7 +29,7 @@
     <h1>همه‌ی اهالی <em>آزمایشگاه</em>، یک‌جا</h1>
     <p class="sub">کار برای پرسنل، نیرو و تجهیزات برای آزمایشگاه‌ها، مشتری برای شرکت‌ها و شاگرد برای مدرسان.</p>
     <div class="hero-personas">
-      <a href="#personas">👤 کارجو</a><a href="register.html?role=lab">🏥 آزمایشگاه هستم</a><a href="register.html?role=company">🏭 شرکت هستم</a><a href="register.html?role=teacher">🎓 مدرس / آموزشگاه</a>
+      <a href="#personas">کارجو</a><a href="register.html?role=lab">آزمایشگاه هستم</a><a href="register.html?role=company">شرکت هستم</a><a href="register.html?role=teacher">مدرس / آموزشگاه</a>
     </div>
 
     <form class="search-box" onsubmit="goSearch(event)">
@@ -56,8 +56,8 @@
 
     <!-- فیلترهای سریع صفحه اول -->
     <div class="quick-filters">
-      <button type="button" class="qf" onclick="toggleAdv()">⚙️ <span data-i18n="act.advanced">جستجوی پیشرفته</span></button>
-      <a class="qf" href="labs.html">🗺️ آزمایشگاه‌ها روی نقشه</a>
+      <button type="button" class="qf" onclick="toggleAdv()"><span data-i18n="act.advanced">جستجوی پیشرفته</span></button>
+      <a class="qf" href="labs.html">آزمایشگاه‌ها روی نقشه</a>
     </div>
 
     <!-- پنل جستجوی پیشرفته -->
@@ -167,7 +167,7 @@
     <div class="ctype-strip" id="home-ctypes"></div>
     <div class="home-links"><a class="btn btn-outline" href="companies.html">همه‌ی شرکت‌ها</a><a class="btn btn-outline" href="ads.html">آگهی محصولات</a><a class="btn btn-outline" href="products.html">جستجوی محصول</a></div>
     <form class="mk-search home-repair" onsubmit="goRepair(event)">
-      <b>🔧 تعمیرکار دستگاهتان را پیدا کنید:</b>
+      <b>تعمیرکار دستگاهتان را پیدا کنید:</b>
       <select id="hr-group" aria-label="گروه"><option value="">گروه</option></select>
       <select id="hr-brand" aria-label="برند"><option value="">برند</option></select>
       <input type="text" id="hr-model" dir="ltr" placeholder="مدل (مثلاً 912)" aria-label="مدل">
@@ -208,16 +208,16 @@
 
 <footer id="site-footer" class="site-footer"></footer>
 
-<script src="assets/js/geo.js?v=20261123a"></script>
-<script src="assets/js/data.js?v=20261123a"></script>
-<script src="assets/js/talent-data.js?v=20261123a"></script>
-<script src="assets/js/match.js?v=20261123a"></script>
-<script src="assets/js/talent-ui.js?v=20261123a"></script>
-<script src="assets/js/i18n.js?v=20261123a"></script>
-<script src="assets/js/app.js?v=20261123a"></script>
-<script src="assets/js/challenges.js?v=20261123a"></script>
-<script src="assets/js/marketplace.js?v=20261123a"></script>
-<script src="assets/js/academy-extra.js?v=20261123a"></script>
+<script src="assets/js/geo.js?v=20261123b"></script>
+<script src="assets/js/data.js?v=20261123b"></script>
+<script src="assets/js/talent-data.js?v=20261123b"></script>
+<script src="assets/js/match.js?v=20261123b"></script>
+<script src="assets/js/talent-ui.js?v=20261123b"></script>
+<script src="assets/js/i18n.js?v=20261123b"></script>
+<script src="assets/js/app.js?v=20261123b"></script>
+<script src="assets/js/challenges.js?v=20261123b"></script>
+<script src="assets/js/marketplace.js?v=20261123b"></script>
+<script src="assets/js/academy-extra.js?v=20261123b"></script>
 <script>
 /* ---------- چهار پرسونا: هر کارت = کارهای اصلی همان نقش + ورود به پنلش ---------- */
 const PERSONAS = [
@@ -247,13 +247,13 @@ function renderPersonas() {
 function renderPulse() {
   const e = TUI.e, cards = [];
   const ch = (typeof openChallenges === "function" ? openChallenges() : [])[0];
-  cards.push(`<div class="pulse-card"><div class="pulse-h"><b>🏆 چالش علمی</b><a href="challenges.html">همه ←</a></div>
+  cards.push(`<div class="pulse-card"><div class="pulse-h"><b>چالش علمی</b><a href="challenges.html">همه ←</a></div>
     ${ch ? `<a class="pulse-main" href="challenges.html#ch-${ch.id}"><b>${e(ch.title)}</b><small>${e(ch.prize || "")}</small></a>` : '<p class="muted">چالش بازی نیست.</p>'}</div>`);
   const ad = ProductAds.active()[0];
-  cards.push(`<div class="pulse-card"><div class="pulse-h"><b>📣 آگهی محصولات</b><a href="ads.html">همه ←</a></div>
+  cards.push(`<div class="pulse-card"><div class="pulse-h"><b>آگهی محصولات</b><a href="ads.html">همه ←</a></div>
     ${ad ? `<a class="pulse-main" href="ads.html"><b>${e(ad.title)}</b><small>${e((orgFull(ad.orgId) || {}).name || "")}${ad.offer ? " · " + e(ad.offer) : ""}</small></a>` : '<p class="muted">آگهی فعالی نیست.</p>'}</div>`);
   const ses = typeof upcomingSessions === "function" ? upcomingSessions(1) : [];
-  cards.push(`<div class="pulse-card"><div class="pulse-h"><b>📅 کلاس پیش‌رو</b><a href="courses.html?view=table">جدول ←</a></div>
+  cards.push(`<div class="pulse-card"><div class="pulse-h"><b>کلاس پیش‌رو</b><a href="courses.html?view=table">جدول ←</a></div>
     ${ses.length ? `<a class="pulse-main" href="course.html?id=${ses[0].course.id}"><b>${e(ses[0].course.title)}</b><small>${e([ses[0].session.city, ses[0].session.days, ses[0].session.start].filter(Boolean).join(" · "))}</small></a>` : '<p class="muted">کلاسی ثبت نشده است.</p>'}</div>`);
   document.getElementById("pulse-grid").innerHTML = cards.join("");
 }

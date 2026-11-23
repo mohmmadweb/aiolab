@@ -2692,3 +2692,14 @@ table.data.spec-table { min-width: 0; }
   .app-acts .btn, .tl-acts .btn { flex: 1 1 auto; }
 }
 .jb-funnel .status { white-space: nowrap; display: inline-flex; align-items: center; height: auto; line-height: 1.8; padding: 2px 10px; border-radius: 99px; font-size: 12px; }
+
+/* ---------- لایه ۹ (۱۴۰۵/۰۹/۰۲): ظاهر رسمی — آیکن‌های خطی به‌جای ایموجی ---------- */
+.ic-inline, .gate-ic, .cc-ic { display: inline-flex; align-items: center; justify-content: center; color: var(--teal-700); flex: none; }
+.ic-inline svg { width: 20px; height: 20px; }
+.gate-ic svg { width: 40px; height: 40px; }
+.cc-ic svg { width: 30px; height: 30px; }
+.at-ic svg, .ai-ic svg { width: 22px; height: 22px; }
+.ex-badge svg, .cc-badge svg { width: 26px; height: 26px; }
+.ex-badge.big svg { width: 34px; height: 34px; }
+.rh-icon svg { width: 44px; height: 44px; }
+.ex-badge, .cc-badge, .rh-icon, .at-ic, .ai-ic { color: var(--teal-700); }

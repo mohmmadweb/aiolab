@@ -69,19 +69,19 @@ const TalentCenter = (() => {
   }
   /* «چرا؟» — دو نکته‌ی مهم */
   function why(m) {
-    if (m.blockers.length) return "⛔ " + m.blockers[0];
+    if (m.blockers.length) return "" + m.blockers[0];
     const miss = m.skills.filter(s => s.status !== "full").sort((a, b) => b.w - a.w)[0];
     const hit = m.skills.filter(s => s.status === "full").sort((a, b) => b.w - a.w)[0];
     return [hit ? "✓ " + hit.name : "", miss ? "✗ " + miss.name : ""].filter(Boolean).join(" · ");
   }
   /* دارنده‌ی گواهی آزمونِ خود کارفرما (c.pin از سرور) بالای فهرست و با نشان */
   const pinFirst = list => list.sort((a, b) => (b.c.pin ? 1 : 0) - (a.c.pin ? 1 : 0));
-  const pinChip = c => c.pin ? ` <span class="chip amber" title="${e(c.pin)}">🎖 گواهی آزمون شما</span>` : "";
+  const pinChip = c => c.pin ? ` <span class="chip amber" title="${e(c.pin)}">گواهی آزمون شما</span>` : "";
   const posLabel = j => j.internal ? "پوزیشن داخلی" : j.mine ? "پوزیشن من" : "آگهی عمومی";
   const posOptions = list => list.map(j => [j.id, j.title + " — " + (j.orgName || ""), posLabel(j)]);
 
   /* دکمه‌های هر ردیف: «مشاهده جزئیات» و «دانلود رزومه» (کلیک روی ردیف هم جزئیات را باز می‌کند) */
-  const actBtns = i => `<span class="tl-acts"><button type="button" class="btn btn-sm btn-outline" data-det="${i}">مشاهده جزئیات</button><button type="button" class="btn btn-sm btn-ghost" data-dl="${i}">⬇ دانلود رزومه</button></span>`;
+  const actBtns = i => `<span class="tl-acts"><button type="button" class="btn btn-sm btn-outline" data-det="${i}">مشاهده جزئیات</button><button type="button" class="btn btn-sm btn-ghost" data-dl="${i}">دانلود رزومه</button></span>`;
   const PAGE = 8;
   const moreBtn = (shown, total) => total > shown ? `<div class="tl-more"><button type="button" class="btn btn-outline" data-more>نمایش بیشتر (${fa(total - shown)} نفر دیگر)</button></div>` : "";
   /* اتصال کلیک ردیف‌ها، دکمه‌ها و «نمایش بیشتر» */
@@ -94,7 +94,7 @@ const TalentCenter = (() => {
     });
     const mb = box.querySelector("[data-more]"); if (mb) mb.onclick = onMore;
   }
-  const detailFooter = (c, extra) => `<div class="fb-actions" style="margin-top:18px">${extra || ""}<button type="button" class="btn btn-outline" onclick="TUI.downloadResume(TalentCenter.cand(${JSON.stringify(String(c.id))}))">⬇ دانلود رزومه</button></div>`;
+  const detailFooter = (c, extra) => `<div class="fb-actions" style="margin-top:18px">${extra || ""}<button type="button" class="btn btn-outline" onclick="TUI.downloadResume(TalentCenter.cand(${JSON.stringify(String(c.id))}))">دانلود رزومه</button></div>`;
 
   function summary(list) {
     const n = k => list.filter(x => x.m.fit === k).length;
@@ -129,10 +129,10 @@ const TalentCenter = (() => {
 
     host.innerHTML = `
       <div class="tl-tabs" role="tablist">
-        <button type="button" data-tab="byjob">🎯 نیرو برای پوزیشن</button>
-        <button type="button" data-tab="bycand">👤 پوزیشن برای نیرو</button>
-        <button type="button" data-tab="filter">🔎 جستجوی پیشرفته (AND / OR)</button>
-        <button type="button" data-tab="export">🔗 یکپارچه‌سازی و خروجی</button>
+        <button type="button" data-tab="byjob">نیرو برای پوزیشن</button>
+        <button type="button" data-tab="bycand">پوزیشن برای نیرو</button>
+        <button type="button" data-tab="filter">جستجوی پیشرفته (AND / OR)</button>
+        <button type="button" data-tab="export">یکپارچه‌سازی و خروجی</button>
       </div>
       <div class="tl-pane" data-pane="byjob"></div>
       <div class="tl-pane" data-pane="bycand"></div>
@@ -198,7 +198,7 @@ const TalentCenter = (() => {
           ${saved.length ? `<div class="tl-saved"><span class="muted" style="font-size:12.5px">ذخیره‌شده‌های من:</span>${saved.map((p, i) => `<span class="tp-chip"><button type="button" style="all:unset;cursor:pointer" data-saved="${i}">${e(p.name)}</button><button type="button" data-delsaved="${i}" aria-label="حذف">×</button></span>`).join("")}</div>` : ""}
           <div data-builder style="margin-top:12px"></div>
           <div class="tl-desc" data-desc></div>
-          <div class="fb-actions"><button type="button" class="btn btn-sm btn-primary" data-save>💾 ذخیره این فیلتر</button><button type="button" class="btn btn-sm btn-ghost" data-clear>پاک کردن شرط‌ها</button></div>
+          <div class="fb-actions"><button type="button" class="btn btn-sm btn-primary" data-save>ذخیره این فیلتر</button><button type="button" class="btn btn-sm btn-ghost" data-clear>پاک کردن شرط‌ها</button></div>
         </div>
         <div class="tl-quick">
           <label class="otw-switch"><input type="checkbox" data-q="otw" ${S.otw ? "checked" : ""}> <span>فقط آماده به کار</span></label>
@@ -256,9 +256,9 @@ const TalentCenter = (() => {
       P.innerHTML = `<div class="panel"><h2>ساختار استاندارد داده</h2>
         <p>همه‌ی رزومه‌ها و پوزیشن‌ها به‌جای متن آزاد از <b>شناسه‌های ثابت</b> استفاده می‌کنند (مهارت، عنوان شغلی، رشته، دانشگاه، مدرک، زبان، استان).
           بنابراین تطبیق با سامانه‌ی دیگر فقط یک جدول نگاشت شناسه است. سن و سابقه هرگز ذخیره نمی‌شوند؛ از تاریخ تولد و تاریخ‌های شروع/پایان هر سابقه محاسبه می‌شوند و با گذر زمان خودکار به‌روزند.</p>
-        <div class="fb-actions"><button type="button" class="btn btn-sm btn-outline" data-dl="cands">⬇ همه‌ی رزومه‌ها (JSON)</button>
-          <button type="button" class="btn btn-sm btn-outline" data-dl="positions">⬇ همه‌ی پوزیشن‌ها (JSON)</button>
-          <button type="button" class="btn btn-sm btn-outline" data-dl="catalog">⬇ کاتالوگ شناسه‌ها (JSON)</button></div></div>
+        <div class="fb-actions"><button type="button" class="btn btn-sm btn-outline" data-dl="cands">همه‌ی رزومه‌ها (JSON)</button>
+          <button type="button" class="btn btn-sm btn-outline" data-dl="positions">همه‌ی پوزیشن‌ها (JSON)</button>
+          <button type="button" class="btn btn-sm btn-outline" data-dl="catalog">کاتالوگ شناسه‌ها (JSON)</button></div></div>
         <div class="panel"><h2>نمونه رزومه</h2><pre dir="ltr" style="max-height:340px;overflow:auto;font-size:12px;background:var(--navy-50);padding:12px;border-radius:10px">${e(JSON.stringify(clean(c), null, 2))}</pre></div>
         <div class="panel"><h2>نمونه پوزیشن</h2><pre dir="ltr" style="max-height:300px;overflow:auto;font-size:12px;background:var(--navy-50);padding:12px;border-radius:10px">${e(JSON.stringify({ id: j.id, title: j.title, dept: j.dept, provinceId: j.provinceId, city: j.city, req: j.req }, null, 2))}</pre></div>`;
       P.querySelectorAll("[data-dl]").forEach(b => b.onclick = () => {
