@@ -142,7 +142,7 @@ const EmpTalent = (() => {
     function draw() {
       host.innerHTML = `
       <div class="panel"><div class="form-grid">
-        <div class="form-field"><label>سازمانی که مدیریت می‌کنید</label>${TUI.picker({ options: A.orgs(), value: id, onChange: v => { A.setOrgId(+v); orgProfile(host); if (window.EmpProducts) EmpProducts(); } })}</div>
+        <div class="form-field"><label>سازمان شما</label><div class="ro-field">${e((A.org(id) || {}).name || "")}</div><small class="muted">سازمان به حساب کاربری شما متصل است و از اینجا تغییر نمی‌کند.</small></div>
         <div class="form-field"><label>نوع سازمان</label><div class="ro-field">${D.orgType === "company" ? "شرکت" : "آزمایشگاه / مرکز"}</div></div>
         <div class="form-field full"><label>شعار / معرفی یک‌خطی</label><input type="text" maxlength="90" data-k="tagline" value="${e(D.tagline)}"></div>
         <div class="form-field full"><label>درباره سازمان</label><textarea rows="4" maxlength="1500" data-k="about">${e(D.about)}</textarea></div>
@@ -322,7 +322,12 @@ const EmpTalent = (() => {
   function positionForm(host, onSaved) {
     let D;
     const blank = () => ({ title: "", role: "", dept: "", provinceId: "", city: "", type: "تمام‌وقت", shift: "صبح", salaryMin: "", salaryMax: "", internal: false, orgName: "", desc: "", benefits: [], remote: false,
-      req: { seniority: "", minExp: 0, expDept: 0, degree: "", fields: [], licenses: [], langs: [], age: null, gender: "", military: [], skills: [] } });
+      req: { seniority: "", minExp: 0, expDept: 0, degree: "", fields: [], licenses: [], langs: [], age: null, gender: "", military: [], skills: [], courses: [] } });
+    /* دوره‌های مورد تأیید مرکز (بخش «آموزش پرسنل و مدارک الزامی») — اول همین‌ها، بعد بقیه‌ی دوره‌های آکادمی */
+    const approvedCourses = () => (A.orgCourses ? A.orgCourses(myOrgId()) : (typeof Store !== "undefined" ? Store.get("org_courses_" + myOrgId(), []) : [])).map(String);
+    const courseOptions = () => { const all = typeof AIO_COURSES !== "undefined" ? AIO_COURSES : [], ap = approvedCourses();
+      return [...all.filter(c => ap.includes(String(c.id))).map(c => [String(c.id), c.title, "دوره‌های مورد تأیید مرکز"]),
+              ...all.filter(c => !ap.includes(String(c.id))).map(c => [String(c.id), c.title, "سایر دوره‌های آکادمی"])]; };
     function load(id) {
       const ex = id ? A.position(id) : null;
       D = ex ? clone(ex) : blank();
@@ -346,6 +351,7 @@ const EmpTalent = (() => {
       ["seniority", "degree"].forEach(k => { if (!r[k]) delete r[k]; else r[k] = +r[k]; });
       if (!r.gender || r.gender === "فرقی نمی‌کند") delete r.gender;
       if (!r.military.length) delete r.military;
+      if (!(r.courses || []).length) delete r.courses; else r.courses = r.courses.map(x => isNaN(+x) ? x : +x);
       r.role = D.role;
       return Object.assign({}, D, { req: r });
     }
@@ -376,6 +382,7 @@ const EmpTalent = (() => {
       if (r.expDept) crit.push(["سابقه در همین بخش", AioDate.durText(r.expDept)]);
       if (r.degree) crit.push(["حداقل مدرک", name.degree(r.degree) + ((r.fields || []).length ? " — " + r.fields.join("، ") : "")]);
       (r.licenses || []).forEach(l => crit.push(["مدرک الزامی", name.license(l)]));
+      (r.courses || []).forEach(id => crit.push(["گواهی دوره‌ی آیولب (الزامی)", name.course ? name.course(id) : String(id)]));
       (r.langs || []).forEach(l => crit.push(["زبان", name.lang(l.id) + " — حداقل " + name.langLevel(l.lvl)]));
       if (r.age) crit.push(["بازه سنی", fa(r.age[0]) + " تا " + fa(r.age[1]) + " سال"]);
       if (r.gender) crit.push(["جنسیت", r.gender]);
@@ -431,6 +438,7 @@ const EmpTalent = (() => {
         <div class="form-field"><label>حداقل مدرک</label>${TUI.picker({ options: [["", "مهم نیست"], ...O.degrees()], value: R.degree, onChange: v => { R.degree = v; preview(); } })}</div>
         <div class="form-field full"><label>رشته‌های قابل‌قبول</label>${TUI.picker({ multi: true, options: O.fields(), value: R.fields, addLabel: "رشته", onChange: v => { R.fields = v; preview(); } })}</div>
         <div class="form-field full"><label>مدارک / پروانه‌های الزامی</label>${TUI.picker({ multi: true, options: O.licenses(), value: R.licenses, addLabel: "مدرک", onChange: v => { R.licenses = v; preview(); } })}</div>
+        <div class="form-field full"><label>گواهی دوره‌های آیولب (الزامی) <small class="muted">${approvedCourses().length ? "دوره‌های مورد تأیید مرکز بالای فهرست‌اند" : "دوره‌های مورد تأیید را در «آموزش پرسنل و مدارک الزامی» انتخاب کنید"}</small></label>${TUI.picker({ multi: true, options: courseOptions(), value: (R.courses || []).map(String), addLabel: "دوره", onChange: v => { R.courses = v; preview(); } })}</div>
         <div class="form-field"><label>جنسیت</label>${TUI.picker({ options: [["فرقی نمی‌کند", "فرقی نمی‌کند"], ...O.genders()], value: R.gender || "فرقی نمی‌کند", onChange: v => { R.gender = v; preview(); } })}</div>
         <div class="form-field"><label>نظام وظیفه (آقایان)</label>${TUI.picker({ multi: true, options: O.military(), value: R.military, addLabel: "وضعیت", onChange: v => { R.military = v; preview(); } })}</div>
         <div class="form-field"><label>حداقل سن</label><input type="number" min="16" max="70" data-age="0" value="${e(R.age ? R.age[0] : "")}" placeholder="مهم نیست"></div>
@@ -498,7 +506,7 @@ const EmpTalent = (() => {
       }
     };
     load(null);
-    return { load };
+    return { load, refresh: () => draw() };
   }
 
   return { orgProfile, products, positionForm, myOrgId, adapter: A, readImage };

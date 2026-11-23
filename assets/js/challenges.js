@@ -12,6 +12,8 @@
 const CH_PERIODS = { weekly: "هفتگی", monthly: "ماهانه" };
 const CH_STATUS = { open: "در حال برگزاری", judging: "در حال داوری", closed: "پایان‌یافته" };
 
+/* هر چالش را یک «آموزشگاه» طراحی می‌کند (owner = نام حساب آموزشگاه)؛ شرکت/آزمایشگاه فقط اسپانسر می‌شوند */
+const AIO_CH_OWNERS = { 31: "دکتر مریم احمدی", 32: "آموزشگاه علوم آزمایشگاهی پویا", 23: "دکتر مریم احمدی", 21: "آموزشگاه علوم آزمایشگاهی پویا", 22: "دکتر مریم احمدی" };
 const AIO_CHALLENGES = [
   { id: 31, period: "weekly", status: "open", group: "hematology", title: "تالاسمی مینور یا فقر آهن؟",
     question: "در CBC یک خانم ۲۶ ساله این مقادیر گزارش شده است:\nRBC = ۵٫۹ میلیون در میکرولیتر، Hb = ۱۱٫۲، MCV = ۷۲ فمتولیتر، MCH = ۲۲، RDW = ۱۴٪.\n\n۱) شاخص Mentzer را محاسبه کنید و بگویید بیشتر به نفع کدام تشخیص است.\n۲) دو آزمایش تکمیلی برای قطعی کردن تشخیص پیشنهاد دهید و دلیل هرکدام را بنویسید.\n۳) در لام خون محیطی انتظار دیدن چه یافته‌هایی را دارید؟",
@@ -21,7 +23,7 @@ const AIO_CHALLENGES = [
   { id: 32, period: "monthly", status: "open", group: "qc", title: "قانون وستگارد کدام است؟",
     question: "در کنترل کیفی داخلی گلوکز روی اتوآنالایزر، در ران امروز هر دو کنترل سطح ۱ و سطح ۲ بالاتر از +۲SD قرار گرفته‌اند (+۲٫۳SD و +۲٫۱SD). در ران دیروز، کنترل سطح ۱ روی +۱٫۸SD بوده است.\n\n۱) کدام قانون وستگارد نقض شده است؟\n۲) خطا از نوع تصادفی است یا سیستماتیک؟ چرا؟\n۳) به ترتیب اولویت، چه اقداماتی انجام می‌دهید و آیا جواب بیماران ران امروز را تأیید می‌کنید؟",
     hint: "پاسخ ساختارمند (قانون، نوع خطا، اقدامات)؛ حداکثر ۵۰۰ کلمه.", image: "",
-    fee: 50000, prize: "۱۰ میلیون تومان + یک دوره‌ی رایگان آکادمی آیولب", prizeAmount: 10000000, sponsorOrgId: 10,
+    fee: 50000, prize: "۱۰ میلیون تومان + یک دوره‌ی رایگان آکادمی آیولب", prizeAmount: 10000000, sponsorOrgId: null,
     opens: "۱۴۰۵/۰۸/۰۱", deadline: "۱۴۰۵/۰۸/۳۰", daysLeft: 10, participants: 312, winners: [] },
   { id: 23, period: "weekly", status: "judging", group: "genetics", title: "باند اضافه در ژل PCR",
     question: "در الکتروفورز محصول PCR، علاوه بر باند مورد انتظار ۴۵۰ جفت‌بازی، یک باند ضعیف حدود ۵۰ جفت‌بازی و یک اسمیر خفیف دیده می‌شود. کنترل منفی هم همان باند ۵۰ را دارد.\nعلت هر یافته و راه رفع آن را بنویسید.",
@@ -132,7 +134,7 @@ function challengeCardHTML(c) {
     <h3>${_chE(c.title)}</h3>
     <p>${_chE(String(c.question).split("\n")[0].slice(0, 120))}…</p>
     <div class="ch-card-foot"><span>🏆 ${_chE(c.prize)}</span><span>👥 ${_chFa(c.participantsShown || c.participants || 0)} شرکت‌کننده</span></div>
-    ${o ? `<small class="muted">با حمایت ${_chE(o.name)}</small>` : ""}
+    <small class="muted">طراح: ${_chE(c.owner || AIO_CH_OWNERS[c.id] || "آکادمی آیولب")}${o ? " · با حمایت " + _chE(o.name) : ""}</small>
   </a>`;
 }
 function challengeWinnersHTML(c) {
@@ -195,7 +197,7 @@ const ChallengeSponsor = {
       </div>
       <div class="panel"><h2>درخواست اسپانسری</h2>
         <div class="form-grid">
-          <div class="form-field"><label>چالش</label><select data-sp="challengeId"><option value="">چالش آینده‌ی مناسب (به انتخاب آیولب)</option>${open.filter(c => !c.sponsorOrgId).map(c => `<option value="${c.id}">${CH_PERIODS[c.period]} — ${_chE(c.title)}</option>`).join("")}</select></div>
+          <div class="form-field"><label>چالش</label><select data-sp="challengeId"><option value="">${open.some(c => !c.sponsorOrgId) ? "انتخاب چالش…" : "فعلاً چالش بدون اسپانسری باز نیست"}</option>${open.filter(c => !c.sponsorOrgId).map(c => `<option value="${c.id}">${CH_PERIODS[c.period]} — ${_chE(c.title)}</option>`).join("")}</select></div>
           <div class="form-field"><label>حوزه‌ی چالش</label><select data-sp="group">${(typeof AIO_DEPARTMENTS !== "undefined" ? AIO_DEPARTMENTS : []).map(d => `<option value="${d.id}">${_chE(d.name)}</option>`).join("")}</select></div>
           <div class="form-field"><label>مبلغ جایزه (تومان) *</label><input type="number" min="500000" step="100000" data-sp="amount" placeholder="مثلاً ۵۰۰۰۰۰۰"></div>
           <div class="form-field"><label>جایزه‌ی غیرنقدی (اختیاری)</label><input type="text" maxlength="100" data-sp="prizeText" placeholder="مثلاً کیت آموزشی یا دوره‌ی کاربری دستگاه"></div>
@@ -214,6 +216,7 @@ const ChallengeSponsor = {
       const v = k => (el.querySelector(`[data-sp="${k}"]`) || {}).value || "";
       const amount = +v("amount");
       if (!org) return toast("ابتدا سازمان خود را ثبت کنید");
+      if (!v("challengeId")) return toast("چالشی را که می‌خواهید اسپانسرش شوید انتخاب کنید (تعریف چالش فقط با آموزشگاه‌هاست)");
       if (!amount || amount < 500000) return toast("مبلغ جایزه را وارد کنید (حداقل ۵۰۰ هزار تومان)");
       sponsorRequests.add({ challengeId: v("challengeId") ? +v("challengeId") : null, orgId: org.id, orgName: org.name, amount, group: v("group"), prizeText: v("prizeText").trim(), note: v("note").trim() });
       toast("درخواست اسپانسری ثبت شد ✓ پس از بررسی با شما تماس می‌گیریم");
@@ -225,8 +228,11 @@ const ChallengeSponsor = {
 
 /* ---------- مدیریت چالش‌ها (پنل مدیر) ---------- */
 const ChallengeAdmin = {
-  mount(el) {
+  /* opts.owner: حالت پنل آموزشگاه — فقط چالش‌های همان آموزشگاه و درخواست اسپانسری همان چالش‌ها؛ بدون opts = مدیر سایت (همه) */
+  mount(el, opts) {
     if (!el) return;
+    opts = opts || {};
+    const own = c => !opts.owner || (c.owner || AIO_CH_OWNERS[c.id]) === opts.owner;
     let view = "list", cur = null;
     const orgs = () => (typeof AIO_LABS !== "undefined" ? AIO_LABS : []).map(l => [l.id, l.name]);
     const saveOver = c => { const o = Store.get("ch_admin", {}); o[c.id] = c; Store.set("ch_admin", o); };
@@ -237,21 +243,21 @@ const ChallengeAdmin = {
       return list;
     };
     const blank = () => ({ id: 100 + Date.now() % 100000, period: "weekly", status: "open", group: "biochemistry", title: "", question: "", hint: "", image: "",
-      fee: 20000, prize: "", prizeAmount: 0, sponsorOrgId: null, opens: "", deadline: "", daysLeft: 7, participants: 0, winners: [] });
+      fee: 20000, prize: "", prizeAmount: 0, sponsorOrgId: null, opens: "", deadline: "", daysLeft: 7, participants: 0, winners: [], owner: opts.owner || "" });
 
     function list() {
-      const reqs = sponsorRequests.all().slice().reverse();
+      const reqs = sponsorRequests.all().slice().reverse().filter(r => !opts.owner || (r.challengeId && own(challenge(r.challengeId) || {})));
       return `<div class="syllabus-head" style="margin-bottom:12px"><div><h2 style="margin:0">چالش‌ها</h2><p class="muted" style="font-size:13px">سؤال هفتگی/ماهانه، ورودیه، جایزه، اسپانسر و داوری برترین پاسخ‌ها</p></div>
         <button type="button" class="btn btn-primary btn-sm" data-a="new">+ چالش جدید</button></div>
       <div class="table-wrap"><table class="data"><thead><tr><th>عنوان</th><th>دوره</th><th>وضعیت</th><th>شرکت‌کننده</th><th>اسپانسر</th><th></th></tr></thead><tbody>
-        ${challenges().map(c => `<tr><td><b>${_chE(c.title)}</b><br><small class="muted">${_chE(_chGroup(c.group))} · مهلت ${_chE(c.deadline)}</small></td><td>${CH_PERIODS[c.period]}</td><td>${CH_STATUS[c.status]}</td>
+        ${challenges().filter(own).map(c => `<tr><td><b>${_chE(c.title)}</b><br><small class="muted">${_chE(_chGroup(c.group))} · مهلت ${_chE(c.deadline)}</small></td><td>${CH_PERIODS[c.period]}</td><td>${CH_STATUS[c.status]}</td>
           <td>${_chFa(c.participantsShown)}</td><td>${_chE((_chOrg(c.sponsorOrgId) || {}).name || "—")}</td>
           <td style="white-space:nowrap"><button type="button" class="btn btn-sm btn-outline" data-a="edit" data-id="${c.id}">ویرایش</button> <button type="button" class="btn btn-sm btn-ghost" data-a="judge" data-id="${c.id}">داوری (${_chFa(subsOf(c.id).length)})</button></td></tr>`).join("")}
       </tbody></table></div>
       <div class="panel" style="margin-top:18px"><h2>درخواست‌های اسپانسری</h2>
         ${reqs.length ? `<div class="table-wrap"><table class="data"><thead><tr><th>سازمان</th><th>چالش</th><th>مبلغ</th><th>توضیح</th><th>وضعیت</th><th></th></tr></thead><tbody>
           ${reqs.map(r => `<tr><td>${_chE(r.orgName)}</td>
-            <td>${r.status === "pending" ? `<select data-attach="${r.id}"><option value="">انتخاب چالش…</option>${challenges().filter(c => c.status === "open").map(c => `<option value="${c.id}" ${+r.challengeId === c.id ? "selected" : ""}>${_chE(c.title)}</option>`).join("")}</select>` : _chE((challenge(r.challengeId) || {}).title || "—")}</td>
+            <td>${r.status === "pending" ? `<select data-attach="${r.id}"><option value="">انتخاب چالش…</option>${challenges().filter(own).filter(c => c.status === "open").map(c => `<option value="${c.id}" ${+r.challengeId === c.id ? "selected" : ""}>${_chE(c.title)}</option>`).join("")}</select>` : _chE((challenge(r.challengeId) || {}).title || "—")}</td>
             <td>${_chFa(r.amount)} تومان${r.prizeText ? "<br><small>" + _chE(r.prizeText) + "</small>" : ""}</td><td><small>${_chE(r.note || "")}</small></td>
             <td>${r.status === "approved" ? "تأیید شد" : r.status === "rejected" ? "رد شد" : "در انتظار"}</td>
             <td style="white-space:nowrap">${r.status === "pending" ? `<button type="button" class="btn btn-sm btn-primary" data-a="approve" data-id="${r.id}">تأیید و اتصال</button> <button type="button" class="btn btn-sm btn-ghost danger" data-a="reject" data-id="${r.id}">رد</button>` : ""}</td></tr>`).join("")}
@@ -267,7 +273,7 @@ const ChallengeAdmin = {
         ${f("period", "دوره", sel("period", Object.entries(CH_PERIODS)))}
         ${f("status", "وضعیت", sel("status", Object.entries(CH_STATUS)))}
         ${f("group", "حوزه", sel("group", (typeof AIO_DEPARTMENTS !== "undefined" ? AIO_DEPARTMENTS : []).map(d => [d.id, d.name])))}
-        ${f("sponsorOrgId", "اسپانسر", sel("sponsorOrgId", [["", "بدون اسپانسر (آیولب)"], ...orgs()]))}
+        ${opts.owner ? "" : f("sponsorOrgId", "اسپانسر", sel("sponsorOrgId", [["", "بدون اسپانسر (آیولب)"], ...orgs()]))}
         ${f("question", "متن سؤال *", `<textarea rows="6" data-f="question" maxlength="3000">${_chE(c.question)}</textarea>`, true)}
         ${f("hint", "راهنمای پاسخ", inp("hint", "text", 'maxlength="200"'), true)}
         ${f("image", "شرح تصویر پیوست (اختیاری)", inp("image", "text", 'maxlength="120"'), true)}

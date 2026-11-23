@@ -16,7 +16,7 @@
 <meta property="og:url" content="https://demo.aiolab.ir/products.html">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='4' y='4' width='40' height='40' rx='12' fill='%230d9488'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-<link rel="stylesheet" href="assets/css/style.css?v=20261116a">
+<link rel="stylesheet" href="assets/css/style.css?v=20261123a">
 </head>
 <body data-page="products.html">
 
@@ -49,6 +49,7 @@
         <select id="p-sort" aria-label="مرتب‌سازی"><option value="">جدیدترین</option><option value="price">ارزان‌ترین</option><option value="name">نام</option></select>
         <label class="check-item inline"><input type="checkbox" id="p-new"> فقط محصولات جدید</label>
         <label class="check-item inline"><input type="checkbox" id="p-price"> فقط دارای قیمت</label>
+        <button type="button" class="btn btn-ghost" onclick="resetProd()">حذف فیلترها</button>
       </div>
       <div class="lab-filters mk-attrs" id="p-attrs" hidden></div>
       <p class="muted" id="p-count" style="margin:6px 0 14px"></p>
@@ -65,6 +66,7 @@
           <select id="r-item" aria-label="دستگاه"><option value="">همه‌ی دستگاه‌ها</option></select>
           <select id="r-brand" aria-label="برند"><option value="">همه‌ی برندها</option></select>
           <input type="text" id="r-model" dir="ltr" placeholder="مدل (مثلاً 912)" aria-label="مدل">
+          <button type="button" class="btn btn-ghost" onclick="resetRep()">حذف فیلترها</button>
         </div>
       </div>
       <p class="muted" id="r-count" style="margin:6px 0 14px"></p>
@@ -75,14 +77,14 @@
 
 <footer id="site-footer" class="site-footer"></footer>
 
-<script src="assets/js/geo.js?v=20261116a"></script>
-<script src="assets/js/data.js?v=20261116a"></script>
-<script src="assets/js/talent-data.js?v=20261116a"></script>
-<script src="assets/js/match.js?v=20261116a"></script>
-<script src="assets/js/talent-ui.js?v=20261116a"></script>
-<script src="assets/js/i18n.js?v=20261116a"></script>
-<script src="assets/js/app.js?v=20261116a"></script>
-<script src="assets/js/marketplace.js?v=20261116a"></script>
+<script src="assets/js/geo.js?v=20261123a"></script>
+<script src="assets/js/data.js?v=20261123a"></script>
+<script src="assets/js/talent-data.js?v=20261123a"></script>
+<script src="assets/js/match.js?v=20261123a"></script>
+<script src="assets/js/talent-ui.js?v=20261123a"></script>
+<script src="assets/js/i18n.js?v=20261123a"></script>
+<script src="assets/js/app.js?v=20261123a"></script>
+<script src="assets/js/marketplace.js?v=20261123a"></script>
 <script>
 const $ = id => document.getElementById(id);
 const opts = (list, sel) => list.map(x => `<option value="${TUI.e(x[0])}" ${String(x[0]) === String(sel || "") ? "selected" : ""}>${TUI.e(x[1])}</option>`).join("");
@@ -122,6 +124,11 @@ document.addEventListener("DOMContentLoaded", () => {
   setTab(Q.get("tab") === "repair" ? "repair" : "products");
 });
 
+function resetProd() {
+  ["p-q", "p-group", "p-cat", "p-brand", "p-ctype", "p-org", "p-sort"].forEach(id => $(id).value = "");
+  $("p-new").checked = $("p-price").checked = false; fillItems("p"); drawAttrs(); render();
+}
+function resetRep() { ["r-group", "r-brand", "r-model"].forEach(id => $(id).value = ""); fillItems("r"); renderRepair(); }
 function setTab(t) {
   document.querySelectorAll(".mk-tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
   $("tab-products").hidden = t !== "products"; $("tab-repair").hidden = t !== "repair";

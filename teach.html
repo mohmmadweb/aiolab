@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>پنل آموزش | آیولب</title>
+<title>پنل آموزشگاه | آیولب</title>
 <meta name="description" content="پنل مدرسان و مراکز آموزشی آیولب: پروفایل مدرس یا آموزشگاه، ساخت و مدیریت دوره، برنامه‌ی کلاس‌های حضوری و زنده، دانشجویان و تسویه درآمد.">
 <meta name="theme-color" content="#0d9488">
 <meta name="robots" content="noindex, nofollow">
@@ -11,12 +11,12 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="آیولب">
 <meta property="og:locale" content="fa_IR">
-<meta property="og:title" content="پنل آموزش | آیولب">
+<meta property="og:title" content="پنل آموزشگاه | آیولب">
 <meta property="og:description" content="پنل مدرسان و مراکز آموزشی آیولب: پروفایل مدرس یا آموزشگاه، ساخت و مدیریت دوره، برنامه‌ی کلاس‌های حضوری و زنده، دانشجویان و تسویه درآمد.">
 <meta property="og:url" content="https://demo.aiolab.ir/teach.html">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='4' y='4' width='40' height='40' rx='12' fill='%230d9488'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-<link rel="stylesheet" href="assets/css/style.css?v=20261116a">
+<link rel="stylesheet" href="assets/css/style.css?v=20261123a">
 <style>body{background:var(--navy-50)}</style>
 </head>
 <body data-page="teach.html">
@@ -27,12 +27,11 @@
 <div class="container tch-gate" id="tch-gate" hidden>
   <div class="panel">
     <div style="font-size:40px">🎓</div>
-    <h1 class="dash-title" style="margin:8px 0">پنل آموزش ویژه‌ی مدرسان و مراکز آموزشی است</h1>
+    <h1 class="dash-title" style="margin:8px 0">پنل آموزشگاه ویژه‌ی آموزشگاه‌ها و مدرسان است</h1>
     <p style="color:var(--navy-500);margin-bottom:18px">با حساب فعلی (<b id="gate-role"></b>) وارد شده‌اید. برای تدریس در آیولب یک حساب «آموزش» بسازید؛ آزمایشگاه‌ها و شرکت‌ها هم می‌توانند از پنل خود دوره بسازند.</p>
     <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
-      <a class="btn btn-primary" href="register.html?role=teacher">ساخت حساب آموزش</a>
+      <a class="btn btn-primary" href="register.html?role=teacher">ساخت حساب آموزشگاه</a>
       <a class="btn btn-outline" id="gate-back" href="dashboard.html">بازگشت به پنل من</a>
-      <a class="btn btn-ghost" href="course-builder.html">ساخت دوره از همین حساب</a>
     </div>
   </div>
 </div>
@@ -48,6 +47,8 @@
       <a href="#overview" class="active" data-sec="overview"></a>
       <a href="#profile" data-sec="profile"></a>
       <a href="#courses" data-sec="courses"></a>
+      <a href="#exams" data-sec="exams"></a>
+      <a href="#challenges" data-sec="challenges"></a>
       <a href="#schedule" data-sec="schedule"></a>
       <a href="#students" data-sec="students"></a>
       <a href="#earnings" data-sec="earnings"></a>
@@ -60,7 +61,7 @@
 
     <!-- ===== پیشخوان ===== -->
     <section id="sec-overview" class="active">
-      <h1 class="dash-title" id="ov-title">پنل آموزش</h1>
+      <h1 class="dash-title" id="ov-title">پنل آموزشگاه</h1>
       <div class="dash-cards" id="ov-stats"></div>
       <div class="progress-card" id="ov-profile"></div>
       <div class="panel">
@@ -93,6 +94,66 @@
     </section>
 
     <!-- ===== برنامه کلاس‌ها ===== -->
+<section id="sec-exams">
+      <h1 class="dash-title">طراحی آزمون و صدور گواهینامه</h1>
+      <p class="dash-sub">آزمون خود را طراحی کنید؛ پس از بازبینی علمی آیولب منتشر می‌شود. کارجویانی که حد نصاب را بگیرند، گواهی شما را روی رزومه‌شان دریافت می‌کنند.</p>
+
+      <div class="panel">
+        <h2>مشخصات آزمون</h2>
+        <div class="form-grid">
+          <div class="form-field full"><label>عنوان آزمون *</label><input type="text" id="eb-title" placeholder="مثلاً: آزمون تخصصی هماتولوژی — سطح پیشرفته"></div>
+          <div class="form-field"><label>بخش تخصصی</label><select id="eb-dept"></select></div>
+          <div class="form-field"><label>سطح آزمون</label><select id="eb-level"></select></div>
+          <div class="form-field"><label>مدت آزمون (دقیقه)</label><input type="number" id="eb-duration" value="20"></div>
+          <div class="form-field"><label>حد نصاب قبولی (٪)</label><input type="number" id="eb-pass" value="70"></div>
+          <div class="form-field full"><label>توضیح آزمون</label><textarea id="eb-desc" rows="2" placeholder="این آزمون چه چیزی را می‌سنجد؟"></textarea></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>سؤالات <span class="q-count" id="eb-count">۰ سؤال</span></h2>
+        <div id="eb-questions"></div>
+        <button class="btn btn-outline" onclick="addQuestion()">+ افزودن سؤال چندگزینه‌ای</button>
+      </div>
+
+      <div class="panel">
+        <h2>تنظیمات گواهی</h2>
+        <div class="form-grid">
+          <div class="form-field"><label>نشان گواهی</label>
+            <select id="eb-badge"><option>🩸</option><option>🛡️</option><option>🧤</option><option>🧬</option><option>🔬</option><option>🎖️</option></select></div>
+          <div class="form-field"><label>اعتبار گواهی</label>
+            <select><option>۱ سال</option><option>۲ سال</option><option>بدون انقضا</option></select></div>
+          <div class="form-field full">
+            <label class="check-item"><input type="checkbox" checked> صدور خودکار گواهی و افزودن به رزومه در صورت قبولی</label>
+            <label class="check-item"><input type="checkbox" checked> نمایش دارندگان گواهی در بالای نتایج بانک رزومه من</label>
+            <label class="check-item"><input type="checkbox"> ارسال خودکار دعوت‌نامه مصاحبه به قبول‌شدگان با نمره بالای ۹۰٪</label>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px">
+        <button class="btn btn-outline" onclick="previewExam()">پیش‌نمایش آزمون</button>
+        <button class="btn btn-primary btn-lg" onclick="submitExam()">ارسال برای بازبینی و انتشار</button>
+      </div>
+
+      <div class="panel" style="margin-top:20px">
+        <h2>آزمون‌های منتشرشده من</h2>
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th>عنوان</th><th>سطح</th><th>سؤال</th><th>شرکت‌کننده</th><th>گواهی صادرشده</th><th>وضعیت</th></tr></thead>
+            <tbody id="eb-mine"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== چالش‌های علمی (تعریف و داوری فقط با آموزشگاه) ===== -->
+    <section id="sec-challenges">
+      <h1 class="dash-title">چالش‌های علمی من</h1>
+      <p class="dash-sub">سؤال هفتگی یا ماهانه طراحی کنید، پاسخ‌ها را داوری کنید و سه پاسخ برتر را منتشر کنید. شرکت‌ها و آزمایشگاه‌ها فقط می‌توانند اسپانسر چالش‌های موجود شوند.</p>
+      <div id="tch-challenges"></div>
+    </section>
+
     <section id="sec-schedule">
       <h1 class="dash-title">برنامه کلاس‌های حضوری و زنده</h1>
       <p class="dash-sub">همه‌ی نوبت‌های برگزاری دوره‌های شما؛ همین جدول (محل، روز، ساعت، مبلغ و مدرس) در «آکادمی ← نمای جدول» به آزمایشگاه‌ها و کارجویان نشان داده می‌شود.</p>
@@ -166,19 +227,22 @@
 
 <footer id="site-footer" class="site-footer"></footer>
 
-<script src="assets/js/geo.js?v=20261116a"></script>
-<script src="assets/js/data.js?v=20261116a"></script>
-<script src="assets/js/talent-data.js?v=20261116a"></script>
-<script src="assets/js/match.js?v=20261116a"></script>
-<script src="assets/js/talent-ui.js?v=20261116a"></script>
-<script src="assets/js/i18n.js?v=20261116a"></script>
-<script src="assets/js/app.js?v=20261116a"></script>
-<script src="assets/js/academy-extra.js?v=20261116a"></script>
+<script src="assets/js/geo.js?v=20261123a"></script>
+<script src="assets/js/data.js?v=20261123a"></script>
+<script src="assets/js/talent-data.js?v=20261123a"></script>
+<script src="assets/js/match.js?v=20261123a"></script>
+<script src="assets/js/talent-ui.js?v=20261123a"></script>
+<script src="assets/js/i18n.js?v=20261123a"></script>
+<script src="assets/js/app.js?v=20261123a"></script>
+<script src="assets/js/academy-extra.js?v=20261123a"></script>
+<script src="assets/js/challenges.js?v=20261123a"></script>
 <script>
 const NAV_ITEMS = [
   ["overview", "پیشخوان", "home"],
   ["profile", "پروفایل", "doc"],
   ["courses", "دوره‌های من", "grad"],
+  ["exams", "طراحی آزمون و گواهی", "shield"],
+  ["challenges", "چالش‌های علمی", "trophy"],
   ["schedule", "برنامه کلاس‌ها", "clock"],
   ["students", "دانشجویان", "users"],
   ["earnings", "سفارش‌ها و درآمد", "chart"],
@@ -210,6 +274,8 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("pay-owner").value = (Store.get("teacher_payout", {}) || {}).owner || "";
   document.getElementById("pay-iban").value = (Store.get("teacher_payout", {}) || {}).iban || "";
   renderAll();
+  initExamBuilder();
+  if (typeof ChallengeAdmin !== "undefined") ChallengeAdmin.mount(document.getElementById("tch-challenges"), { owner: U.name });
   if (location.hash) showSec(location.hash.slice(1));
 });
 
@@ -438,6 +504,63 @@ function renderOrgOffers() {
       <td><span class="status-pill pending">در انتظار تأیید</span></td><td><button class="btn btn-sm btn-ghost" style="color:var(--rose-500)" onclick="delOffer(${i})">حذف</button></td></tr>`).join("")}</tbody></table></div>` : "";
 }
 function delOffer(i) { const a = Store.get("teach_org_offers", []); a.splice(i, 1); Store.set("teach_org_offers", a); renderOrgOffers(); }
+
+/* ---------- طراحی آزمون و گواهی (منتقل‌شده از پنل سازمان؛ فقط آموزشگاه) ---------- */
+let ebQs = [];
+
+function initExamBuilder() {
+  document.getElementById("eb-dept").innerHTML = AIO_DEPARTMENTS.map(d => `<option value="${d.id}">${d.name}</option>`).join("");
+  document.getElementById("eb-level").innerHTML = AIO_EXAM_LEVELS.map(l => `<option>${l}</option>`).join("");
+  document.getElementById("eb-mine").innerHTML = AIO_EXAMS.map(e => `
+    <tr>
+      <td><b>${e.badge} ${e.title}</b></td><td>${e.level}</td>
+      <td>${fa(e.questions.length)}</td><td>${fa(e.takers)}</td><td>${fa(e.certIssued)}</td>
+      <td><span class="status active">منتشرشده</span></td>
+    </tr>`).join("");
+  addQuestion();
+}
+
+function addQuestion() {
+  ebQs.push({ q: "", options: ["", "", "", ""], answer: 0 });
+  renderQuestions();
+}
+
+function removeQuestion(i) { ebQs.splice(i, 1); renderQuestions(); }
+
+function renderQuestions() {
+  document.getElementById("eb-count").textContent = fa(ebQs.length) + " سؤال";
+  document.getElementById("eb-questions").innerHTML = ebQs.map((q, i) => `
+    <div class="eb-q">
+      <div class="ebq-head">
+        <b>سؤال ${fa(i + 1)}</b>
+        <button class="btn btn-sm btn-ghost danger" onclick="removeQuestion(${i})">حذف</button>
+      </div>
+      <input type="text" class="ebq-text" placeholder="متن سؤال…" value="${q.q}"
+             oninput="ebQs[${i}].q=this.value">
+      <div class="ebq-opts">
+        ${q.options.map((o, k) => `
+          <label class="ebq-opt">
+            <input type="radio" name="ans-${i}" ${q.answer === k ? "checked" : ""} onchange="ebQs[${i}].answer=${k}">
+            <input type="text" placeholder="گزینه ${fa(k + 1)}" value="${o}" oninput="ebQs[${i}].options[${k}]=this.value">
+          </label>`).join("")}
+      </div>
+      <small class="ebq-hint">گزینه‌ای که رادیوی آن انتخاب شده، پاسخ صحیح است.</small>
+    </div>`).join("");
+}
+
+function previewExam() {
+  const filled = ebQs.filter(q => q.q.trim());
+  if (!filled.length) { toast("حداقل یک سؤال بنویسید"); return; }
+  toast(`پیش‌نمایش: ${fa(filled.length)} سؤال، ${document.getElementById("eb-duration").value} دقیقه، حد نصاب ${document.getElementById("eb-pass").value}٪`);
+}
+
+function submitExam() {
+  const title = document.getElementById("eb-title").value.trim();
+  const filled = ebQs.filter(q => q.q.trim() && q.options.filter(o => o.trim()).length >= 2);
+  if (!title) { toast("عنوان آزمون را وارد کنید"); return; }
+  if (filled.length < 3) { toast("حداقل ۳ سؤال کامل لازم است (متن سؤال + حداقل ۲ گزینه)"); return; }
+  toast(`آزمون «${title}» با ${fa(filled.length)} سؤال برای بازبینی ارسال شد ✓`);
+}
 </script>
 </body>
 </html>

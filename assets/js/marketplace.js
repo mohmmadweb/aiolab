@@ -333,25 +333,54 @@ const OrgPanel = (() => {
   function market(host) {
     const o = orgFull(myOrg()) || {};
     if (Auth.persona === "company") return customers(host, o);
-    host.innerHTML = `<div class="panel"><h2>یافتن محصول</h2><form class="mk-search" data-prod>
-        <input type="text" name="q" placeholder="نام محصول، برند یا مدل… (مثلاً TSH یا Sysmex)">
-        <select name="group"><option value="">همه‌ی گروه‌ها</option>${Tax.list("groups").map(g => `<option value="${g.id}">${e(g.name)}</option>`).join("")}</select>
-        <button class="btn btn-primary">جستجو</button></form></div>
-      <div class="panel"><h2>یافتن تعمیرکار</h2><form class="mk-search" data-rep>
-        <select name="rgroup"><option value="">گروه</option>${Tax.list("groups").map(g => `<option value="${g.id}">${e(g.name)}</option>`).join("")}</select>
-        <select name="rbrand"><option value="">برند</option>${Tax.list("brands").map(b => `<option value="${b.id}">${e(b.name)}</option>`).join("")}</select>
-        <input type="text" name="model" dir="ltr" placeholder="مدل (مثلاً 912)">
-        <button class="btn btn-primary">پیدا کن</button></form></div>
-      <div class="panel"><h2>محصولات تازه‌ی بازار</h2><div class="prod-grid">${filterProducts({ isNew: true }).map(p => TUI.productCard(p)).join("") || '<div class="empty-inline">فعلاً محصول تازه‌ای نیست.</div>'}</div></div>
-      <div class="panel"><h2>آزمایشگاه‌های هم‌حوزه</h2><div class="lab-grid">${AIO_LABS.map(l => orgFull(l.id)).filter(x => x.orgType !== "company" && x.id !== o.id && x.city === o.city).slice(0, 6).map(labCardHTML).join("") || '<div class="empty-inline">در شهر شما مرکز دیگری ثبت نشده است.</div>'}</div>
-        <a class="btn btn-sm btn-outline" href="ranking.html" style="margin-top:12px">رتبه‌بندی مراکز</a></div>`;
-    host.onsubmit = ev => {
-      ev.preventDefault();
-      const f = new FormData(ev.target), qs = new URLSearchParams();
-      for (const [k, v] of f.entries()) if (v) qs.set(k, v);
-      if (ev.target.dataset.rep !== undefined) qs.set("tab", "repair");
-      location.href = "products.html?" + qs.toString();
-    };
+    /* آزمایشگاه: جستجوی محصول و تعمیرکار همین‌جا در پنل (بدون رفتن به صفحه‌ی دیگر) */
+    const opt = (list, ph) => `<option value="">${ph}</option>` + list.map(([v, n]) => `<option value="${e(v)}">${e(n)}</option>`).join("");
+    const groups = Tax.list("groups").map(g => [g.id, g.name]), brands = Tax.list("brands").map(b => [b.id, b.name]);
+    host.innerHTML = `<div class="panel"><div class="mk-tabs"><button type="button" data-mt="prod" class="on">یافتن محصول</button><button type="button" data-mt="rep">🔧 یافتن تعمیرکار</button></div>
+        <form class="mk-search" data-prod>
+          <input type="text" name="q" placeholder="نام محصول یا مدل… (مثلاً TSH)">
+          <select name="group">${opt(groups, "همه‌ی گروه‌ها")}</select>
+          <select name="cat">${opt(AIO_PRODUCT_CATS.map(c => [c.id, c.name]), "همه‌ی دسته‌ها")}</select>
+          <select name="brand">${opt(brands, "همه‌ی برندها")}</select>
+          <button class="btn btn-primary">جستجو</button><button type="reset" class="btn btn-ghost">حذف فیلترها</button></form>
+        <form class="mk-search" data-rep hidden>
+          <select name="group">${opt(groups, "همه‌ی گروه‌ها")}</select>
+          <select name="item">${opt(Tax.list("items").filter(i => i.kind === "device").map(i => [i.id, i.name]), "همه‌ی دستگاه‌ها")}</select>
+          <select name="brand">${opt(brands, "همه‌ی برندها")}</select>
+          <input type="text" name="model" dir="ltr" placeholder="مدل (مثلاً 912)">
+          <button class="btn btn-primary">پیدا کن</button><button type="reset" class="btn btn-ghost">حذف فیلترها</button></form>
+        <p class="muted" data-count style="margin:10px 0 0"></p></div>
+      <div data-res></div>`;
+    const res = host.querySelector("[data-res]"), cnt = host.querySelector("[data-count]");
+    const read = form => Object.fromEntries([...new FormData(form).entries()].filter(([, v]) => v));
+    function runProd() {
+      const f = read(host.querySelector("[data-prod]"));
+      const list = filterProducts(f).sort((a, b) => (b.isNew ? 1 : 0) - (a.isNew ? 1 : 0) || b.id - a.id);
+      cnt.textContent = fa(list.length) + " محصول" + (Object.keys(f).length ? "" : " (همه)");
+      res.innerHTML = `<div class="prod-grid">${list.map(p => TUI.productCard(p)).join("")}</div>` + (list.length ? "" : '<div class="empty-inline">محصولی با این مشخصات پیدا نشد؛ «حذف فیلترها» را بزنید.</div>');
+    }
+    function runRep() {
+      const f = read(host.querySelector("[data-rep]"));
+      const { hits, services } = findRepairers(f);
+      const by = new Map(); hits.forEach(h => { if (!by.has(h.org.id)) by.set(h.org.id, { org: h.org, rows: [] }); by.get(h.org.id).rows.push(h); });
+      cnt.textContent = fa(by.size) + " شرکت تعمیرکار" + (services.length ? " · " + fa(services.length) + " خدمت ثبت‌شده" : "");
+      res.innerHTML = [...by.values()].map(({ org: c, rows }) => `<div class="panel rep-card"><div class="rep-head">
+          <a class="rep-org" href="lab.html?id=${c.id}"><span class="job-logo" style="background:${c.color}">${e(c.name.replace("شرکت ", "").charAt(0))}</span><span><b>${e(c.name)}</b><small>${e(c.city)}</small></span></a>
+          <button type="button" class="btn btn-sm btn-primary" data-req="${c.id}">درخواست تعمیر</button></div>
+          <div class="job-meta">${rows.map(r => `<span class="chip">${e(Tax.itemName(r.item))} · ${e(Tax.brandName(r.brand))} <bdi dir="ltr">${e(r.models || "")}</bdi></span>`).join("")}</div></div>`).join("")
+        + (services.length ? `<div class="prod-grid">${services.map(p => TUI.productCard(p)).join("")}</div>` : "")
+        || '<div class="empty-inline">تعمیرکاری با این مشخصات ثبت نشده است؛ «حذف فیلترها» را بزنید یا مدل را خالی بگذارید.</div>';
+      res.querySelectorAll("[data-req]").forEach(b => b.onclick = () => inquiryDialog({ kind: "repair", toOrg: +b.dataset.req, repair: Object.assign({}, f) }));
+    }
+    let tab = "prod";
+    const run = () => tab === "prod" ? runProd() : runRep();
+    host.onclick = ev => { const t = ev.target.closest("[data-mt]"); if (!t) return;
+      tab = t.dataset.mt; host.querySelectorAll("[data-mt]").forEach(b => b.classList.toggle("on", b === t));
+      host.querySelector("[data-prod]").hidden = tab !== "prod"; host.querySelector("[data-rep]").hidden = tab !== "rep"; run(); };
+    host.onsubmit = ev => { ev.preventDefault(); run(); };
+    host.oninput = ev => { if (ev.target.tagName === "SELECT") run(); };
+    host.addEventListener("reset", () => setTimeout(run, 0));
+    run();
   }
 
   /* شرکت: همه‌ی آزمایشگاه‌ها با فیلتر (شهر، نوع، بخش، دستگاه، برند) + فهرست سفارشی مشتریان + کارت ویزیت */
@@ -380,6 +409,7 @@ const OrgPanel = (() => {
           <select data-k="brand" aria-label="برند دستگاه"><option value="">هر برندی</option>${opt(Tax.list("brands").map(b => [b.id, b.name]), f.brand)}</select>
           <label class="check-item inline"><input type="checkbox" data-k="fit" ${f.fit ? "checked" : ""}> مرتبط با محصول/خدمات من</label>
           <label class="check-item inline"><input type="checkbox" data-k="mine" ${f.mine ? "checked" : ""}> فقط مشتریان من (${fa(mine.length)})</label>
+          <button type="button" class="btn btn-ghost btn-sm" data-freset>حذف فیلترها</button>
         </div><p class="muted" style="margin:8px 0 0">${fa(list.length)} آزمایشگاه</p></div>
         <div class="cust-list">${list.map(l => {
           const c = mine.find(x => +x.labId === l.id), fit = fitOf(l), sent = Cards.between(o.id, l.id).pop();
@@ -403,7 +433,10 @@ const OrgPanel = (() => {
         if (t.value && t.value !== "-") l.push({ labId: +t.dataset.tag, tag: t.value, note: (cur || {}).note || "" }); Customers.set(o.id, l); draw(); toast(t.value === "-" ? "از فهرست شما برداشته شد" : "در فهرست شما ذخیره شد ✓"); }
       if (t.dataset.note && ev.type === "change") { Customers.set(o.id, Customers.of(o.id).map(c => +c.labId === +t.dataset.note ? Object.assign({}, c, { note: t.value }) : c)); toast("یادداشت ذخیره شد"); }
     };
-    host.onclick = ev => { const b = ev.target.closest("[data-card]"); if (b) cardDialog({ toOrg: +b.dataset.card, done: draw }); };
+    host.onclick = ev => {
+      if (ev.target.closest("[data-freset]")) { Object.assign(f, { q: "", city: "", type: "", group: "", item: "", brand: "", mine: false, fit: false }); return draw(); }
+      const b = ev.target.closest("[data-card]"); if (b) cardDialog({ toOrg: +b.dataset.card, done: draw });
+    };
     draw();
   }
 
@@ -492,10 +525,10 @@ const OrgPanel = (() => {
       ["orgprofile", "تجهیزات آزمایشگاه (شناسنامه)", (o.equipment || []).length > 0],
       ["orgprofile", "مدارک (پروانه بهره‌برداری)", (o.documents || []).length > 0],
       ["post", "آگهی استخدام", Store.get("positions", []).length > 0],
-      ["otw", "دیدن پرسنل آماده به کار", false],
+      ["resumes", "جستجو در بانک رزومه (آماده به کار)", false],
       ["market", "یافتن محصول یا تعمیرکار", Inquiries.from(o.id).length > 0],
       ["cards", "کارت ویزیت به شرکت‌ها", Cards.from(o.id).length > 0],
-      ["training", "دوره‌ی آموزشی برای پرسنل", false],
+      ["training", "انتخاب دوره‌های الزامی برای پرسنل", (Store.get("org_courses_" + o.id, []) || []).length > 0],
       ["sponsor", "اسپانسری یک چالش علمی", typeof sponsorRequests !== "undefined" && sponsorRequests.ofOrg(o.id).length > 0]
     ];
     const done = items.filter(x => x[2]).length;

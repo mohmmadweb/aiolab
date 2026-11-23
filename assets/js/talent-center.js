@@ -80,6 +80,22 @@ const TalentCenter = (() => {
   const posLabel = j => j.internal ? "پوزیشن داخلی" : j.mine ? "پوزیشن من" : "آگهی عمومی";
   const posOptions = list => list.map(j => [j.id, j.title + " — " + (j.orgName || ""), posLabel(j)]);
 
+  /* دکمه‌های هر ردیف: «مشاهده جزئیات» و «دانلود رزومه» (کلیک روی ردیف هم جزئیات را باز می‌کند) */
+  const actBtns = i => `<span class="tl-acts"><button type="button" class="btn btn-sm btn-outline" data-det="${i}">مشاهده جزئیات</button><button type="button" class="btn btn-sm btn-ghost" data-dl="${i}">⬇ دانلود رزومه</button></span>`;
+  const PAGE = 8;
+  const moreBtn = (shown, total) => total > shown ? `<div class="tl-more"><button type="button" class="btn btn-outline" data-more>نمایش بیشتر (${fa(total - shown)} نفر دیگر)</button></div>` : "";
+  /* اتصال کلیک ردیف‌ها، دکمه‌ها و «نمایش بیشتر» */
+  function bindRows(box, res, detail, onMore) {
+    box.querySelectorAll(".tl-row").forEach(r => r.onclick = r.onkeydown = ev => {
+      if (ev.type === "keydown" && ev.key !== "Enter") return;
+      const dl = ev.target.closest("[data-dl]");
+      if (dl) { ev.stopPropagation(); TUI.downloadResume(res[+dl.dataset.dl].c); if (typeof toast === "function") toast("رزومه‌ی " + res[+dl.dataset.dl].c.name + " دانلود شد"); return; }
+      detail(res[+r.dataset.i]);
+    });
+    const mb = box.querySelector("[data-more]"); if (mb) mb.onclick = onMore;
+  }
+  const detailFooter = (c, extra) => `<div class="fb-actions" style="margin-top:18px">${extra || ""}<button type="button" class="btn btn-outline" onclick="TUI.downloadResume(TalentCenter.cand(${JSON.stringify(String(c.id))}))">⬇ دانلود رزومه</button></div>`;
+
   function summary(list) {
     const n = k => list.filter(x => x.m.fit === k).length;
     const bins = Array(10).fill(0); list.forEach(x => bins[Math.min(9, Math.floor(x.m.score / 10))]++);
@@ -100,7 +116,8 @@ const TalentCenter = (() => {
     };
     const S = { tab: opts.tab || params.get("tab") || (params.get("cand") ? "bycand" : "byjob"),
                 job: params.get("job") || "", cand: params.get("cand") || "", onlyOk: false, min: 0,
-                tree: st("tl_last_filter", PRESETS[0].tree), rankJob: "" };
+                tree: st("tl_last_filter", PRESETS[0].tree), rankJob: "", lim: PAGE, flim: PAGE,
+                otw: false, qProv: "", qDept: "", qAvail: "", qText: "" };
     const positions = () => aioPositions().map(j => Object.assign(j, { mine: !!j.mine }));
     const cands = () => aioCandidates();
     if (!positions().length || !cands().length) {
@@ -138,20 +155,17 @@ const TalentCenter = (() => {
           <select data-min aria-label="حداقل امتیاز">${[[0, "همه امتیازها"], [30, "≥ ۳۰٪"], [55, "≥ ۵۵٪"], [75, "≥ ۷۵٪"]].map(([v, l]) => `<option value="${v}" ${S.min == v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
         <div class="panel" style="margin-bottom:14px"><b>${e(job.title)}</b> <span class="chip">${e(posLabel(job))}</span><small class="muted"> · ${e(job.orgName || "")} · ${e(job.city || "")}</small>${reqChips(job)}</div>
         <div data-res></div>`;
-      P.querySelector("[data-ok]").onchange = ev => { S.onlyOk = ev.target.checked; drawByJob(); };
-      P.querySelector("[data-min]").onchange = ev => { S.min = +ev.target.value; drawByJob(); };
+      P.querySelector("[data-ok]").onchange = ev => { S.onlyOk = ev.target.checked; S.lim = PAGE; drawByJob(); };
+      P.querySelector("[data-min]").onchange = ev => { S.min = +ev.target.value; S.lim = PAGE; drawByJob(); };
       const all = pinFirst(AioMatch.candidatesFor(job, cands()));
       const res = all.filter(x => (!S.onlyOk || x.m.eligible) && x.m.score >= S.min);
-      P.querySelector("[data-res]").innerHTML = summary(all) + (res.map((x, i) => `
+      const box = P.querySelector("[data-res]");
+      box.innerHTML = summary(all) + (res.slice(0, S.lim).map((x, i) => `
         <div class="tl-row ${x.m.fit === "none" ? "dim" : ""}" data-i="${i}" tabindex="0" role="button">
           <div><b>${e(x.c.name)}${x.c.self ? ' <span class="chip teal">رزومه‌ی شما</span>' : ""}${pinChip(x.c)}</b><small>${e(TUI.candSummary(x.c))}</small></div>
-          <span class="tl-why">${e(why(x.m))}</span>${TUI.ring(x.m, 52)}</div>`).join("") || '<div class="empty-inline">کسی با این شرایط پیدا نشد.</div>');
-      P.querySelectorAll(".tl-row").forEach(r => r.onclick = r.onkeydown = ev => {
-        if (ev.type === "keydown" && ev.key !== "Enter") return;
-        const x = res[+r.dataset.i];
-        openDrawer(TUI.candDetail(x.c, x.m) + `<div class="fb-actions" style="margin-top:18px">${opts.candActions ? opts.candActions(x.c, job) : `<button class="btn btn-primary" onclick="toast('دعوت به مصاحبه برای ${e(x.c.name)} ارسال شد ✓ (دمو)')">دعوت به مصاحبه</button>`}
-          <a class="btn btn-outline" href="?tab=bycand&cand=${x.c.id}">پوزیشن‌های مناسب این فرد</a></div>`);
-      });
+          <span class="tl-why">${e(why(x.m))}</span>${TUI.ring(x.m, 52)}${actBtns(i)}</div>`).join("") || '<div class="empty-inline">کسی با این شرایط پیدا نشد.</div>') + moreBtn(Math.min(S.lim, res.length), res.length);
+      bindRows(box, res, x => openDrawer(TUI.candDetail(x.c, x.m) + detailFooter(x.c, `${opts.candActions ? opts.candActions(x.c, job) : `<button class="btn btn-primary" onclick="toast('دعوت به مصاحبه برای ${e(x.c.name)} ارسال شد ✓ (دمو)')">دعوت به مصاحبه</button>`}
+          <a class="btn btn-outline" href="?tab=bycand&cand=${x.c.id}">پوزیشن‌های مناسب این فرد</a>`)), () => { S.lim += PAGE; drawByJob(); });
     }
 
     /* ---------- ۲) پوزیشن برای نیرو ---------- */
@@ -159,7 +173,7 @@ const TalentCenter = (() => {
       const P = pane("bycand"), list = cands(), c = list.find(x => String(x.id) === String(S.cand)) || list[0];
       P.innerHTML = `<div class="tl-bar">${TUI.picker({ options: list.map(x => [x.id, x.name + (x.self ? " (رزومه‌ی شما)" : "") + " — " + TUI.candSummary(x)]), value: c.id, onChange: v => { S.cand = v; drawByCand(); } })}
           <button type="button" class="btn btn-outline" data-cv>مشاهده رزومه کامل</button></div><div data-res></div>`;
-      P.querySelector("[data-cv]").onclick = () => openDrawer(TUI.candDetail(c));
+      P.querySelector("[data-cv]").onclick = () => openDrawer(TUI.candDetail(c) + detailFooter(c));
       const res = AioMatch.jobsFor(c, positions());
       P.querySelector("[data-res]").innerHTML = summary(res.map(x => ({ m: x.m }))) + res.map((x, i) => `
         <div class="tl-row ${x.m.fit === "none" ? "dim" : ""}" data-i="${i}" tabindex="0" role="button">
@@ -186,6 +200,14 @@ const TalentCenter = (() => {
           <div class="tl-desc" data-desc></div>
           <div class="fb-actions"><button type="button" class="btn btn-sm btn-primary" data-save>💾 ذخیره این فیلتر</button><button type="button" class="btn btn-sm btn-ghost" data-clear>پاک کردن شرط‌ها</button></div>
         </div>
+        <div class="tl-quick">
+          <label class="otw-switch"><input type="checkbox" data-q="otw" ${S.otw ? "checked" : ""}> <span>فقط آماده به کار</span></label>
+          <input type="search" data-q="qText" value="${e(S.qText)}" placeholder="نام، عنوان شغلی یا شهر…" aria-label="جستجو">
+          <select data-q="qProv" aria-label="استان"><option value="">همه‌ی استان‌ها</option>${AIO_PROVINCES.map(p => `<option value="${p.id}" ${S.qProv === p.id ? "selected" : ""}>${e(p.name)}</option>`).join("")}</select>
+          <select data-q="qDept" aria-label="بخش"><option value="">همه‌ی بخش‌ها</option>${AIO_DEPARTMENTS.map(d => `<option value="${d.id}" ${S.qDept === d.id ? "selected" : ""}>${e(d.name)}</option>`).join("")}</select>
+          <select data-q="qAvail" aria-label="آمادگی"><option value="">هر زمان آمادگی</option>${AIO_AVAILABILITY.map(a => `<option value="${a.id}" ${S.qAvail === a.id ? "selected" : ""}>${e(a.name)}</option>`).join("")}</select>
+          <button type="button" class="btn btn-sm btn-ghost" data-qreset>حذف فیلترها</button>
+        </div>
         <div class="tl-bar"><span class="muted" style="font-size:13px">مرتب‌سازی نتایج بر اساس تطبیق با:</span>${TUI.picker({ options: [["", "— بدون رتبه‌بندی —"], ...posOptions(list)], value: S.rankJob, onChange: v => { S.rankJob = v; results(); } })}</div>
         <div data-res></div>`;
       const host2 = P.querySelector("[data-builder]");
@@ -195,6 +217,10 @@ const TalentCenter = (() => {
       P.querySelectorAll("[data-saved]").forEach(x => x.onclick = () => { S.tree = JSON.parse(JSON.stringify(saved[+x.dataset.saved].tree)); drawFilter(); });
       P.querySelectorAll("[data-delsaved]").forEach(x => x.onclick = () => Promise.resolve(SV.remove(+x.dataset.delsaved)).then(drawFilter, err => toast(err.message)));
       P.querySelector("[data-clear]").onclick = () => { S.tree = { op: "and", rules: [] }; drawFilter(); };
+      P.querySelectorAll("[data-q]").forEach(el => el[el.type === "search" ? "oninput" : "onchange"] = () => {
+        S[el.dataset.q] = el.type === "checkbox" ? el.checked : el.value; S.flim = PAGE; results();
+      });
+      P.querySelector("[data-qreset]").onclick = () => { Object.assign(S, { otw: false, qText: "", qProv: "", qDept: "", qAvail: "", flim: PAGE, tree: { op: "and", rules: [] } }); drawFilter(); };
       P.querySelector("[data-save]").onclick = () => {
         const n = prompt("نام این فیلتر:", TUI.describe(S.tree).slice(0, 60));
         if (!n) return;
@@ -203,17 +229,22 @@ const TalentCenter = (() => {
       function results() {
         P.querySelector("[data-desc]").textContent = "شرط فعلی: " + TUI.describe(S.tree);
         const job = S.rankJob ? list.find(j => String(j.id) === String(S.rankJob)) : null;
-        let res = cands().filter(c => AioMatch.evaluate(c, S.tree, ctx)).map(c => ({ c, m: job ? AioMatch.score(c, job) : null }));
+        const q = S.qText.trim();
+        /* کاربر فعلی: وضعیت «آماده به کار» از داشبورد خودش (Store otw) */
+        const isOtw = c => c.self && typeof Store !== "undefined" ? !!Store.get("otw", c.otw) : !!c.otw;
+        const quick = c => (!S.otw || isOtw(c)) && (!S.qProv || c.provinceId === S.qProv) && (!S.qAvail || c.availability === S.qAvail)
+          && (!S.qDept || (c.experience || []).some(x => x.dept === S.qDept) || (c.targetRoles || []).some(r => (AIO_ROLES.find(x => x.id === r) || {}).dept === S.qDept))
+          && (!q || [c.name, c.city, TUI.candSummary(c)].some(v => String(v || "").includes(q)));
+        let res = cands().filter(c => quick(c) && AioMatch.evaluate(c, S.tree, ctx)).map(c => ({ c, m: job ? AioMatch.score(c, job) : null }));
         if (job) res.sort((a, b) => b.m.score - a.m.score);
         pinFirst(res);
-        P.querySelector("[data-res]").innerHTML = `<p class="muted" style="margin-bottom:10px">${fa(res.length)} نفر از ${fa(cands().length)} رزومه با شرط‌ها مطابقت دارند.</p>` +
-          (res.map((x, i) => `<div class="tl-row" data-i="${i}" tabindex="0" role="button">
-            <div><b>${e(x.c.name)}${x.c.self ? ' <span class="chip teal">رزومه‌ی شما</span>' : ""}${pinChip(x.c)}</b><small>${e(TUI.candSummary(x.c))}</small></div>
-            <span class="tl-why">${x.c.otw ? "آماده به کار" : ""}</span>${x.m ? TUI.ring(x.m, 52) : `<span class="chip">${e(name.availability(x.c.availability))}</span>`}</div>`).join("") || '<div class="empty-inline">هیچ رزومه‌ای با این ترکیب شرط‌ها پیدا نشد.</div>');
-        P.querySelectorAll("[data-res] .tl-row").forEach(r => r.onclick = r.onkeydown = ev => {
-          if (ev.type === "keydown" && ev.key !== "Enter") return;
-          const x = res[+r.dataset.i]; openDrawer(TUI.candDetail(x.c, x.m));
-        });
+        const box = P.querySelector("[data-res]");
+        box.innerHTML = `<p class="muted" style="margin-bottom:10px">${fa(res.length)} نفر از ${fa(cands().length)} رزومه با شرط‌ها مطابقت دارند.</p>` +
+          (res.slice(0, S.flim).map((x, i) => `<div class="tl-row" data-i="${i}" tabindex="0" role="button">
+            <div><b>${e(x.c.name)}${x.c.self ? ' <span class="chip teal">رزومه‌ی شما</span>' : ""}${pinChip(x.c)}</b><small>${e(TUI.candSummary(x.c))}</small>
+              <span class="tl-tags">${isOtw(x.c) ? '<span class="chip teal">آماده به کار</span>' : ""}<span class="chip">آمادگی: ${e(name.availability(x.c.availability))}</span></span></div>
+            ${x.m ? TUI.ring(x.m, 52) : ""}${actBtns(i)}</div>`).join("") || '<div class="empty-inline">هیچ رزومه‌ای با این ترکیب شرط‌ها پیدا نشد.</div>') + moreBtn(Math.min(S.flim, res.length), res.length);
+        bindRows(box, res, x => openDrawer(TUI.candDetail(x.c, x.m) + detailFooter(x.c)), () => { S.flim += PAGE; results(); });
       }
       results();
     }
@@ -243,5 +274,7 @@ const TalentCenter = (() => {
     return { show, state: S };
   }
 
-  return { mount, open: openDrawer, close: closeDrawer, reqChips, colorOf, PRESETS };
+  /* پیدا کردن نفر با شناسه (برای دکمه‌ی دانلود داخل پنجره) */
+  const cand = id => (typeof aioCandidates === "function" ? aioCandidates() : []).find(c => String(c.id) === String(id));
+  return { mount, open: openDrawer, close: closeDrawer, reqChips, colorOf, PRESETS, cand };
 })();

@@ -16,7 +16,7 @@
 <meta property="og:url" content="https://demo.aiolab.ir/job.html">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='4' y='4' width='40' height='40' rx='12' fill='%230d9488'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-<link rel="stylesheet" href="assets/css/style.css?v=20261116a">
+<link rel="stylesheet" href="assets/css/style.css?v=20261123a">
 </head>
 <body data-page="jobs.html">
 
@@ -96,19 +96,21 @@
 
 <footer id="site-footer" class="site-footer"></footer>
 
-<script src="assets/js/geo.js?v=20261116a"></script>
-<script src="assets/js/data.js?v=20261116a"></script>
-<script src="assets/js/talent-data.js?v=20261116a"></script>
-<script src="assets/js/match.js?v=20261116a"></script>
-<script src="assets/js/talent-ui.js?v=20261116a"></script>
-<script src="assets/js/i18n.js?v=20261116a"></script>
-<script src="assets/js/app.js?v=20261116a"></script>
+<script src="assets/js/geo.js?v=20261123a"></script>
+<script src="assets/js/data.js?v=20261123a"></script>
+<script src="assets/js/talent-data.js?v=20261123a"></script>
+<script src="assets/js/match.js?v=20261123a"></script>
+<script src="assets/js/talent-ui.js?v=20261123a"></script>
+<script src="assets/js/i18n.js?v=20261123a"></script>
+<script src="assets/js/app.js?v=20261123a"></script>
 <script>
 let J;
 document.addEventListener("DOMContentLoaded", () => {
   const id = parseInt(qs("id")) || 1;
-  J = AIO_JOBS.find(j => j.id === id) || AIO_JOBS[0];
-  const L = lab(J.labId), D = dept(J.dept);
+  /* آگهی‌های نمونه + آگهی‌هایی که سازمان‌ها از پنل ثبت کرده‌اند */
+  J = AIO_JOBS.find(j => j.id === id) || (typeof aioPositions === "function" ? aioPositions().find(j => +j.id === id && !j.internal) : null) || AIO_JOBS[0];
+  J = Object.assign({ requirements: [], skills: [], desc: "", experience: "—", degree: "—", type: "—", shift: "—", days: 0, salary: "توافقی" }, J);
+  const L = lab(J.labId) || AIO_LABS[0], D = dept(J.dept) || AIO_DEPARTMENTS[0];
 
   document.title = J.title + " | آیولب";
   document.getElementById("bc-title").textContent = J.title;
@@ -144,7 +146,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const r = Store.get("resume", null);
     const box = document.getElementById("match-box");
     if (r) {
-      const m = AioMatch.score(r, J);
+      const m = AioMatch.score(Object.assign({ self: true }, r), J);
       box.style.display = "flex";
       document.getElementById("match-ring").style.setProperty("--p", m.score);
       document.getElementById("match-val").textContent = fa(m.score) + "٪";
@@ -172,10 +174,18 @@ function TalentReq(j) {
   if (r.degree) rows.push(["حداقل مدرک", n.degree(r.degree) + ((r.fields || []).length ? " — " + r.fields.join("، ") : "")]);
   (r.licenses || []).forEach(l => rows.push(["مدرک الزامی", n.license(l)]));
   (r.langs || []).forEach(l => rows.push(["زبان", n.lang(l.id) + " — حداقل " + n.langLevel(l.lvl)]));
+  /* گواهی دوره‌های الزامی آکادمی آیولب + راهنمای کارجویی که هنوز آن را ندارد */
+  const myCourses = Auth.user && Auth.user.role !== "employer" ? new Set((Store.get("certs", []) || []).filter(x => x.type === "course").map(x => String(x.courseId))) : null;
+  const courseRows = (r.courses || []).map(id => {
+    const has = myCourses && myCourses.has(String(id));
+    return `<li class="${has ? "ok" : ""}">داشتن گواهی دوره‌ی «<a href="course.html?id=${TUI.e(id)}">${TUI.e(n.course(id))}</a>» از آکادمی آیولب الزامی است.
+      ${myCourses ? (has ? ' <span class="chip teal">✓ دارید</span>' : ` <a class="btn btn-sm btn-outline" href="course.html?id=${TUI.e(id)}">شما هنوز این گواهی را ندارید — گذراندن دوره</a>`) : ""}</li>`;
+  });
   if (r.age) rows.push(["بازه سنی", fa(r.age[0]) + " تا " + fa(r.age[1]) + " سال"]);
   if (r.gender) rows.push(["جنسیت", r.gender]);
   if ((r.military || []).length) rows.push(["نظام وظیفه (آقایان)", r.military.join("، ")]);
   return `<div class="table-wrap"><table class="data spec-table"><tbody>${rows.map(([k, v]) => `<tr><td>${k}</td><td>${TUI.e(v)}</td></tr>`).join("")}</tbody></table></div>
+    ${courseRows.length ? `<h3>گواهی دوره‌های الزامی</h3><ul class="req-courses">${courseRows.join("")}</ul>` : ""}
     <h3>مهارت‌ها و دستگاه‌ها</h3>${TUI.reqSkillsHTML(r.skills || [])}`;
 }
 

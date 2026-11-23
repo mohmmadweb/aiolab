@@ -649,3 +649,12 @@ Object.entries({ 1: ["biochemistry", "hormone", "hematology", "microbiology", "p
   onDev(3, "calibration", "bt-3000");
   if (AIO_JOB_REQ[4]) AIO_JOB_REQ[4].skills.push({ id: "bacteria-id", w: 5, lvl: 3, device: "vitek2" });
 })();
+
+/* ---------- گواهی دوره‌های آکادمی (دور سوم) — courseCerts روی رزومه‌ها و «گواهی دوره‌ی الزامی» روی چند آگهی ----------
+   شناسه‌ها = AIO_COURSES (۱ نمونه‌گیری، ۲ کنترل کیفیت، ۳ سل‌کانتر Sysmex، ۶ ایمنی) */
+(() => {
+  const certs = { 101: [3, 6], 102: [2, 6], 105: [1], 107: [1, 6], 108: [2] };
+  AIO_CANDIDATES.forEach(c => { if (certs[c.id] && !c.courseCerts) c.courseCerts = certs[c.id]; });
+  const need = { 2: [1], 8: [2] };
+  Object.entries(need).forEach(([id, list]) => { const r = AIO_JOB_REQ[id]; if (r && !r.courses) r.courses = list; });
+})();

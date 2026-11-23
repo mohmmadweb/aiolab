@@ -16,7 +16,7 @@
 <meta property="og:url" content="https://demo.aiolab.ir/employer.html">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='4' y='4' width='40' height='40' rx='12' fill='%230d9488'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-<link rel="stylesheet" href="assets/css/style.css?v=20261116a">
+<link rel="stylesheet" href="assets/css/style.css?v=20261123a">
 <style>body{background:var(--navy-50)}</style>
 </head>
 <body data-page="employer.html">
@@ -76,13 +76,10 @@
             <label class="check-item inline"><input type="radio" name="lb-otype" value="lab" checked> آزمایشگاه / مرکز تشخیصی و پژوهشی</label>
             <label class="check-item inline"><input type="radio" name="lb-otype" value="company"> شرکت (تولید، واردات، توزیع، خدمات)</label></div></div>
           <div class="form-field full"><label>نام سازمان *</label><input type="text" id="lb-name" placeholder="مثلاً: آزمایشگاه پاتوبیولوژی نور"></div>
-          <div class="form-field"><label>عمودی (حوزه فعالیت)</label><select id="lb-vertical"></select></div>
-          <div class="form-field"><label>نوع *</label>
-            <select id="lb-type"></select></div>
+          <div class="form-field full"><label>حوزه فعالیت * <small class="muted">(یک یا چند مورد)</small></label><div class="chips-pick" id="lb-groups"></div></div>
+          <div class="form-field"><label>دسته سازمان * <small class="muted" id="lb-kind-hint"></small></label><select id="lb-kind"></select></div>
           <div class="form-field"><label>بخش مالکیت *</label><select id="lb-sector"></select></div>
-          <div class="form-field"><label>دسته سازمان *</label><select id="lb-kind"></select></div>
           <div class="form-field"><label>اندازه سازمان</label><select id="lb-size"></select></div>
-          <div class="form-field"><label>سال تأسیس</label><input type="number" id="lb-founded" placeholder="۱۳۸۵"></div>
           <div class="form-field"><label>استان *</label><select id="lb-prov" aria-label="استان"></select></div>
           <div class="form-field"><label>شهر *</label><select id="lb-city" aria-label="شهر"></select></div>
           <div class="form-field full"><label>آدرس دقیق</label><input type="text" id="lb-address" placeholder="خیابان، کوچه، پلاک"></div>
@@ -97,7 +94,7 @@
         <div class="form-grid cols-2">
           <div class="form-field">
             <label>میانگین حقوق ماهانه پرسنل (میلیون تومان) *</label>
-            <input type="number" id="lb-salary" step="0.5" placeholder="مثلاً: ۲۱٫۵" oninput="previewSalary()">
+            <input type="number" id="lb-salary" step="0.5" min="0" max="500" placeholder="مثلاً: ۲۱٫۵" oninput="previewSalary()">
           </div>
           <div class="form-field">
             <label>تاریخ به‌روزرسانی</label>
@@ -184,11 +181,7 @@
       <div id="org-ads"></div>
     </section>
 
-    <!-- ===== پرسنل آماده به کار ===== -->
-    <section id="sec-otw">
-      <h1 class="dash-title">پرسنل آماده به کار</h1>
-      <div id="org-otw"></div>
-    </section>
+
 
     <!-- ===== اسپانسری چالش علمی ===== -->
     <section id="sec-sponsor">
@@ -204,27 +197,19 @@
       <div id="pos-form"></div>
     </section>
 
-    <!-- ===== My jobs ===== -->
+    <!-- ===== آگهی‌های من و متقاضیان هر آگهی ===== -->
     <section id="sec-jobs">
-      <h1 class="dash-title">آگهی‌های من</h1>
-      <div class="table-wrap">
-        <table class="data">
-          <thead><tr><th>عنوان</th><th>نوع</th><th>بازدید</th><th>متقاضی / واجد شرایط</th><th>انقضا</th><th>وضعیت</th><th></th></tr></thead>
-          <tbody id="jobs-body"></tbody>
-        </table>
+      <h1 class="dash-title">آگهی‌های من و متقاضیان</h1>
+      <p class="dash-sub">هر آگهی را باز کنید تا متقاضیان همان آگهی را با درصد تطبیق ببینید، فیلتر کنید و وضعیتشان را جلو ببرید.</p>
+      <div class="lab-filters jb-filters" id="jb-filters">
+        <input type="search" data-jf="q" placeholder="عنوان آگهی…" aria-label="جستجوی آگهی">
+        <select data-jf="status" aria-label="وضعیت آگهی"><option value="">همه‌ی وضعیت‌ها</option><option value="active">فعال</option><option value="pending">در انتظار تأیید</option><option value="expired">منقضی‌شده</option></select>
+        <select data-jf="dept" aria-label="بخش"><option value="">همه‌ی بخش‌ها</option></select>
+        <select data-jf="sort" aria-label="مرتب‌سازی"><option value="new">جدیدترین</option><option value="apps">بیشترین متقاضی</option><option value="title">عنوان</option></select>
+        <button type="button" class="btn btn-ghost" data-jreset>حذف فیلترها</button>
       </div>
-    </section>
-
-    <!-- ===== Applicants ===== -->
-    <section id="sec-applicants">
-      <h1 class="dash-title">مدیریت متقاضیان — کارشناس هماتولوژی</h1>
-      <p style="color:var(--navy-500);font-size:14px;margin-bottom:16px">قیف استخدام: دریافت رزومه ← بررسی ← مصاحبه ← پیشنهاد همکاری ← استخدام</p>
-      <div class="table-wrap">
-        <table class="data">
-          <thead><tr><th>متقاضی</th><th>شهر</th><th>تطابق هوشمند</th><th>وضعیت</th><th>اقدام</th></tr></thead>
-          <tbody id="applicants-body"></tbody>
-        </table>
-      </div>
+      <p class="muted" id="jb-count" style="margin:6px 0 12px"></p>
+      <div id="jobs-list"></div>
     </section>
 
     <!-- ===== Resume bank ===== -->
@@ -235,71 +220,27 @@
     </section>
 
     <!-- ===== Exam builder ===== -->
-    <section id="sec-exambuilder">
-      <h1 class="dash-title">طراحی آزمون و صدور گواهینامه</h1>
-      <p class="dash-sub">آزمون خود را طراحی کنید؛ پس از بازبینی علمی آیولب منتشر می‌شود. کارجویانی که حد نصاب را بگیرند، گواهی شما را روی رزومه‌شان دریافت می‌کنند.</p>
 
-      <div class="panel">
-        <h2>مشخصات آزمون</h2>
-        <div class="form-grid">
-          <div class="form-field full"><label>عنوان آزمون *</label><input type="text" id="eb-title" placeholder="مثلاً: آزمون تخصصی هماتولوژی — سطح پیشرفته"></div>
-          <div class="form-field"><label>بخش تخصصی</label><select id="eb-dept"></select></div>
-          <div class="form-field"><label>سطح آزمون</label><select id="eb-level"></select></div>
-          <div class="form-field"><label>مدت آزمون (دقیقه)</label><input type="number" id="eb-duration" value="20"></div>
-          <div class="form-field"><label>حد نصاب قبولی (٪)</label><input type="number" id="eb-pass" value="70"></div>
-          <div class="form-field full"><label>توضیح آزمون</label><textarea id="eb-desc" rows="2" placeholder="این آزمون چه چیزی را می‌سنجد؟"></textarea></div>
-        </div>
-      </div>
 
-      <div class="panel">
-        <h2>سؤالات <span class="q-count" id="eb-count">۰ سؤال</span></h2>
-        <div id="eb-questions"></div>
-        <button class="btn btn-outline" onclick="addQuestion()">+ افزودن سؤال چندگزینه‌ای</button>
-      </div>
-
-      <div class="panel">
-        <h2>تنظیمات گواهی</h2>
-        <div class="form-grid">
-          <div class="form-field"><label>نشان گواهی</label>
-            <select id="eb-badge"><option>🩸</option><option>🛡️</option><option>🧤</option><option>🧬</option><option>🔬</option><option>🎖️</option></select></div>
-          <div class="form-field"><label>اعتبار گواهی</label>
-            <select><option>۱ سال</option><option>۲ سال</option><option>بدون انقضا</option></select></div>
-          <div class="form-field full">
-            <label class="check-item"><input type="checkbox" checked> صدور خودکار گواهی و افزودن به رزومه در صورت قبولی</label>
-            <label class="check-item"><input type="checkbox" checked> نمایش دارندگان گواهی در بالای نتایج بانک رزومه من</label>
-            <label class="check-item"><input type="checkbox"> ارسال خودکار دعوت‌نامه مصاحبه به قبول‌شدگان با نمره بالای ۹۰٪</label>
-          </div>
-        </div>
-      </div>
-
-      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px">
-        <button class="btn btn-outline" onclick="previewExam()">پیش‌نمایش آزمون</button>
-        <button class="btn btn-primary btn-lg" onclick="submitExam()">ارسال برای بازبینی و انتشار</button>
-      </div>
-
-      <div class="panel" style="margin-top:20px">
-        <h2>آزمون‌های منتشرشده من</h2>
-        <div class="table-wrap">
-          <table class="data">
-            <thead><tr><th>عنوان</th><th>سطح</th><th>سؤال</th><th>شرکت‌کننده</th><th>گواهی صادرشده</th><th>وضعیت</th></tr></thead>
-            <tbody id="eb-mine"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== دوره‌های آموزشی من (آکادمی) ===== -->
+    <!-- ===== آموزش پرسنل و مدارک الزامی ===== -->
     <section id="sec-training">
-      <h1 class="dash-title">دوره‌های آموزشی من</h1>
-      <p class="dash-sub">به‌عنوان ارائه‌دهنده، دوره‌های خود را در آکادمی آیولب منتشر کنید. فراگیران گواهی مشترک شما و آیولب را روی رزومه می‌گیرند و سهم شما (۷۰ تا ۹۰٪ مبلغ دوره) ماهانه تسویه می‌شود.</p>
-      <div class="dash-cards" id="training-stats"></div>
+      <h1 class="dash-title">آموزش پرسنل و مدارک الزامی</h1>
+      <p class="dash-sub">دوره‌هایی از آکادمی آیولب را که مرکز شما قبول دارد انتخاب کنید. در «ثبت آگهی استخدام» می‌توانید داشتن گواهی همین دوره‌ها را الزامی کنید؛ موتور تطبیق هم آن را شرط الزامی حساب می‌کند. ساخت دوره فقط با حساب «آموزشگاه» است.</p>
       <div class="panel">
-        <div class="syllabus-head"><div><h2>دوره‌های ساخته‌شده</h2><p>پیش‌نویس‌ها، در انتظار بازبینی و منتشرشده</p></div>
-          <a class="btn btn-primary" href="course-builder.html">+ ساخت دوره جدید</a></div>
-        <div id="my-created"></div>
+        <h2>دوره‌های مورد تأیید مرکز <span class="chip teal" id="tr-count"></span></h2>
+        <div id="tr-approved"></div>
       </div>
       <div class="panel">
-        <h2>آموزش پرسنل مرکز</h2>
+        <h2>افزودن از دوره‌های آکادمی</h2>
+        <div class="lab-filters">
+          <input type="search" id="tr-q" placeholder="عنوان دوره…" aria-label="جستجوی دوره">
+          <select id="tr-cat" aria-label="دسته"><option value="">همه‌ی دسته‌ها</option></select>
+          <button type="button" class="btn btn-ghost" id="tr-reset">حذف فیلترها</button>
+        </div>
+        <div id="tr-catalog"></div>
+      </div>
+      <div class="panel">
+        <h2>ثبت‌نام پرسنل در دوره‌ها</h2>
         <p>پرسنل خود را در دوره‌های آکادمی ثبت‌نام کنید و پیشرفت‌شان را ببینید. دارندگان اشتراک سالانه ویژه، ۳۰٪ تخفیف روی ۳ دوره دارند.</p>
         <div class="course-grid" id="training-rec" style="margin-top:14px"></div>
         <a class="btn btn-outline" href="courses.html" style="margin-top:14px">مشاهده همه دوره‌ها</a>
@@ -406,41 +347,39 @@
 <footer id="site-footer" class="site-footer"></footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="assets/js/geo.js?v=20261116a"></script>
-<script src="assets/js/data.js?v=20261116a"></script>
-<script src="assets/js/talent-data.js?v=20261116a"></script>
-<script src="assets/js/match.js?v=20261116a"></script>
-<script src="assets/js/talent-ui.js?v=20261116a"></script>
-<script src="assets/js/i18n.js?v=20261116a"></script>
-<script src="assets/js/app.js?v=20261116a"></script>
-<script src="assets/js/map.js?v=20261116a"></script>
-<script src="assets/js/talent-center.js?v=20261116a"></script>
-<script src="assets/js/employer-talent.js?v=20261116a"></script>
-<script src="assets/js/challenges.js?v=20261116a"></script>
-<script src="assets/js/marketplace.js?v=20261116a"></script>
+<script src="assets/js/geo.js?v=20261123a"></script>
+<script src="assets/js/data.js?v=20261123a"></script>
+<script src="assets/js/talent-data.js?v=20261123a"></script>
+<script src="assets/js/match.js?v=20261123a"></script>
+<script src="assets/js/talent-ui.js?v=20261123a"></script>
+<script src="assets/js/i18n.js?v=20261123a"></script>
+<script src="assets/js/app.js?v=20261123a"></script>
+<script src="assets/js/map.js?v=20261123a"></script>
+<script src="assets/js/talent-center.js?v=20261123a"></script>
+<script src="assets/js/employer-talent.js?v=20261123a"></script>
+<script src="assets/js/challenges.js?v=20261123a"></script>
+<script src="assets/js/marketplace.js?v=20261123a"></script>
 <script>
 /* [بخش، عنوان، آیکن، فقط برای] — منو بر اساس پرسونا: lab | company (بدون مقدار = هر دو) */
+/* [بخش، عنوان، آیکن، فقط برای] — منو بر اساس پرسونا: lab | company (بدون مقدار = هر دو)
+   طراحی آزمون، ساخت دوره و تعریف چالش فقط با پرسونای «آموزشگاه» است (teach.html) */
 const NAV_ITEMS = [
   ["overview", "پیشخوان", "home"],
   ["addlab", "دفتر اصلی (لوکیشن)", "pin"],
   ["orgprofile", "پروفایل، نوع و مدارک", "doc"],
-  ["products", "محصولات من", "machine"],
+  ["products", "محصولات من", "machine", "company"],
   ["launch", "معرفی محصول جدید", "star", "company"],
+  ["ads", "آگهی تبلیغاتی محصولات", "star", "company"],
   ["inquiries", "استعلام‌ها و درخواست‌ها", "comment"],
   ["market", "یافتن محصول و تعمیرکار", "wrench", "lab"],
   ["market", "آزمایشگاه‌ها و مشتریان", "users", "company"],
   ["cards", "کارت‌های ویزیت", "send"],
-  ["ads", "آگهی تبلیغاتی محصولات", "star", "company"],
   ["post", "ثبت آگهی استخدام", "plus"],
-  ["jobs", "آگهی‌های من", "briefcase"],
-  ["applicants", "متقاضیان", "users"],
+  ["jobs", "آگهی‌های من و متقاضیان", "briefcase"],
   ["resumes", "بانک رزومه", "search"],
-  ["otw", "پرسنل آماده به کار", "users"],
-  ["exambuilder", "طراحی آزمون و گواهی", "shield"],
-  ["training", "دوره‌های آموزشی من", "grad", "company"],
-  ["training", "آموزش پرسنل", "grad", "lab"],
-  ["sponsor", "اسپانسری چالش علمی", "trophy"],
   ["matching", "تطبیق هوشمند", "path"],
+  ["training", "آموزش پرسنل و مدارک الزامی", "grad"],
+  ["sponsor", "اسپانسری چالش علمی", "trophy"],
   ["branding", "برند کارفرمایی", "shield"],
   ["hiring", "خدمات استخدام کامل", "users"],
   ["reports", "گزارش بازار کار", "doc"],
@@ -478,12 +417,10 @@ document.addEventListener("DOMContentLoaded", () => {
   OrgPanel.inquiries(document.getElementById("org-inquiries"));
   if (isCo) OrgPanel.launch(document.getElementById("org-launch"));
   OrgPanel.market(document.getElementById("org-market"));
-  OrgPanel.otw(document.getElementById("org-otw"));
   OrgPanel.cards(document.getElementById("org-cards"));
   if (isCo) OrgPanel.ads(document.getElementById("org-ads"));
   /* آزمایشگاه‌ها دوره ثبت نمی‌کنند؛ فقط پرسنل خود را در دوره‌ها ثبت‌نام می‌کنند */
-  if (!isCo) { const cp = document.getElementById("my-created").closest(".panel"); cp.hidden = true; document.getElementById("training-stats").hidden = true;
-    const t = document.querySelector("#sec-training .dash-title"); t.textContent = "آموزش پرسنل"; document.querySelector("#sec-training .dash-sub").textContent = "پرسنل خود را در دوره‌های آکادمی ثبت‌نام کنید و پیشرفت‌شان را ببینید."; }
+  { const cp = document.getElementById("my-created"); if (cp) cp.closest(".panel").hidden = true; const ts = document.getElementById("training-stats"); if (ts) ts.hidden = true; }
   /* شرکت و آزمایشگاه جدا هستند: در ثبت دفتر اصلی فقط نوع خود حساب */
   document.querySelectorAll("[name=lb-otype]").forEach(r => { if (r.value !== persona) r.closest("label").hidden = true; else r.checked = true; });
   if (typeof ChallengeSponsor !== "undefined") ChallengeSponsor.mount(document.getElementById("org-sponsor"), Store.get("my_org_id", 1));
@@ -492,85 +429,176 @@ document.addEventListener("DOMContentLoaded", () => {
   TalentCenter.mount(document.getElementById("emp-resumes"), { tab: "filter" });
 
   initAddLab();
-  initExamBuilder();
   initEmployerServices();
+  initTrainingUI();
   renderTraining();
 
+  initJobsUI();
   renderMyJobs();
 
 
-  // applicants
-  const rows = AIO_APPLICANTS.map(a => `
-    <tr>
-      <td><div style="display:flex;gap:10px;align-items:center">
-        <div style="width:36px;height:36px;border-radius:50%;background:${a.color};color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px">${a.name.charAt(0)}</div>
-        <div><b>${a.name}</b><div style="font-size:12px;color:var(--navy-400)">${a.title}</div></div>
-      </div></td>
-      <td>${a.city}</td>
-      <td><b style="color:${a.match >= 85 ? "var(--teal-700)" : a.match >= 75 ? "#92400e" : "var(--navy-500)"}">${a.match.toLocaleString("fa-IR")}٪</b></td>
-      <td><span class="status ${a.status}">${a.statusText}</span></td>
-      <td style="white-space:nowrap">
-        <button class="btn btn-sm btn-outline" onclick="toast('رزومه باز شد (دمو)')">رزومه</button>
-        <button class="btn btn-sm btn-primary" onclick="toast('دعوت به مصاحبه ارسال شد ✓ (دمو)')">دعوت</button>
-      </td>
-    </tr>`).join("");
-  document.getElementById("applicants-body").innerHTML = rows;
-  document.getElementById("applicants-mini").innerHTML = AIO_APPLICANTS.slice(0, 3).map(a => `
-    <tr><td><b>${a.name}</b></td><td>${a.city}</td><td><b>${a.match.toLocaleString("fa-IR")}٪</b></td>
-    <td><span class="status ${a.status}">${a.statusText}</span></td>
-    <td><button class="btn btn-sm btn-outline" onclick="showSec('applicants')">جزئیات</button></td></tr>`).join("");
+  // متقاضیان جدید (پیشخوان) — از همان فهرست «آگهی‌های من»
+  renderOverviewApplicants();
 
 });
 
-/* ---------- آگهی‌ها و پوزیشن‌های من ---------- */
+/* ---------- آگهی‌های من + متقاضیان هر آگهی ----------
+   آگهی‌ها = نمونه‌های دمو (AIO_EMPLOYER_JOBS) + آگهی‌های ثبت‌شده از فرم (Store positions)
+   متقاضیان = زیرمجموعه‌ی ثابتی از رزومه‌ها برای هر آگهی؛ وضعیت هر متقاضی در Store app_status ذخیره می‌شود */
+const APP_ST = { new: ["جدید", "pending"], review: ["بررسی", "review"], interview: ["مصاحبه", "interview"], offer: ["پیشنهاد همکاری", "accepted"], hired: ["استخدام شد", "active"], rejected: ["رد شده", "rejected"] };
+const JF = { q: "", status: "", dept: "", sort: "new" }, AF = {}, OPEN = new Set();
+const APP_PAGE = 6;
+function myJobs() {
+  const mine = Store.get("positions", []).filter(j => !j.internal).map(j => ({ key: "p" + j.id, title: j.title, dept: j.dept, status: j.status === "pending" ? "pending" : "active",
+    statusText: j.status === "pending" ? "در انتظار تأیید" : "فعال", plan: "پایه", views: 0, expire: "—", job: j, mine: true, id: j.id, order: 1e9 + +j.id }));
+  const sample = AIO_EMPLOYER_JOBS.map((j, i) => {
+    const pub = AIO_JOBS.find(x => x.title === j.title || x.title.startsWith(j.title) || j.title.startsWith(x.title));
+    return Object.assign({}, j, { key: "s" + i, dept: (pub || {}).dept || "", job: pub || null, order: AIO_EMPLOYER_JOBS.length - i });
+  });
+  return [...mine, ...sample];
+}
+function applicantsOf(J) {
+  const all = aioCandidates(), seed = J.key.split("").reduce((s, ch) => s + ch.charCodeAt(0), 0);
+  if (J.mine) return [];                       /* آگهی تازه: هنوز درخواستی نرسیده (نیروهای مناسب در تطبیق هوشمند) */
+  const st = Store.get("app_status", {})[J.key] || {};
+  return all.filter(c => !c.self && (c.id * 7 + seed) % 5 < 4).map((c, k) => {
+    const m = J.job && J.job.req ? AioMatch.score(c, J.job) : null;
+    const seeded = AIO_APPLICANTS.find(a => a.name === c.name);
+    const status = st[c.id] || (seeded ? seeded.status : ["new", "review", "new", "interview", "review", "rejected", "new", "offer"][(c.id + seed) % 8]);
+    return { c, m, score: m ? m.score : (seeded ? seeded.match : 50 + (c.id * 13 + seed) % 45), status, day: (c.id + seed) % 20 + 1 };
+  });
+}
+function setAppStatus(key, cid, status) {
+  const all = Store.get("app_status", {}); all[key] = Object.assign(all[key] || {}, { [cid]: status }); Store.set("app_status", all);
+}
 function renderMyJobs() {
-  const cands = aioCandidates();
-  const qual = j => cands.filter(c => AioMatch.score(c, j).score >= 55).length;
-  const mine = Store.get("positions", []).map(j => `
-    <tr>
-      <td><b>${TUI.e(j.title)}</b>${j.internal ? ' <span class="chip">داخلی · ' + TUI.e(j.orgName) + "</span>" : ""}</td><td>${j.internal ? "پوزیشن داخلی" : "پایه"}</td>
-      <td>—</td><td><a href="talent.html?job=${j.id}">${fa(qual(j))} نفر واجد شرایط</a></td>
-      <td>—</td><td><span class="status ${j.status === "pending" ? "pending" : "active"}">${j.status === "pending" ? "در انتظار تأیید" : "فعال"}</span></td>
-      <td style="white-space:nowrap"><a class="btn btn-sm btn-outline" href="talent.html?job=${j.id}">نیروهای پیشنهادی</a>
-        <button class="btn btn-sm btn-ghost" onclick="showSec('post');posForm.load(${j.id})">ویرایش</button>
-        <button class="btn btn-sm btn-ghost danger" onclick="delPosition(${j.id})">حذف</button></td>
-    </tr>`).join("");
-  document.getElementById("jobs-body").innerHTML = mine + AIO_EMPLOYER_JOBS.map(j => `
-    <tr>
-      <td><b>${j.title}</b></td><td>${j.plan}</td>
-      <td>${j.views.toLocaleString("fa-IR")}</td><td>${j.applicants.toLocaleString("fa-IR")}</td>
-      <td>${j.expire}</td><td><span class="status ${j.status}">${j.statusText}</span></td>
-      <td><button class="btn btn-sm btn-ghost" onclick="toast('ویرایش آگهی (دمو)')">ویرایش</button></td>
-    </tr>`).join("");
+  const e = TUI.e, host = document.getElementById("jobs-list");
+  const dsel = document.querySelector('[data-jf="dept"]');
+  if (dsel.options.length === 1) dsel.insertAdjacentHTML("beforeend", AIO_DEPARTMENTS.map(d => `<option value="${d.id}">${e(d.name)}</option>`).join(""));
+  let list = myJobs().map(J => Object.assign(J, { apps: applicantsOf(J) }));
+  const total = list.length;
+  list = list.filter(J => (!JF.q || J.title.includes(JF.q.trim())) && (!JF.status || J.status === JF.status) && (!JF.dept || J.dept === JF.dept));
+  if (JF.sort === "apps") list.sort((a, b) => b.apps.length - a.apps.length); else if (JF.sort === "title") list.sort((a, b) => a.title.localeCompare(b.title, "fa")); else list.sort((a, b) => b.order - a.order);
+  document.getElementById("jb-count").textContent = `${fa(list.length)} آگهی از ${fa(total)}`;
+  host.innerHTML = list.map(J => {
+    const cnt = J.apps.length, fresh = J.apps.filter(x => x.status === "new").length, open = OPEN.has(J.key);
+    const qual = J.mine ? aioCandidates().filter(c => AioMatch.score(c, J.job).score >= 55).length : 0;
+    return `<div class="jb-card ${open ? "open" : ""}" data-job="${J.key}">
+      <div class="jb-head">
+        <button type="button" class="jb-toggle" data-open="${J.key}" aria-expanded="${open}">
+          <b>${e(J.title)}</b><small>${e(J.dept ? dept(J.dept).name : "")}${J.dept ? " · " : ""}${e(J.plan)} · انقضا: ${e(J.expire)}${J.views ? " · " + fa(J.views) + " بازدید" : ""}</small></button>
+        <span class="status ${J.status}">${e(J.statusText)}</span>
+        <span class="jb-apps">${J.mine ? `<a href="talent.html?job=${J.id}">${fa(qual)} نفر واجد شرایط</a>` : `${fa(cnt)} متقاضی${fresh ? ` <span class="chip amber">${fa(fresh)} جدید</span>` : ""}`}</span>
+        <span class="jb-acts">${J.mine ? `<button class="btn btn-sm btn-ghost" onclick="showSec('post');posForm.load(${J.id})">ویرایش</button><button class="btn btn-sm btn-ghost danger" onclick="delPosition(${J.id})">حذف</button>`
+          : `<button class="btn btn-sm btn-ghost" onclick="toast('ویرایش آگهی (دمو)')">ویرایش</button>`}
+          <button type="button" class="btn btn-sm btn-outline" data-open="${J.key}">${open ? "بستن" : "متقاضیان"}</button></span>
+      </div>
+      ${open ? `<div class="jb-apps-box" data-apps="${J.key}">${J.mine ? `<div class="empty-inline">هنوز درخواستی برای این آگهی نرسیده است. <a href="talent.html?job=${J.id}">نیروهای مناسب در تطبیق هوشمند</a></div>` : appsHTML(J)}</div>` : ""}
+    </div>`;
+  }).join("") || '<div class="empty-inline">آگهی‌ای با این فیلترها پیدا نشد.</div>';
+}
+function appsHTML(J) {
+  const e = TUI.e, F = AF[J.key] = AF[J.key] || { q: "", status: "", min: 0, sort: "score", lim: APP_PAGE };
+  let list = J.apps.filter(x => (!F.q || [x.c.name, x.c.city, TUI.candSummary(x.c)].some(v => String(v || "").includes(F.q.trim()))) && (!F.status || x.status === F.status) && x.score >= F.min);
+  if (F.sort === "score") list.sort((a, b) => b.score - a.score); else if (F.sort === "new") list.sort((a, b) => a.day - b.day); else list.sort((a, b) => a.c.name.localeCompare(b.c.name, "fa"));
+  const counts = Object.keys(APP_ST).map(k => [k, J.apps.filter(x => x.status === k).length]).filter(x => x[1]);
+  return `<div class="jb-funnel">${counts.map(([k, n]) => `<span class="status ${APP_ST[k][1]}">${APP_ST[k][0]}: ${fa(n)}</span>`).join("")}</div>
+    <div class="lab-filters jb-afilters">
+      <input type="search" data-af="q" value="${e(F.q)}" placeholder="نام، شهر یا عنوان…" aria-label="جستجوی متقاضی">
+      <select data-af="status" aria-label="وضعیت"><option value="">همه‌ی وضعیت‌ها</option>${Object.entries(APP_ST).map(([k, v]) => `<option value="${k}" ${F.status === k ? "selected" : ""}>${v[0]}</option>`).join("")}</select>
+      <select data-af="min" aria-label="حداقل تطبیق">${[[0, "هر درصد تطبیقی"], [55, "تطبیق ≥ ۵۵٪"], [75, "تطبیق ≥ ۷۵٪"]].map(([v, l]) => `<option value="${v}" ${+F.min === v ? "selected" : ""}>${l}</option>`).join("")}</select>
+      <select data-af="sort" aria-label="مرتب‌سازی"><option value="score" ${F.sort === "score" ? "selected" : ""}>بیشترین تطبیق</option><option value="new" ${F.sort === "new" ? "selected" : ""}>جدیدترین درخواست</option><option value="name" ${F.sort === "name" ? "selected" : ""}>نام</option></select>
+      <button type="button" class="btn btn-sm btn-ghost" data-areset>حذف فیلترها</button>
+    </div>
+    <p class="muted" style="margin:4px 0 8px">${fa(list.length)} متقاضی از ${fa(J.apps.length)}</p>
+    ${list.slice(0, F.lim).map(x => `<div class="app-row">
+      <span class="avatar" style="background:${x.c.color || TalentCenter.colorOf(x.c)}">${e(x.c.name.charAt(0))}</span>
+      <div class="app-main"><b>${e(x.c.name)}</b><small>${e(TUI.candSummary(x.c))} · ${fa(x.day)} روز پیش</small></div>
+      <b class="app-score ${x.score >= 75 ? "hi" : x.score >= 55 ? "mid" : ""}">${fa(x.score)}٪</b>
+      <select data-st="${x.c.id}" aria-label="وضعیت ${e(x.c.name)}">${Object.entries(APP_ST).map(([k, v]) => `<option value="${k}" ${x.status === k ? "selected" : ""}>${v[0]}</option>`).join("")}</select>
+      <span class="app-acts"><button type="button" class="btn btn-sm btn-outline" data-det="${x.c.id}">مشاهده جزئیات</button>
+        <button type="button" class="btn btn-sm btn-ghost" data-dl="${x.c.id}">⬇ رزومه</button>
+        <button type="button" class="btn btn-sm btn-primary" data-inv="${x.c.id}">دعوت به مصاحبه</button></span>
+    </div>`).join("") || '<div class="empty-inline">متقاضی‌ای با این فیلترها نیست.</div>'}
+    ${list.length > F.lim ? `<div class="tl-more"><button type="button" class="btn btn-outline" data-amore>نمایش بیشتر (${fa(list.length - F.lim)} نفر دیگر)</button></div>` : ""}`;
+}
+function redrawApps(key) {
+  const J = myJobs().find(x => x.key === key); if (!J) return;
+  J.apps = applicantsOf(J);
+  const box = document.querySelector(`[data-apps="${key}"]`); if (box) box.innerHTML = appsHTML(J);
+}
+function initJobsUI() {
+  const bar = document.getElementById("jb-filters");
+  bar.oninput = bar.onchange = ev => { const t = ev.target; if (t.dataset.jf) { JF[t.dataset.jf] = t.value; renderMyJobs(); } };
+  bar.querySelector("[data-jreset]").onclick = () => { Object.assign(JF, { q: "", status: "", dept: "", sort: "new" }); bar.querySelectorAll("[data-jf]").forEach(el => el.value = JF[el.dataset.jf]); renderMyJobs(); };
+  const list = document.getElementById("jobs-list");
+  list.onclick = ev => {
+    const op = ev.target.closest("[data-open]");
+    if (op) { const k = op.dataset.open; OPEN.has(k) ? OPEN.delete(k) : OPEN.add(k); renderMyJobs(); return; }
+    const card = ev.target.closest("[data-job]"); if (!card) return;
+    const key = card.dataset.job, J = myJobs().find(x => x.key === key); if (!J) return;
+    const app = id => applicantsOf(J).find(x => String(x.c.id) === String(id));
+    const b = ev.target.closest("[data-det],[data-dl],[data-inv],[data-amore],[data-areset]"); if (!b) return;
+    if (b.dataset.det) { const x = app(b.dataset.det); TalentCenter.open(TUI.candDetail(x.c, x.m) + `<div class="fb-actions" style="margin-top:18px"><button class="btn btn-outline" onclick="TUI.downloadResume(TalentCenter.cand('${x.c.id}'))">⬇ دانلود رزومه</button></div>`); }
+    if (b.dataset.dl) { TUI.downloadResume(app(b.dataset.dl).c); toast("رزومه دانلود شد"); }
+    if (b.dataset.inv) { setAppStatus(key, b.dataset.inv, "interview"); redrawApps(key); toast("دعوت به مصاحبه ارسال شد ✓"); }
+    if (b.dataset.amore !== undefined) { AF[key].lim += APP_PAGE; redrawApps(key); }
+    if (b.dataset.areset !== undefined) { AF[key] = { q: "", status: "", min: 0, sort: "score", lim: APP_PAGE }; redrawApps(key); }
+  };
+  list.oninput = list.onchange = ev => {
+    const t = ev.target, card = t.closest("[data-job]"); if (!card) return;
+    const key = card.dataset.job;
+    if (t.dataset.af) { AF[key][t.dataset.af] = t.dataset.af === "min" ? +t.value : t.value; AF[key].lim = APP_PAGE;
+      if (t.type === "search" && ev.type === "input") { clearTimeout(list._t); list._t = setTimeout(() => { redrawApps(key); const i = document.querySelector(`[data-apps="${key}"] [data-af="q"]`); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); }
+      else if (ev.type === "change") redrawApps(key); }
+    if (t.dataset.st && ev.type === "change") { setAppStatus(key, t.dataset.st, t.value); redrawApps(key); renderOverviewApplicants(); toast("وضعیت به «" + APP_ST[t.value][0] + "» تغییر کرد"); }
+  };
+}
+/* پیشخوان: تازه‌ترین متقاضیان از همه‌ی آگهی‌ها */
+function renderOverviewApplicants() {
+  const rows = myJobs().flatMap(J => applicantsOf(J).map(x => Object.assign({ J }, x))).filter(x => x.status === "new" || x.status === "review").sort((a, b) => a.day - b.day).slice(0, 4);
+  document.getElementById("applicants-mini").innerHTML = rows.map(x => `
+    <tr><td><b>${TUI.e(x.c.name)}</b><div style="font-size:12px;color:var(--navy-400)">${TUI.e(x.J.title)}</div></td><td>${TUI.e(x.c.city || "")}</td><td><b>${fa(x.score)}٪</b></td>
+    <td><span class="status ${APP_ST[x.status][1]}">${APP_ST[x.status][0]}</span></td>
+    <td><button class="btn btn-sm btn-outline" onclick="OPEN.add('${x.J.key}');showSec('jobs');history.replaceState(null,'','#jobs');renderMyJobs()">جزئیات</button></td></tr>`).join("")
+    || '<tr><td colspan="5" class="muted">متقاضی تازه‌ای نیست.</td></tr>';
 }
 function delPosition(id) {
-  if (!confirm("این پوزیشن حذف شود؟")) return;
+  if (!confirm("این آگهی حذف شود؟")) return;
   Store.set("positions", Store.get("positions", []).filter(p => p.id !== id));
-  renderMyJobs(); toast("پوزیشن حذف شد");
+  renderMyJobs(); toast("آگهی حذف شد");
 }
 
-/* ---------- دوره‌های آموزشی من (سازنده دوره) ---------- */
+/* ---------- آموزش پرسنل و مدارک الزامی: دوره‌های مورد تأیید مرکز ---------- */
+const orgCoursesKey = () => "org_courses_" + Store.get("my_org_id", 1);
 function renderTraining() {
-  const list = MyCreated.all();
-  const st = { draft: "پیش‌نویس", pending: "در انتظار بازبینی", published: "منتشرشده" };
-  const n = k => list.filter(c => c.status === k).length;
-  document.getElementById("training-stats").innerHTML = `
-    <div class="dash-stat"><b>${fa(list.length)}</b><span>دوره ساخته‌شده</span></div>
-    <div class="dash-stat"><b>${fa(n("pending"))}</b><span>در انتظار بازبینی</span></div>
-    <div class="dash-stat"><b>${fa(n("published"))}</b><span>منتشرشده</span></div>
-    <div class="dash-stat"><b>${fa(n("draft"))}</b><span>پیش‌نویس</span></div>`;
-  document.getElementById("my-created").innerHTML = list.length ? list.map(c => {
-    const d = draftAsCourse(JSON.parse(JSON.stringify(c))), lessons = d.syllabus.flatMap(m => m.lessons);
-    return `<div class="created-row">
-      <div><b>${c.title || "بدون عنوان"} <span class="status-pill ${c.status}">${st[c.status]}</span></b>
-        <small>${courseCat(d.cat).name} · ${d.level} · ${fa(d.syllabus.length)} ماژول · ${fa(lessons.length)} درس · ${fa(d.hours)} ساعت · ${coursePrice(d)}</small></div>
-      <div class="cr-act">
-        <a class="btn btn-sm btn-outline" href="course.html?draft=${c.id}">پیش‌نمایش</a>
-        <a class="btn btn-sm btn-primary" href="course-builder.html?id=${c.id}">ویرایش</a>
-        <button class="btn btn-sm btn-ghost" onclick="if(confirm('حذف شود؟')){MyCreated.remove('${c.id}');renderTraining();toast('حذف شد')}">حذف</button>
-      </div></div>`;
-  }).join("") : `<div class="empty-inline">هنوز دوره‌ای نساخته‌اید. با «ساخت دوره جدید» در پنج گام دوره‌تان را بسازید.</div>`;
+  const e = TUI.e, ap = Store.get(orgCoursesKey(), []).map(String);
+  const cat = document.getElementById("tr-cat");
+  if (cat.options.length === 1) cat.insertAdjacentHTML("beforeend", AIO_COURSE_CATS.map(c => `<option value="${c.id}">${e(c.name)}</option>`).join(""));
+  document.getElementById("tr-count").textContent = fa(ap.length) + " دوره";
+  const row = (c, on) => `<div class="tr-row"><div><b><a href="course.html?id=${c.id}">${e(c.title)}</a></b><small>${e(courseCat(c.cat).name || "")} · ${e(c.level)} · ${e(courseFormat(c.format).short || "")} · ${coursePrice(c)}</small></div>
+    ${on ? `<button type="button" class="btn btn-sm btn-ghost danger" data-unap="${c.id}">برداشتن</button>` : `<button type="button" class="btn btn-sm btn-outline" data-ap="${c.id}">+ تأیید این دوره</button>`}</div>`;
+  const apList = AIO_COURSES.filter(c => ap.includes(String(c.id)));
+  document.getElementById("tr-approved").innerHTML = apList.length ? apList.map(c => row(c, true)).join("") + '<p class="muted" style="font-size:13px;margin:10px 0 0">در فرم «ثبت آگهی استخدام» ← «گواهی دوره‌های آیولب (الزامی)» این دوره‌ها بالای فهرست‌اند.</p>'
+    : '<div class="empty-inline">هنوز دوره‌ای تأیید نکرده‌اید. از فهرست زیر دوره‌هایی را که برای استخدام در مرکز شما لازم است اضافه کنید.</div>';
+  const q = document.getElementById("tr-q").value.trim(), cv = cat.value;
+  const rest = AIO_COURSES.filter(c => !ap.includes(String(c.id)) && (!q || c.title.includes(q)) && (!cv || c.cat === cv));
+  document.getElementById("tr-catalog").innerHTML = rest.map(c => row(c, false)).join("") || '<div class="empty-inline">دوره‌ای پیدا نشد.</div>';
   document.getElementById("training-rec").innerHTML = sortCourses(AIO_COURSES.filter(c => ["qc", "safety", "management"].includes(c.cat)), "rating").slice(0, 3).map(c => courseCardHTML(c, { compact: true })).join("");
+}
+function initTrainingUI() {
+  const sec = document.getElementById("sec-training");
+  sec.addEventListener("click", ev => {
+    const b = ev.target.closest("[data-ap],[data-unap],#tr-reset"); if (!b) return;
+    if (b.id === "tr-reset") { document.getElementById("tr-q").value = ""; document.getElementById("tr-cat").value = ""; return renderTraining(); }
+    let ap = Store.get(orgCoursesKey(), []).map(String);
+    if (b.dataset.ap) { ap.push(b.dataset.ap); toast("دوره به «مورد تأیید مرکز» اضافه شد ✓"); }
+    else { ap = ap.filter(x => x !== b.dataset.unap); toast("دوره برداشته شد"); }
+    Store.set(orgCoursesKey(), [...new Set(ap)].map(Number)); renderTraining();
+    if (window.posForm && window.posForm.refresh) window.posForm.refresh();
+  });
+  document.getElementById("tr-q").oninput = renderTraining;
+  document.getElementById("tr-cat").onchange = renderTraining;
 }
 
 /* ---------- خدمات کارفرما (از مدل درآمدی) ---------- */
@@ -606,6 +634,7 @@ function renderEmployerOrders() {
 function cancelOrder(i) { MyOrders.remove(i); renderEmployerOrders(); toast("سفارش حذف شد"); }
 
 function showSec(sec) {
+  if (sec === "applicants") sec = "jobs";   /* «متقاضیان» حالا زیر هر آگهی در «آگهی‌های من» است */
   document.querySelectorAll(".dash-main > section").forEach(s => s.classList.remove("active"));
   const el = document.getElementById("sec-" + sec);
   if (el) el.classList.add("active");
@@ -621,17 +650,15 @@ function initAddLab() {
   const opt = (id, arr, val, label) => document.getElementById(id).innerHTML =
     arr.map(x => `<option value="${val ? x[val] : x}">${label ? x[label] : x}</option>`).join("");
 
-  /* نوع مرکز / نوع شرکت از طبقه‌بندی پویا (پنل مدیریت) */
-  const fillType = () => {
-    const co = (document.querySelector("[name=lb-otype]:checked") || {}).value === "company";
-    document.getElementById("lb-type").innerHTML = (co ? Tax.list("companyTypes") : Tax.list("labTypes")).map(t => `<option>${TUI.e(t.name)}</option>`).join("");
-  };
-  document.querySelectorAll("[name=lb-otype]").forEach(r => r.onchange = fillType);
+  /* ترتیب: نوع سازمان (ثابت بر اساس حساب) ← حوزه فعالیت ← دسته سازمان (فهرست دسته از نوع سازمان، مرتب بر اساس حوزه‌های انتخابی) */
   if (Auth.persona === "company") document.querySelector("[name=lb-otype][value=company]").checked = true;
-  fillType();
-  opt("lb-vertical", AIO_VERTICALS, "id", "name");
+  const me = orgFull(Store.get("my_org_id", 1)) || {};
+  document.getElementById("lb-name").value = me.name || "";
+  document.getElementById("lb-groups").innerHTML = Tax.list("groups").map(g =>
+    `<button type="button" class="cp ${(me.groups || []).includes(g.id) ? "on" : ""}" data-g="${g.id}">${TUI.e(g.name)}</button>`).join("");
+  document.getElementById("lb-groups").onclick = ev => { const b = ev.target.closest(".cp"); if (b) { b.classList.toggle("on"); fillKind(); } };
+  fillKind(true);
   opt("lb-sector", AIO_SECTORS, "id", "name");
-  opt("lb-kind", AIO_ORG_KINDS, "id", "name");
   opt("lb-size", AIO_ORG_SIZES);
   bindProvinceCity("lb-prov", "lb-city", () => goToCity(), { mode: "form" });
 
@@ -663,8 +690,28 @@ function locateMe() {
 
 function clearPin() { if (picker) picker.clear(); pinned = null; document.getElementById("coord").textContent = "مختصات: هنوز انتخاب نشده"; }
 
+/* دسته سازمان به نوع سازمان و حوزه‌های فعالیت وابسته است */
+const KIND_BY_GROUP = { genetics: "genetics", pathology: "pathology" };
+function fillKind(init) {
+  const co = Auth.persona === "company", me = orgFull(Store.get("my_org_id", 1)) || {};
+  const groups = [...document.querySelectorAll("#lb-groups .cp.on")].map(b => b.dataset.g);
+  let list = Tax.list(co ? "companyTypes" : "labTypes").slice();
+  /* آزمایشگاه: اگر فقط حوزه‌ی ژنتیک یا پاتولوژی انتخاب شده، دسته‌ی متناظر اول بیاید */
+  const hint = !co && groups.length && groups.every(g => KIND_BY_GROUP[g] && KIND_BY_GROUP[g] === KIND_BY_GROUP[groups[0]]) ? KIND_BY_GROUP[groups[0]] : "";
+  if (hint) list.sort((a, b) => (b.id === hint) - (a.id === hint));
+  const sel = document.getElementById("lb-kind"), prev = init ? (co ? orgCompanyTypes(me)[0] : me.labType) : sel.value;
+  sel.innerHTML = `<option value="">${groups.length ? "انتخاب کنید" : "اول حوزه‌ی فعالیت را انتخاب کنید"}</option>` + list.map(t => `<option value="${t.id}">${TUI.e(t.name)}</option>`).join("");
+  sel.disabled = !groups.length;
+  sel.value = hint && !init ? hint : (list.some(t => t.id === prev) ? prev : "");
+  document.getElementById("lb-kind-hint").textContent = co ? "(نوع شرکت)" : "(نوع آزمایشگاه)";
+}
+
 function previewSalary() {
-  const v = parseFloat(document.getElementById("lb-salary").value);
+  const inp = document.getElementById("lb-salary");
+  let v = parseFloat(inp.value);
+  /* حقوق منفی یا غیرواقعی پذیرفته نمی‌شود */
+  if (v < 0) { inp.value = ""; v = NaN; toast("میانگین حقوق نمی‌تواند منفی باشد"); }
+  if (v > 500) { inp.value = 500; v = 500; }
   const box = document.getElementById("salary-preview");
   if (!v) { document.getElementById("sp-val").textContent = "—"; document.getElementById("sp-cmp").textContent = ""; box.classList.remove("on"); return; }
   box.classList.add("on");
@@ -685,7 +732,10 @@ function submitLab() {
   if (!name) { toast("نام مرکز را وارد کنید"); focusField("lb-name"); return; }
   if (!prov) { toast("استان مرکز را انتخاب کنید"); focusField("lb-prov"); return; }
   if (!city) { toast("شهر مرکز را انتخاب کنید"); focusField("lb-city"); return; }
-  if (!salaryRaw || parseFloat(salaryRaw) <= 0) { toast("میانگین حقوق پرداختی را وارد کنید"); focusField("lb-salary"); return; }
+  const groups = [...document.querySelectorAll("#lb-groups .cp.on")].map(b => b.dataset.g);
+  if (!groups.length) { toast("حوزه‌ی فعالیت را انتخاب کنید"); focusField("lb-groups"); return; }
+  if (!document.getElementById("lb-kind").value) { toast("دسته‌ی سازمان را انتخاب کنید"); focusField("lb-kind"); return; }
+  if (!salaryRaw || !(parseFloat(salaryRaw) > 0) || parseFloat(salaryRaw) > 500) { toast("میانگین حقوق را درست وارد کنید (عدد مثبت، میلیون تومان)"); focusField("lb-salary"); return; }
   if (!pinned) { toast("لطفاً موقعیت مرکز را روی نقشه پین کنید"); focusField("pick-map"); return; }
   const salary = parseFloat(salaryRaw) || 0;
   MyLabs.add({
@@ -693,7 +743,8 @@ function submitLab() {
     provinceId: document.getElementById("lb-prov").value,
     city: document.getElementById("lb-city").value,
     sector: document.getElementById("lb-sector").value,
-    orgKind: document.getElementById("lb-kind").value,
+    groups, orgKind: Auth.persona === "company" ? document.getElementById("lb-kind").value : (document.getElementById("lb-kind").value === "research" ? "research" : "clinical"),
+    labType: Auth.persona === "company" ? "" : document.getElementById("lb-kind").value, companyTypes: Auth.persona === "company" ? [document.getElementById("lb-kind").value] : [],
     avgSalary: salary, address: document.getElementById("lb-address").value,
     perks: [...document.querySelectorAll("#lb-perks .cp.on")].map(b => b.textContent)
   });
@@ -711,61 +762,6 @@ function focusField(id) {
 }
 
 /* ================== طراحی آزمون ================== */
-let ebQs = [];
-
-function initExamBuilder() {
-  document.getElementById("eb-dept").innerHTML = AIO_DEPARTMENTS.map(d => `<option value="${d.id}">${d.name}</option>`).join("");
-  document.getElementById("eb-level").innerHTML = AIO_EXAM_LEVELS.map(l => `<option>${l}</option>`).join("");
-  document.getElementById("eb-mine").innerHTML = AIO_EXAMS.map(e => `
-    <tr>
-      <td><b>${e.badge} ${e.title}</b></td><td>${e.level}</td>
-      <td>${fa(e.questions.length)}</td><td>${fa(e.takers)}</td><td>${fa(e.certIssued)}</td>
-      <td><span class="status active">منتشرشده</span></td>
-    </tr>`).join("");
-  addQuestion();
-}
-
-function addQuestion() {
-  ebQs.push({ q: "", options: ["", "", "", ""], answer: 0 });
-  renderQuestions();
-}
-
-function removeQuestion(i) { ebQs.splice(i, 1); renderQuestions(); }
-
-function renderQuestions() {
-  document.getElementById("eb-count").textContent = fa(ebQs.length) + " سؤال";
-  document.getElementById("eb-questions").innerHTML = ebQs.map((q, i) => `
-    <div class="eb-q">
-      <div class="ebq-head">
-        <b>سؤال ${fa(i + 1)}</b>
-        <button class="btn btn-sm btn-ghost danger" onclick="removeQuestion(${i})">حذف</button>
-      </div>
-      <input type="text" class="ebq-text" placeholder="متن سؤال…" value="${q.q}"
-             oninput="ebQs[${i}].q=this.value">
-      <div class="ebq-opts">
-        ${q.options.map((o, k) => `
-          <label class="ebq-opt">
-            <input type="radio" name="ans-${i}" ${q.answer === k ? "checked" : ""} onchange="ebQs[${i}].answer=${k}">
-            <input type="text" placeholder="گزینه ${fa(k + 1)}" value="${o}" oninput="ebQs[${i}].options[${k}]=this.value">
-          </label>`).join("")}
-      </div>
-      <small class="ebq-hint">گزینه‌ای که رادیوی آن انتخاب شده، پاسخ صحیح است.</small>
-    </div>`).join("");
-}
-
-function previewExam() {
-  const filled = ebQs.filter(q => q.q.trim());
-  if (!filled.length) { toast("حداقل یک سؤال بنویسید"); return; }
-  toast(`پیش‌نمایش: ${fa(filled.length)} سؤال، ${document.getElementById("eb-duration").value} دقیقه، حد نصاب ${document.getElementById("eb-pass").value}٪`);
-}
-
-function submitExam() {
-  const title = document.getElementById("eb-title").value.trim();
-  const filled = ebQs.filter(q => q.q.trim() && q.options.filter(o => o.trim()).length >= 2);
-  if (!title) { toast("عنوان آزمون را وارد کنید"); return; }
-  if (filled.length < 3) { toast("حداقل ۳ سؤال کامل لازم است (متن سؤال + حداقل ۲ گزینه)"); return; }
-  toast(`آزمون «${title}» با ${fa(filled.length)} سؤال برای بازبینی ارسال شد ✓`);
-}
 </script>
 </body>
 </html>

@@ -75,8 +75,8 @@ function personaHome(u) {
   if (!u) return { href: "dashboard.html", label: "داشبورد من", inbox: "dashboard.html#notifications", inboxLabel: "اعلان‌ها" };
   if (u.role === "employer") return u.org === "company"
     ? { href: "employer.html", label: "پنل شرکت", inbox: "employer.html#inquiries", inboxLabel: "استعلام‌های آزمایشگاه‌ها" }
-    : { href: "employer.html", label: "پنل آزمایشگاه", inbox: "employer.html#applicants", inboxLabel: "متقاضیان جدید" };
-  if (u.role === "teacher") return { href: "teach.html", label: "پنل آموزش", inbox: "teach.html#students", inboxLabel: "دانشجویان" };
+    : { href: "employer.html", label: "پنل آزمایشگاه", inbox: "employer.html#jobs", inboxLabel: "آگهی‌ها و متقاضیان" };
+  if (u.role === "teacher") return { href: "teach.html", label: "پنل آموزشگاه", inbox: "teach.html#students", inboxLabel: "دانشجویان" };
   return { href: "dashboard.html", label: "داشبورد من", inbox: "dashboard.html#notifications", inboxLabel: "اعلان‌ها" };
 }
 
@@ -118,7 +118,7 @@ const AIO_SITEMAP = [
   { path: "products.html",       title: "محصولات و تجهیزات",            parent: "companies.html",  group: "company" },
   { path: "ads.html",            title: "آگهی محصولات و خدمات",          parent: "companies.html",  group: "company" },
   { path: "challenges.html",     title: "چالش علمی",                    parent: "index.html",      group: "seeker" },
-  { path: "teach.html",          title: "پنل آموزش",                    parent: "index.html",      auth: "teacher" },
+  { path: "teach.html",          title: "پنل آموزشگاه",                 parent: "index.html",      auth: "teacher" },
   { path: "admin.html",          title: "پنل مدیریت سایت",              parent: "index.html",      noindex: true },
   { path: "product.html",        title: "محصول",                        parent: "products.html",   dynamic: true },
   { path: "talent.html",         title: "تطبیق هوشمند",                 parent: "employer.html",   auth: "employer" },
@@ -510,8 +510,18 @@ function bindProvinceCity(provSelId, citySelId, onChange, opts) {
     cs.innerHTML = `<option value="">${p || !form ? (form ? "شهر را انتخاب کنید" : "همه شهرها") : cityPh}</option>` +
       cities.map(c => `<option value="${c}">${c}</option>`).join("") +
       (remote ? `<option value="${AIO_REMOTE}">${AIO_REMOTE}</option>` : "");
+    /* در فرم‌ها: اگر شهر در فهرست نیست، «سایر» را بزند و نامش را بنویسد */
+    if (form && p) cs.insertAdjacentHTML("beforeend", `<option value="__other">سایر (نام شهر را بنویسید)…</option>`);
     cs.disabled = form && !p;
   }
+  if (form) cs.addEventListener("change", () => {
+    if (cs.value !== "__other") return;
+    const v = (prompt("نام شهر یا منطقه را بنویسید:") || "").trim().replace(/[<>"]/g, "");
+    if (!v) { cs.value = ""; return; }
+    const o = document.createElement("option"); o.value = o.textContent = v;
+    cs.insertBefore(o, cs.querySelector('option[value="__other"]')); cs.value = v;
+    cs.dispatchEvent(new Event("input", { bubbles: true }));
+  });
   fillCities();
   // onchange (نه addEventListener) تا فراخوانی دوباره‌ی این تابع شنونده تکراری نسازد
   ps.onchange = () => { fillCities(); onChange && onChange(); };
@@ -848,7 +858,8 @@ document.addEventListener("DOMContentLoaded", () => {
   if (typeof I18N !== "undefined") I18N.apply();
   injectBreadcrumbLD();
   /* آزمایشگاه‌ها دوره ثبت نمی‌کنند: دکمه‌های «ساخت دوره» برایشان نمایش داده نمی‌شود */
-  if (Auth.persona === "lab") document.querySelectorAll('a[href^="course-builder.html"]').forEach(a => a.hidden = true);
+  /* ساخت دوره فقط برای پرسونای «آموزشگاه»؛ برای کارجو، آزمایشگاه و شرکتِ واردشده دکمه‌اش پنهان است */
+  if (Auth.user && Auth.persona !== "teacher") document.querySelectorAll('a[href^="course-builder.html"]').forEach(a => a.hidden = true);
   document.querySelectorAll('a[target="_blank"]:not([rel])').forEach(a => a.rel = "noopener");
   document.addEventListener("click", e => {
     document.querySelectorAll(".user-menu.open, .msg-menu.open, .lang-menu.open, .nav-group.open").forEach(m => {

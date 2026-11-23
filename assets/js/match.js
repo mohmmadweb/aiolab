@@ -120,10 +120,14 @@ const AioMatch = (() => {
     (c.licenses || []).forEach(l => licenses[l.id] = !l.expires || l.expires >= nowISO);
     const langs = {};
     (c.langs || []).forEach(l => langs[l.id] = Math.max(langs[l.id] || 0, +l.lvl || 0));
+    /* گواهی دوره‌های آکادمی آیولب: courseCerts رزومه + (برای کاربر فعلی) گواهی‌های دوره‌ی ذخیره‌شده */
+    const courses = {};
+    (c.courseCerts || []).forEach(id => courses[String(id)] = true);
+    if (c.self && typeof Store !== "undefined") (Store.get("certs", []) || []).forEach(x => { if (x && x.type === "course" && x.courseId != null) courses[String(x.courseId)] = true; });
     return {
       age: AioDate.age(c.birth), expMonths: mergedMonths(exp), expDept, expRole, current, last,
       degree: Math.floor(degree), fields: edu.map(e => e.field).filter(Boolean), unis: edu.map(e => e.uni).filter(Boolean),
-      skills, devSkills, licenses, langs, roles: [...new Set([...(c.targetRoles || []), ...exp.map(e => e.role)])].filter(Boolean)
+      skills, devSkills, licenses, langs, courses, roles: [...new Set([...(c.targetRoles || []), ...exp.map(e => e.role)])].filter(Boolean)
     };
   }
 
@@ -176,6 +180,12 @@ const AioMatch = (() => {
     (req.licenses || []).forEach(id => {
       const l = byId(typeof AIO_LICENSES !== "undefined" ? AIO_LICENSES : [], id) || { name: id };
       add("lic-" + id, "مدرک: " + l.name, "دارد", p.licenses[id] === true ? "دارد" : p.licenses[id] === false ? "منقضی" : "ندارد", p.licenses[id] ? 1 : 0, true);
+    });
+    /* گواهی دوره‌ی الزامی از آکادمی آیولب = شرط سخت */
+    (req.courses || []).forEach(id => {
+      const co = (typeof AIO_COURSES !== "undefined" ? AIO_COURSES : []).find(x => String(x.id) === String(id)) || { title: "دوره " + id };
+      const has = !!(p.courses || {})[String(id)];
+      add("course-" + id, "گواهی دوره: " + co.title, "دارد", has ? "دارد" : "ندارد", has ? 1 : 0, true);
     });
     (req.langs || []).forEach(r => {
       const l = byId(typeof AIO_LANGUAGES !== "undefined" ? AIO_LANGUAGES : [], r.id) || { name: r.id };
