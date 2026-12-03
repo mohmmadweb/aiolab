@@ -51,7 +51,7 @@ function wp(code) {
     return execSync(`cd ${__dirname}/../local && docker compose -p aiolab-local ${files} run --rm -T cli eval '${code.replace(/'/g, "'\\''")}' 2>/dev/null`).toString().trim();
   }
   const php = code.replace(/\becho\s+/g, "$__o[] = ") + " return implode('', $__o ?? []);";
-  const out = require("child_process").execFileSync("python3", [__dirname + "/../tools/wp.py", "php", "$__o = []; " + php], { maxBuffer: 1e7 }).toString();
+  const out = require("child_process").execFileSync(fs.existsSync(__dirname + "/../../.venv/bin/python") ? __dirname + "/../../.venv/bin/python" : "python3", [__dirname + "/../tools/wp.py", "php", "$__o = []; " + php], { maxBuffer: 1e7 }).toString();
   try { return String(JSON.parse(out).return ?? ""); } catch { return out.trim(); }
 }
 

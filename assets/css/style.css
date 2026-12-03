@@ -2703,3 +2703,7 @@ table.data.spec-table { min-width: 0; }
 .ex-badge.big svg { width: 34px; height: 34px; }
 .rh-icon svg { width: 44px; height: 44px; }
 .ex-badge, .cc-badge, .rh-icon, .at-ic, .ai-ic { color: var(--teal-700); }
+
+/* ۱۴۰۵/۰۹ — «پرجستجو» در سربرگ آکادمی: چیپ‌ها در موبایل روی هم نیفتند و از لبه بیرون نزنند */
+#trend-skills { display: flex; flex-wrap: wrap; gap: 7px; min-width: 0; max-width: 100%; }
+.academy-trend a { display: inline-block; line-height: 1.7; white-space: nowrap; }

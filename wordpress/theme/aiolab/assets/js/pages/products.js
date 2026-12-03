@@ -87,8 +87,8 @@ function renderRepair() {
       <div class="rep-head"><a href="${e(org.url || "#")}" class="rep-org"><span class="job-logo" style="background:${org.color}">${e(org.name.replace("شرکت ", "").charAt(0))}</span>
         <span><b>${e(org.name)}${org.verified ? " ✓" : ""}</b><small>${e(org.city)} · ${orgCompanyTypes(org).map(t => e(Tax.name("companyTypes", t))).join("، ")}</small></span></a>
         <button type="button" class="btn btn-primary btn-sm" data-ri="${REQ.push({ kind: "repair", toOrg: org.id, repair: Object.assign({}, f, { item: f.item || rows[0].item, brand: f.brand || rows[0].brand }) }) - 1}">درخواست تعمیر</button></div>
-      <table class="data"><thead><tr><th>گروه</th><th>دستگاه</th><th>برند</th><th>مدل‌ها</th></tr></thead><tbody>
-      ${rows.map(r => `<tr><td>${e(Tax.name("groups", r.group))}</td><td>${e(Tax.itemName(r.item))}</td><td dir="auto">${e(Tax.brandName(r.brand))}</td><td dir="ltr">${e(r.models || "")}</td></tr>`).join("")}</tbody></table></div>`).join("")
+      <div class="rep-scroll" style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table class="data"><thead><tr><th>گروه</th><th>دستگاه</th><th>برند</th><th>مدل‌ها</th></tr></thead><tbody>
+      ${rows.map(r => `<tr><td>${e(Tax.name("groups", r.group))}</td><td>${e(Tax.itemName(r.item))}</td><td dir="auto">${e(Tax.brandName(r.brand))}</td><td dir="ltr">${e(r.models || "")}</td></tr>`).join("")}</tbody></table></div></div>`).join("")
     + (services.length ? `<h2 style="font-size:17px;margin:18px 0 10px">خدمات فنی ثبت‌شده</h2><div class="prod-grid">${services.map(p => TUI.productCard(p)).join("")}</div>` : "")
     || '<div class="empty-state"><b>تعمیرکاری با این مشخصات ثبت نشده است</b>مدل را خالی بگذارید یا برند را تغییر دهید. شرکت‌های خدماتی می‌توانند از پنل، دستگاه‌هایی را که تعمیر می‌کنند اضافه کنند.</div>';
 }
