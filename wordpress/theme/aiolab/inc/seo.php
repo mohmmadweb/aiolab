@@ -116,9 +116,9 @@ add_action('wp_head', function () {
     if ($e && $e->post_type === 'aio_lab' && $e->post_status === 'publish') {
         $ex = aio_lab_extra($e->ID);
         $ld[] = array_filter(['@context' => 'https://schema.org', '@type' => $ex['orgType'] === 'company' ? 'Organization' : 'MedicalOrganization', 'name' => $e->post_title,
-            'url' => get_permalink($e), 'telephone' => (string) aio_meta($e->ID, 'phone', '') ?: null, 'slogan' => $ex['tagline'] ?: null,
-            'address' => ['@type' => 'PostalAddress', 'streetAddress' => (string) aio_meta($e->ID, 'address', ''), 'addressLocality' => (string) aio_meta($e->ID, 'city', ''), 'addressCountry' => 'IR'],
-            'sameAs' => array_values(array_filter(array_merge([(string) aio_meta($e->ID, 'website', '')], (array) $ex['socials']))) ?: null]);
+            /* تلفن سازمان عمومی نیست (دروازه‌ی کارت ویزیت — inc/market.php) */
+            'url' => get_permalink($e), 'slogan' => $ex['tagline'] ?: null,
+            'address' => ['@type' => 'PostalAddress', 'streetAddress' => (string) aio_meta($e->ID, 'address', ''), 'addressLocality' => (string) aio_meta($e->ID, 'city', ''), 'addressCountry' => 'IR']]);
     }
     if ($e && $e->post_type === 'aio_course' && $e->post_status === 'publish' && !get_query_var('aio_learn')) {
         $prov = aio_post_by_slug('aio_provider', (string) aio_meta($e->ID, 'provider', ''));

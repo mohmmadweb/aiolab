@@ -34,6 +34,9 @@ const ICONS = {
   clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>',
   filter: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 3H2l8 9.5V19l4 2v-8.5z"/></svg>',
   menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+  star:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg>',
+  trophy:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3a3 3 0 0 1-3 4M7 5H4a3 3 0 0 0 3 4"/></svg>',
+  wrench:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>',
   send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>'
 };
 
@@ -86,8 +89,37 @@ const ME = () => window.AIO_ME || null;
 
 /* ---------- حساب کاربری ---------- */
 const Auth = {
-  get user() { const m = ME(); return m ? { id: m.id, name: m.name, role: m.role, email: m.email, realRole: m.realRole } : null; },
+  get user() { const m = ME(); return m ? { id: m.id, name: m.name, role: m.role, email: m.email, realRole: m.realRole, org: m.org, acct: m.acct, stage: m.stage, persona: m.persona } : null; },
+  /* پرسونا: seeker | lab | company | teacher */
+  get persona() { const m = ME(); return m ? (m.persona || (m.role === "employer" ? (m.org || "lab") : (m.role === "teacher" ? "teacher" : "seeker"))) : null; },
   logout() { location.href = AIO_CFG_.logout || "/"; }
+};
+
+/* خانه‌ی هر پرسونا: پنل، عنوان پنل و مقصد «اعلان‌ها» */
+function personaHome(u) {
+  const p = u ? (u.persona || Auth.persona) : Auth.persona;
+  if (p === "company") return { href: P.employer, label: "پنل شرکت", inbox: P.employer + "#inquiries", inboxLabel: "استعلام‌های آزمایشگاه‌ها" };
+  if (p === "lab") return { href: P.employer, label: "پنل آزمایشگاه", inbox: P.employer + "#jobs", inboxLabel: "آگهی‌ها و متقاضیان" };
+  if (p === "teacher") return { href: P.teach, label: "پنل آموزشگاه", inbox: P.teach + "#students", inboxLabel: "دانشجویان" };
+  return { href: P.dashboard, label: "داشبورد من", inbox: P.dashboard + "#notifications", inboxLabel: "اعلان‌ها" };
+}
+
+/* نشان آزمون/گواهی: کلید آیکن (drop, shield, …) یا مقدار قدیمی ذخیره‌شده؛ همیشه آیکن خطی رسمی */
+const BADGE_ALIAS = { "\u{1FA78}": "drop", "\u{1F6E1}\u{FE0F}": "shield", "\u{1F6E1}": "shield", "\u{1F9E4}": "flask", "\u{1F9EC}": "dna", "\u{1F52C}": "scope", "\u{1F396}\u{FE0F}": "shield", "\u{1F396}": "shield", "\u{1F393}": "grad" };
+function badgeHTML(b) { const k = BADGE_ALIAS[b] || b; return ICONS[k] || ICONS.shield; }
+
+/* ---------- طبقه‌بندی پویا (همان API دمو؛ داده از «تنظیمات آیولب ← طبقه‌بندی») ---------- */
+const Tax = {
+  data: () => (typeof AIO_TAX !== "undefined" ? AIO_TAX : {}),
+  list: k => Tax.data()[k] || [],
+  find: (k, id) => Tax.list(k).find(x => x.id === id),
+  name: (k, id) => { const x = Tax.find(k, id); return x ? x.name : (id || ""); },
+  proposals: () => [],
+  propose(kind, item) { if (!Auth.user) return Promise.resolve(); return API.post("tax/propose", { kind, item }).catch(() => {}); },
+  brandName: v => { const b = Tax.find("brands", v); return b ? b.name : (v || ""); },
+  itemName: v => { const i = Tax.find("items", v); return i ? i.name : (v || ""); },
+  itemsOf: g => Tax.list("items").filter(i => !g || i.group === g),
+  catFields: cat => ((Tax.find("categories", cat) || {}).fields || [])
 };
 
 /* ---------- ذخیره‌ی محلی فقط برای ترجیحات ظاهری (نه داده) ---------- */
@@ -207,7 +239,7 @@ function labCardHTML(l) {
   return `
     <a class="lab-card" href="${l.url}">
       <div class="job-logo" style="background:${l.color}">${l.logo ? `<img src="${l.logo}" alt="">` : l.name.replace("آزمایشگاه ", "").replace("شرکت ", "").charAt(0)}</div>
-      <h3>${l.name} ${l.verified ? "✔️" : ""}</h3>
+      <h3>${l.name} ${l.verified ? "✓" : ""}</h3>
       <p>${l.type} · ${l.city}</p>
       <div class="lc-rate">${starsHTML(l.rating)}<b>${fa(l.rating)}</b><span>(${fa(l.ratingCount)} نظر)</span></div>
       ${l.avgSalary ? `<div class="lc-salary">میانگین حقوق: <b>${fa(l.avgSalary)}</b> میلیون تومان</div>` : ""}
@@ -287,8 +319,18 @@ function bindProvinceCity(provSelId, citySelId, onChange, opts) {
     cs.innerHTML = `<option value="">${p || !form ? (form ? "شهر را انتخاب کنید" : "همه شهرها") : cityPh}</option>` +
       cities.map(c => `<option value="${c}">${c}</option>`).join("") +
       (remote ? `<option value="${AIO_REMOTE}">${AIO_REMOTE}</option>` : "");
+    /* در فرم‌ها: اگر شهر در فهرست نیست، «سایر» را بزند و نامش را بنویسد */
+    if (form && p) cs.insertAdjacentHTML("beforeend", `<option value="__other">سایر (نام شهر را بنویسید)…</option>`);
     cs.disabled = form && !p;
   }
+  if (form) cs.addEventListener("change", () => {
+    if (cs.value !== "__other") return;
+    const v = (prompt("نام شهر یا منطقه را بنویسید:") || "").trim().replace(/[<>"]/g, "");
+    if (!v) { cs.value = ""; return; }
+    const o = document.createElement("option"); o.value = o.textContent = v;
+    cs.insertBefore(o, cs.querySelector('option[value="__other"]')); cs.value = v;
+    cs.dispatchEvent(new Event("input", { bubbles: true }));
+  });
   fillCities();
   // onchange (نه addEventListener) تا فراخوانی دوباره‌ی این تابع شنونده تکراری نسازد
   ps.onchange = () => { fillCities(); onChange && onChange(); };
@@ -298,7 +340,8 @@ function bindProvinceCity(provSelId, citySelId, onChange, opts) {
 /* صفحه‌ی نیازمند ورود: هدایت به ورود و بازگشت به همین‌جا */
 function loginUrl(role) {
   const back = location.pathname + location.search + location.hash;
-  return P.login + "?redirect=" + encodeURIComponent(back) + (role === "employer" ? "&role=employer" : role === "supplier" ? "&role=supplier" : "");
+  const r = role === "employer" ? (Auth.persona === "company" ? "company" : "lab") : (role === "supplier" ? "company" : role);
+  return P.login + "?redirect=" + encodeURIComponent(back) + (r && r !== "seeker" ? "&role=" + r : "");
 }
 function requireLogin(role) {
   const u = Auth.user;
@@ -543,7 +586,7 @@ function pathCardHTML(p) {
         <span>${fa(list.length)} دوره</span><span>${fa(hours)} ساعت</span><span>${p.level}</span>
         ${ratingHTML(p.rating, null)}
       </div>
-      ${pr.started ? `<div class="cc-progress"><i style="width:${pr.pct}%"></i></div><small class="cc-pct">${fa(pr.pct)}٪ مسیر طی شده</small>` : `<span class="pc-role">🎯 ${p.role}</span>`}
+      ${pr.started ? `<div class="cc-progress"><i style="width:${pr.pct}%"></i></div><small class="cc-pct">${fa(pr.pct)}٪ مسیر طی شده</small>` : `<span class="pc-role">${p.role}</span>`}
     </a>`;
 }
 
@@ -622,6 +665,8 @@ function draftAsCourse(d) {
 
 /* ---------- Page bootstrap ---------- */
 document.addEventListener("DOMContentLoaded", () => {
+  /* ساخت دوره فقط برای پرسونای «آموزشگاه»؛ برای کارجو، آزمایشگاه و شرکتِ واردشده دکمه‌اش پنهان است */
+  if (Auth.user && Auth.persona !== "teacher") document.querySelectorAll('a[href*="course-builder"]').forEach(a => a.hidden = true);
   document.querySelectorAll('a[target="_blank"]:not([rel])').forEach(a => a.rel = "noopener");
   document.addEventListener("click", e => {
     document.querySelectorAll(".user-menu.open, .msg-menu.open, .nav-group.open").forEach(m => {

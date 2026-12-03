@@ -95,31 +95,31 @@ const AppUI = (() => {
   function cards() {
     const a = cur, out = [];
     const iv = a.interview, of = a.offer;
-    const resp = { pending: "منتظر پاسخ کارجو", confirm: "✅ تأیید شد", decline: "❌ نمی‌آید", reschedule: "🔁 درخواست زمان دیگر" };
+    const resp = { pending: "منتظر پاسخ کارجو", confirm: "تأیید شد", decline: "نمی‌آید", reschedule: "درخواست زمان دیگر" };
     if (iv && ["interview", "offer", "accepted"].includes(a.status) || (iv && a.history && a.status === "withdrawn")) {
-      out.push(`<div class="app-card teal"><b>🗓 مصاحبه:</b> ${e(ivWhen(iv))}<br>
+      out.push(`<div class="app-card teal"><b>مصاحبه:</b> ${e(ivWhen(iv))}<br>
         <b>نوع:</b> ${e(iv.mode)}${iv.place ? ` · <b>${iv.mode === "حضوری" ? "نشانی" : "لینک"}:</b> ${/^https:\/\//.test(iv.place) ? `<a href="${e(iv.place)}" target="_blank" rel="noopener" dir="ltr">${e(iv.place)}</a>` : e(iv.place)}` : ""}
         ${iv.note ? `<br><b>توضیح:</b> ${e(iv.note)}` : ""}<br><b>وضعیت:</b> ${e(resp[iv.response] || "")}${iv.responseNote ? " — " + e(iv.responseNote) : ""}</div>`);
     }
     if (of && ["offer", "accepted"].includes(a.status)) {
-      out.push(`<div class="app-card amber"><b>💼 پیشنهاد همکاری:</b> حقوق ${fa(of.salary)} میلیون تومان · شروع ${e(AioDate.toJ(of.start, false))}
+      out.push(`<div class="app-card amber"><b>پیشنهاد همکاری:</b> حقوق ${fa(of.salary)} میلیون تومان · شروع ${e(AioDate.toJ(of.start, false))}
         ${of.note ? `<br><b>توضیح:</b> ${e(of.note)}` : ""}<br><b>وضعیت:</b> ${e(resp[of.response] || "")}${of.responseNote ? " — " + e(of.responseNote) : ""}</div>`);
     }
     if (a.status === "rejected" && a.rejectReason) out.push(`<div class="app-card"><b>دلیل:</b> ${e(a.rejectReason)}</div>`);
     if (a.side === "employer") {
       const ct = a.contact || {};
-      out.push(`<div class="app-card"><b>📞 تماس:</b> ${ct.phone ? `<a href="tel:${e(ct.phone)}" dir="ltr">${e(ct.phone)}</a>` : "—"} · ${ct.email ? `<a href="mailto:${e(ct.email)}" dir="ltr">${e(ct.email)}</a>` : "—"}
+      out.push(`<div class="app-card"><b>تماس:</b> ${ct.phone ? `<a href="tel:${e(ct.phone)}" dir="ltr">${e(ct.phone)}</a>` : "—"} · ${ct.email ? `<a href="mailto:${e(ct.email)}" dir="ltr">${e(ct.email)}</a>` : "—"}
         ${ct.file ? ` · <a href="${e(ct.file)}" target="_blank" rel="noopener">فایل رزومه</a>` : ""}${a.note ? `<br><b>پیام همراه درخواست:</b> ${e(a.note)}` : ""}</div>`);
     } else {
       const L = (typeof lab === "function" && lab(a.labId)) || {};
-      if (L.phone || L.email) out.push(`<div class="app-card"><b>📞 تماس با ${e(L.name || "کارفرما")}:</b> ${L.phone ? `<a href="tel:${e(L.phone)}" dir="ltr">${e(L.phone)}</a>` : ""} ${L.email ? ` · <a href="mailto:${e(L.email)}" dir="ltr">${e(L.email)}</a>` : ""}</div>`);
+      if (L.phone || L.email) out.push(`<div class="app-card"><b>تماس با ${e(L.name || "کارفرما")}:</b> ${L.phone ? `<a href="tel:${e(L.phone)}" dir="ltr">${e(L.phone)}</a>` : ""} ${L.email ? ` · <a href="mailto:${e(L.email)}" dir="ltr">${e(L.email)}</a>` : ""}</div>`);
     }
     return out.join("");
   }
 
   function actions() {
     const a = cur;
-    if (CLOSED.includes(a.status)) return `<p class="muted" style="margin-top:10px">این درخواست بسته شده است${a.status === "accepted" ? " — تبریک! 🎉" : ""}.</p>`;
+    if (CLOSED.includes(a.status)) return `<p class="muted" style="margin-top:10px">این درخواست بسته شده است${a.status === "accepted" ? " — تبریک! " : ""}.</p>`;
     const b = (act, label, cls) => `<button type="button" class="btn btn-sm ${cls || "btn-outline"}" data-act="${act}">${label}</button>`;
     if (a.side === "employer") {
       if (a.status === "invited") return `<p class="muted" style="margin-top:10px">منتظر پاسخ کارجو به دعوت شما. می‌توانید در «گفتگو» پیام بدهید.</p>`;
@@ -222,7 +222,7 @@ const AppUI = (() => {
     if (a.side === "employer") {
       if (act === "review" || act === "accepted") {
         if (act === "accepted" && !confirm("استخدام قطعی ثبت و به کارجو اطلاع داده شود؟")) return;
-        if (await run(btn, `applications/${a.id}/action`, { status: act })) toast(act === "accepted" ? "استخدام ثبت شد 🎉" : "به فهرست کوتاه اضافه شد ✓");
+        if (await run(btn, `applications/${a.id}/action`, { status: act })) toast(act === "accepted" ? "استخدام ثبت شد " : "به فهرست کوتاه اضافه شد ✓");
         return;
       }
       if (["interview", "offer", "reject"].includes(act)) { box.innerHTML = formHTML(act); box.scrollIntoView({ behavior: "smooth", block: "nearest" }); return; }

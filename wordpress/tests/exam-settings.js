@@ -4,7 +4,7 @@ const { browser, page, newCtx, wp, check, done, testPhone } = require("./lib");
 const BASE = process.env.BASE || "http://127.0.0.1:8798";
 (async () => {
   const b = await browser();
-  const stamp = Date.now(), em = `exs-e${stamp}@example.com`, sm = `exs-s${stamp}@example.com`;
+  const stamp = Date.now(), em = `exs-e${stamp}@example.com`, sm = `exs-s${stamp}@example.com`, tm = `exs-t${stamp}@example.com`;
   let examId = 0, jid = 0;
   try {
     /* کارفرما + مرکز + آگهی منتشرشده */
@@ -30,8 +30,18 @@ const BASE = process.env.BASE || "http://127.0.0.1:8798";
     jid = await e.evaluate(async lab => (await API.post("employer/job", { job: { title: "کارشناس هماتولوژی (تست آزمون)", labId: lab, dept: "hematology", provinceId: "tehran", city: "تهران", desc: "برای بخش هماتولوژی به کارشناس مسلط به سل‌کانتر نیازمندیم.", role: "hematology-tech", req: { role: "hematology-tech", skills: [{ id: "sysmex-xn", w: 10, lvl: 4 }] } } })).id, labId);
     wp(`wp_update_post(["ID"=>${jid},"post_status"=>"publish"]); echo 1;`);
 
-    console.log("طراحی آزمون با تنظیمات گواهی");
-    await e.goto(BASE + "/employer/?r=2#exambuilder", { waitUntil: "networkidle" }); await e.waitForTimeout(800);
+    console.log("طراحی آزمون با تنظیمات گواهی (۱۴۰۵/۰۹: فقط پنل آموزشگاه)");
+    const ct = await newCtx(b); const t = await page(ct);
+    await t.goto(BASE + "/register/?role=teacher", { waitUntil: "networkidle" });
+    await t.fill("#name", "آموزشگاه تنظیمات آزمون"); await t.fill("#email", tm); await t.fill("#pass", "Test12345!"); await t.fill("#phone", testPhone());
+    await Promise.all([t.waitForURL(/teach/, { timeout: 120000 }), t.click(".auth-form button[type=submit]")]);
+    await e.goto(BASE + "/employer/?r=2", { waitUntil: "networkidle" });
+    check(await e.locator("#eb-title").count() === 0, "طراحی آزمون دیگر در پنل کارفرما نیست");
+    const empExam = await e.evaluate(() => API.post("employer/exam", { exam: { title: "x" } }).then(() => "ok", er => er.message));
+    check(empExam !== "ok", "API طراحی آزمون برای کارفرما رد شد");
+    e.errors = e.errors.filter(x => !/employer\/exam|status of 403/.test(x));
+    await t.goto(BASE + "/teach/?r=2#exams", { waitUntil: "networkidle" }); await t.waitForTimeout(800);
+    { const e = t;
     for (const id of ["eb-valid", "eb-autocert", "eb-top", "eb-invite", "eb-invite-score"]) check(await e.isVisible("#" + id), "فیلد " + id + " وجود دارد");
     await e.fill("#eb-title", "آزمون تنظیمات گواهی " + stamp);
     await e.selectOption("#eb-dept", "hematology").catch(() => {});
@@ -39,11 +49,13 @@ const BASE = process.env.BASE || "http://127.0.0.1:8798";
     await e.check("#eb-invite"); await e.fill("#eb-invite-score", "50");
     await e.evaluate(() => { ebQs = [0, 1, 2].map(i => ({ q: "سؤال آزمایشی شماره " + (i + 1), options: ["گزینه درست", "گزینه غلط"], answer: 0 })); });
     await e.click('[onclick="submitExam(this)"]'); await e.waitForTimeout(2000);
+    }
     examId = Number(wp(`$p = get_posts(["post_type"=>"aio_exam","post_status"=>"any","title"=>"آزمون تنظیمات گواهی ${stamp}","numberposts"=>1,"fields"=>"ids"]); echo $p[0] ?? 0;`));
     check(examId > 0, "آزمون ثبت شد");
     const meta = JSON.parse(wp(`echo json_encode(["v"=>aio_meta(${examId},"cert_valid"),"a"=>aio_meta(${examId},"auto_cert"),"t"=>aio_meta(${examId},"holders_top"),"i"=>aio_meta(${examId},"auto_invite"),"s"=>aio_meta(${examId},"invite_score")]);`));
     check(meta.v == 12 && meta.a == 1 && meta.t == 1 && meta.i == 1 && meta.s == 50, "تنظیمات گواهی ذخیره شد " + JSON.stringify(meta));
-    wp(`wp_update_post(["ID"=>${examId},"post_status"=>"publish"]); do_action("aio_data_changed"); echo 1;`);
+    /* موتور دعوت خودکار، آگهی‌های طراح آزمون را می‌گیرد؛ برای آزمودن آن (مثل آزمون‌های قدیمی کارفرما) مالک به کارفرما منتقل می‌شود */
+    wp(`wp_update_post(["ID"=>${examId},"post_status"=>"publish","post_author"=>get_user_by("email","${em}")->ID]); do_action("aio_data_changed"); echo 1;`);
 
     console.log("کارجو: قبولی ← گواهی با تاریخ اعتبار + دعوت خودکار");
     const cs = await newCtx(b); const s = await page(cs);
@@ -72,7 +84,7 @@ const BASE = process.env.BASE || "http://127.0.0.1:8798";
     check(/کارجوی تست آزمون/.test(first) && /گواهی آزمون شما/.test(first), "در مرکز تطبیق، ردیف اول دارنده‌ی گواهی با نشان 🎖 است");
     check(!e.errors.length && !s.errors.length, "بدون خطای JS/شبکه " + [...e.errors, ...s.errors].slice(0, 3).join(" | "));
   } catch (err) { check(false, "خطای اجرای تست: " + String(err.message).split("\n")[0]); } finally {
-    wp(`require_once ABSPATH."wp-admin/includes/user.php"; foreach (["${em}","${sm}"] as $m) { $u = get_user_by("email",$m); if(!$u) continue; foreach (get_posts(["author"=>$u->ID,"post_type"=>["aio_job","aio_lab","aio_application","aio_exam","aio_cert","aio_product"],"post_status"=>"any","numberposts"=>-1,"fields"=>"ids"]) as $id) wp_delete_post($id,true); wp_delete_user($u->ID); } foreach (get_posts(["post_type"=>"aio_application","post_status"=>"any","numberposts"=>-1,"fields"=>"ids","meta_key"=>"_aio_job_id","meta_value"=>${jid || 0}]) as $id) wp_delete_post($id,true); do_action("aio_data_changed"); echo 1;`);
+    wp(`require_once ABSPATH."wp-admin/includes/user.php"; foreach (["${em}","${sm}","${tm}"] as $m) { $u = get_user_by("email",$m); if(!$u) continue; foreach (get_posts(["author"=>$u->ID,"post_type"=>["aio_job","aio_lab","aio_application","aio_exam","aio_cert","aio_product"],"post_status"=>"any","numberposts"=>-1,"fields"=>"ids"]) as $id) wp_delete_post($id,true); wp_delete_user($u->ID); } foreach (get_posts(["post_type"=>"aio_application","post_status"=>"any","numberposts"=>-1,"fields"=>"ids","meta_key"=>"_aio_job_id","meta_value"=>${jid || 0}]) as $id) wp_delete_post($id,true); do_action("aio_data_changed"); echo 1;`);
     await b.close();
     done();
   }

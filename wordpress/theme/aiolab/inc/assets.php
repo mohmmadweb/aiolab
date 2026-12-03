@@ -51,6 +51,11 @@ add_action('wp_enqueue_scripts', function () {
     wp_enqueue_style('aio-fonts', aio_asset('css/fonts.css'), [], aio_asset_ver('css/fonts.css'));
     wp_enqueue_style('aio-style', aio_asset('css/style.css'), ['aio-fonts'], aio_asset_ver('css/style.css'));
     wp_enqueue_style('aio-wp', aio_asset('css/wp.css'), ['aio-style'], aio_asset_ver('css/wp.css'));
+    /* استایل‌های مخصوص وردپرس هر جریان کار (wp-market.css، wp-teach.css، …) */
+    foreach (glob(get_template_directory() . '/assets/css/wp-*.css') ?: [] as $f) {
+        $b = basename($f, '.css');
+        wp_enqueue_style('aio-' . $b, aio_asset("css/$b.css"), ['aio-wp'], aio_asset_ver("css/$b.css"));
+    }
     wp_dequeue_style('classic-theme-styles');
     wp_dequeue_style('global-styles');
     if ($role !== 'article') wp_dequeue_style('wp-block-library');
@@ -67,17 +72,30 @@ add_action('wp_enqueue_scripts', function () {
     if ($maps) wp_enqueue_script('aio-map', aio_asset('js/map.js'), ['aio-app', 'leaflet'], aio_asset_ver('js/map.js'), true);
     /* رزومه‌ی ساخت‌یافته، تطبیق و سازمان‌ها — اجزای مشترک با دمو */
     $deps = $maps ? ['aio-map'] : ['aio-app'];
-    $talent_roles = ['dashboard', 'employer', 'talent', 'tpl-job', 'tpl-lab', 'labs', 'companies', 'products', 'tpl-product'];
+    $talent_roles = (array) apply_filters('aio_talent_roles', ['dashboard', 'employer', 'talent', 'tpl-job', 'tpl-lab', 'labs', 'companies', 'products', 'tpl-product', 'home', 'ads', 'challenges', 'teach']);
     if (in_array($role, $talent_roles, true)) {
         foreach (['match' => 'aio-app', 'talent-ui' => 'aio-match', 'talent-wp' => 'aio-talent-ui'] as $f => $dep) {
             wp_enqueue_script('aio-' . $f, aio_asset("js/$f.js"), [$dep], aio_asset_ver("js/$f.js"), true);
         }
         $deps[] = 'aio-talent-wp';
+        /* آداپتورهای سرور هر جریان (بعد از talent-wp و پیش از اجزای مشترک) — مثلاً market-wp، hiring-wp */
+        $adeps = ['aio-talent-wp'];
+        foreach ((array) apply_filters('aio_adapter_scripts', [], $role) as $f) {
+            if (!file_exists(get_template_directory() . "/assets/js/$f.js")) continue;
+            wp_enqueue_script('aio-a-' . $f, aio_asset("js/$f.js"), $adeps, aio_asset_ver("js/$f.js"), true);
+            $adeps[] = 'aio-a-' . $f; $deps[] = 'aio-a-' . $f;
+        }
         $extra = ['dashboard' => ['resume-builder', 'applications'], 'employer' => ['talent-center', 'employer-talent', 'applications'], 'talent' => ['talent-center', 'applications']][$role] ?? [];
         foreach ($extra as $f) {
-            wp_enqueue_script('aio-' . $f, aio_asset("js/$f.js"), ['aio-talent-wp'], aio_asset_ver("js/$f.js"), true);
+            wp_enqueue_script('aio-' . $f, aio_asset("js/$f.js"), $adeps, aio_asset_ver("js/$f.js"), true);
             $deps[] = 'aio-' . $f;
         }
+    }
+    /* اسکریپت‌های مشترک اضافه برای هر صفحه (از جریان‌های تازه) — به ترتیب، بعد از وابستگی‌ها و پیش از اسکریپت صفحه */
+    foreach ((array) apply_filters('aio_page_scripts', [], $role) as $f) {
+        if (!file_exists(get_template_directory() . "/assets/js/$f.js")) continue;
+        wp_enqueue_script('aio-x-' . $f, aio_asset("js/$f.js"), $deps, aio_asset_ver("js/$f.js"), true);
+        $deps[] = 'aio-x-' . $f;
     }
     $page_js = 'js/pages/' . $role . '.js';
     if ($role && file_exists(get_template_directory() . '/assets/' . $page_js)) {
@@ -88,7 +106,7 @@ add_action('wp_enqueue_scripts', function () {
 function aio_js_config(): array
 {
     $pages = [];
-    foreach (['home', 'jobs', 'labs', 'companies', 'products', 'talent', 'ranking', 'dashboard', 'employer', 'exams', 'assessment', 'mbti', 'courses', 'course-builder', 'magazine', 'community', 'faq', 'services', 'pricing', 'reports', 'advertise', 'about', 'contact', 'login', 'register', 'checkout', 'verify'] as $r) {
+    foreach (['home', 'jobs', 'labs', 'companies', 'products', 'talent', 'ranking', 'dashboard', 'employer', 'exams', 'assessment', 'mbti', 'courses', 'course-builder', 'magazine', 'community', 'faq', 'services', 'pricing', 'reports', 'advertise', 'about', 'contact', 'login', 'register', 'checkout', 'verify', 'teach', 'challenges', 'ads'] as $r) {
         $pages[$r] = wp_make_link_relative(aio_page_url($r));
     }
     return [
@@ -103,7 +121,7 @@ function aio_js_config(): array
 
 /* اسکریپت‌های قالب با defer */
 add_filter('script_loader_tag', function ($tag, $handle) {
-    if ((in_array($handle, ['aio-geo', 'aio-data', 'aio-app', 'aio-map', 'aio-page', 'leaflet'], true) || in_array($handle, ['aio-match', 'aio-talent-ui', 'aio-talent-wp', 'aio-resume-builder', 'aio-talent-center', 'aio-employer-talent', 'aio-applications'], true)) && !str_contains($tag, ' defer')) {
+    if ((in_array($handle, ['aio-geo', 'aio-data', 'aio-app', 'aio-map', 'aio-page', 'leaflet'], true) || in_array($handle, ['aio-match', 'aio-talent-ui', 'aio-talent-wp', 'aio-resume-builder', 'aio-talent-center', 'aio-employer-talent', 'aio-applications'], true) || str_starts_with($handle, 'aio-a-') || str_starts_with($handle, 'aio-x-')) && !str_contains($tag, ' defer')) {
         return str_replace(' src=', ' defer src=', $tag);
     }
     return $tag;

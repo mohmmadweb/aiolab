@@ -32,6 +32,14 @@ PATCHES = {
 }
 
 
+def _merge_stream_patches():
+    import importlib, pathlib as _pl
+    for f in sorted(_pl.Path(__file__).parent.glob("patches_*.py")):
+        mod = importlib.import_module(f.stem)
+        for k, v in getattr(mod, "EXTRA", {}).items():
+            PATCHES.setdefault(k, []).extend(v)
+
+
 def apply_patches(name, body):
     for old, new in PATCHES.get(name, []):
         if hasattr(old, "subn"):
@@ -40,8 +48,10 @@ def apply_patches(name, body):
             n = body.count(old)
             body = body.replace(old, new)
         if not n:
-            raise SystemExit(f"patch not applied on {name}: {str(old)[:70]}")
+            FAILED.append(f"{name}: {str(old)[:90]!r}")
     return body
+
+FAILED = []  # همه‌ی وصله‌های ناموفق یکجا گزارش می‌شوند (build-pages در پایان متوقف می‌شود)
 
 PATCHES["dashboard"] = [
     ('<small>هرچه رزومه‌ی آیتمی‌تان کامل‌تر باشد', '<small id="ps-hint">هرچه رزومه‌ی آیتمی‌تان کامل‌تر باشد'),
@@ -58,7 +68,7 @@ PATCHES["dashboard"] = [
 ]
 
 PATCHES["employer"] = [
-    ('<span>کارفرمای تأییدشده ✔️</span>', '<span id="p-sub"></span>'),
+    ('<span id="p-badge">کارفرمای تأییدشده ✓</span>', '<span id="p-sub"></span>'),
     ('''        <div class="dash-stat"><b>۳</b><span>آگهی فعال</span></div>
         <div class="dash-stat"><b>۱۲۲</b><span>درخواست دریافتی</span> <span class="trend">▲ ۱۸٪</span></div>
         <div class="dash-stat"><b>۴٬۶۳۰</b><span>بازدید آگهی‌ها (۳۰ روز)</span></div>
@@ -90,12 +100,13 @@ PATCHES["employer"] = [
         <button class="btn btn-ghost" id="lb-cancel" style="display:none" onclick="editLab(0)">انصراف از ویرایش</button>
         <button class="btn btn-outline" id="lb-draft" onclick="saveLabDraft(this)">ذخیره پیش‌نویس</button>
         <button class="btn btn-primary btn-lg" id="lb-submit" onclick="submitLab(this)">ثبت مرکز و ارسال برای تأیید</button>'''),
-    (re.compile(r'<section id="sec-applicants">.*?</section>', re.S),
-     '''<section id="sec-applicants">
-      <h1 class="dash-title">مدیریت متقاضیان</h1>
-      <p class="dash-sub">قیف استخدام: درخواست / دعوت ← دیده‌شده ← فهرست کوتاه ← مصاحبه ← پیشنهاد همکاری ← استخدام. روی هر ردیف بزنید تا رزومه، تطبیق، گفتگو و اقدام‌ها باز شود؛ کارجو در هر مرحله با اعلان و ایمیل باخبر می‌شود.</p>
-      <div id="ats"></div>
-    </section>'''),
+
+    (re.compile(r'<div class="pricing-grid">.*?(</section>)', re.S),
+     r'<div class="credit-strip" id="emp-credits"></div>\n      <div class="pricing-grid" id="emp-plans"></div>\n      <h2 style="font-size:17px;margin:26px 0 14px">بسته‌های آگهی</h2>\n      <div class="svc-grid" id="emp-posting"></div>\n    \1'),
+]
+
+# طراحی آزمون از پنل سازمان به پنل آموزشگاه منتقل شد (۱۴۰۵/۰۹)
+PATCHES["teach"] = [
     (re.compile(r'<div class="form-field"><label>اعتبار گواهی</label>\s*<select>.*?</select></div>', re.S),
      '''<div class="form-field"><label>اعتبار گواهی</label>
             <select id="eb-valid"><option value="12">۱ سال</option><option value="24">۲ سال</option><option value="36">۳ سال</option><option value="0">بدون انقضا</option></select></div>'''),
@@ -109,8 +120,6 @@ PATCHES["employer"] = [
     ('<thead><tr><th>عنوان</th><th>سطح</th><th>سؤال</th><th>شرکت‌کننده</th><th>گواهی صادرشده</th><th>وضعیت</th></tr></thead>',
      '<thead><tr><th>عنوان</th><th>سطح</th><th>سؤال</th><th>شرکت‌کننده</th><th>گواهی صادرشده</th><th>وضعیت</th></tr></thead>'),
     ('<h2>آزمون‌های منتشرشده من</h2>', '<h2>آزمون‌های من</h2>'),
-    (re.compile(r'<div class="pricing-grid">.*?(</section>)', re.S),
-     r'<div class="credit-strip" id="emp-credits"></div>\n      <div class="pricing-grid" id="emp-plans"></div>\n      <h2 style="font-size:17px;margin:26px 0 14px">بسته‌های آگهی</h2>\n      <div class="svc-grid" id="emp-posting"></div>\n    \1'),
 ]
 
 PATCHES["lab"] = [
@@ -168,3 +177,5 @@ PATCHES["reports"] = [
 
 PATCHES["job"].append(("onclick=\"toast('آگهی در نشان‌شده‌ها ذخیره شد ✓')\"", 'onclick="toggleSave()"'))
 PATCHES["pricing"] = [("onclick=\"toast('کارشناسان ما با شما تماس می‌گیرند (دمو)')\"", 'onclick="requestEnterprise(this)"')]
+
+_merge_stream_patches()

@@ -50,12 +50,23 @@ const TUI = (() => {
           lastG = x[2] || lastG;
           return g + `<button type="button" class="tp-opt ${String(x[0]) === String(p.value) ? "on" : ""}" data-v="${e(x[0])}">${e(x[1])}</button>`;
         }).join("") || `<div class="tp-empty">موردی پیدا نشد</div>`;
+      /* allowNew: کاربر می‌تواند مقدار تازه بنویسد (مثلاً برند یا دستگاهی که هنوز در فهرست نیست) — onNew برای ثبت پیشنهاد */
+      if (p.allowNew && q && !p.options.some(x => String(x[1]) === q))
+        list.insertAdjacentHTML("beforeend", `<button type="button" class="tp-opt tp-new" data-new="${e(q)}">+ افزودن «${e(q)}»</button>`);
     };
     draw("");
     inp.oninput = () => draw(inp.value);
     inp.focus();
     list.onclick = ev => {
       const b = ev.target.closest(".tp-opt"); if (!b) return;
+      if (b.dataset.new !== undefined) {
+        const v = b.dataset.new;
+        if (!p.options.some(x => String(x[0]) === v)) p.options = [...p.options, [v, v]];
+        if (p.onNew) p.onNew(v);
+        setValue(pid, p.multi ? [...p.value, v] : v);
+        if (!p.multi) closePickers(); else { inp.value = ""; draw(""); inp.focus(); }
+        return;
+      }
       setValue(pid, p.multi ? [...p.value, b.dataset.v] : b.dataset.v);
       if (!p.multi) closePickers(); else { inp.value = ""; draw(""); inp.focus(); }
     };
@@ -81,6 +92,9 @@ const TUI = (() => {
   /* ---------------- گزینه‌های آماده ---------------- */
   const O = {
     skills: () => AIO_SKILL_GROUPS.flatMap(g => AIO_SKILLS.filter(s => s.group === g.id).map(s => [s.id, s.name, g.name])),
+    /* مهارت × دستگاه: دستگاه‌ها جدا، مهارت‌ها (بدون دستگاه‌ها) جدا */
+    devices: () => AIO_SKILLS.filter(s => s.group === "device").map(s => [s.id, s.name]),
+    plainSkills: () => AIO_SKILL_GROUPS.filter(g => g.id !== "device").flatMap(g => AIO_SKILLS.filter(s => s.group === g.id).map(s => [s.id, s.name, g.name])),
     roles: () => AIO_ROLES.map(r => [r.id, r.name, (AIO_DEPARTMENTS.find(d => d.id === r.dept) || {}).name]),
     depts: () => AIO_DEPARTMENTS.map(d => [d.id, d.name]),
     seniority: () => AIO_SENIORITY.map(s => [s.v, s.name]),
@@ -104,6 +118,8 @@ const TUI = (() => {
   };
   const name = {
     skill: id => (AIO_SKILLS.find(s => s.id === id) || { name: id }).name,
+    course: id => ((typeof AIO_COURSES !== "undefined" ? AIO_COURSES : []).find(x => String(x.id) === String(id)) || { title: "دوره " + id }).title,
+    skillOn: s => (AIO_SKILLS.find(k => k.id === s.id) || { name: s.id }).name + (s.device ? " — روی " + (AIO_SKILLS.find(k => k.id === s.device) || { name: s.device }).name : ""),
     role: id => (AIO_ROLES.find(r => r.id === id) || { name: id || "—" }).name,
     dept: id => (AIO_DEPARTMENTS.find(d => d.id === id) || { name: id || "—" }).name,
     uni: id => (AIO_UNIVERSITIES.find(u => u.id === id) || { name: id || "—" }).name,
@@ -186,6 +202,48 @@ const TUI = (() => {
     const cur = p.current || p.last;
     return [cur ? name.role(cur.role) : (c.targetRoles && c.targetRoles[0] ? name.role(c.targetRoles[0]) : ""), c.city, p.expMonths ? AioDate.durText(p.expMonths) + " سابقه" : "بدون سابقه", p.age != null ? fa(p.age) + " ساله" : ""].filter(Boolean).join(" · ");
   }
+  /* شناسه‌ی دوره‌هایی که فرد گواهی‌اش را دارد (رزومه + برای کاربر فعلی، گواهی‌های ذخیره‌شده) */
+  /* نشانی دوره: وردپرس url واقعی می‌دهد؛ دمو course.html?id= */
+  const courseUrl = id => ((typeof AIO_COURSES !== "undefined" ? AIO_COURSES : []).find(x => String(x.id) === String(id)) || {}).url || "course.html?id=" + id;
+  function courseCertsOf(c) {
+    const set = new Set((c.courseCerts || []).map(String));
+    if (c.self && typeof Store !== "undefined") (Store.get("certs", []) || []).forEach(x => { if (x && x.type === "course" && x.courseId != null) set.add(String(x.courseId)); });
+    return [...set];
+  }
+
+  /* رزومه‌ی یک‌صفحه‌ای قابل چاپ (فایل HTML مستقل؛ در مرورگر با «چاپ ← ذخیره به PDF» تبدیل می‌شود) */
+  function resumeHTML(c) {
+    const p = c._p || (c._p = AioMatch.profile(c));
+    const exp = [...(c.experience || [])].sort((a, b) => (b.end || "9999") < (a.end || "9999") ? -1 : 1);
+    const groups = byDevice(c.skills || []);
+    const sk = groups.map(g => (g.device ? `<p><b>${e(name.skill(g.device))}</b>${g.base ? " (" + e(lvlText(g.base.s.lvl)) + ")" : ""}: ` : "<p>") +
+      g.items.map(({ s: x }) => e(name.skill(x.id)) + " (" + e(lvlText(x.lvl)) + ")").join("، ") + "</p>").join("");
+    const today = new Date().toLocaleDateString("fa-IR");
+    return `<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>رزومه ${e(c.name)}</title>
+<style>@page{size:A4;margin:14mm}body{font-family:Vazirmatn,Tahoma,sans-serif;color:#0f172a;font-size:12.5px;line-height:1.9;max-width:760px;margin:24px auto;padding:0 18px}
+h1{font-size:22px;margin:0}h2{font-size:14px;color:#0f766e;border-bottom:1px solid #ccfbf1;padding-bottom:3px;margin:16px 0 6px}
+.sub{color:#475569}.tags span{display:inline-block;border:1px solid #e2e8f0;border-radius:6px;padding:0 8px;margin:2px}.row{display:flex;justify-content:space-between;gap:12px}
+.muted{color:#64748b;font-size:11.5px}.foot{margin-top:22px;color:#94a3b8;font-size:10.5px;text-align:center}@media print{.noprint{display:none}}</style></head><body>
+<p class="noprint muted">برای PDF: «چاپ» (Ctrl+P) ← «ذخیره به‌صورت PDF».</p>
+<div class="row"><div><h1>${e(c.name)}</h1><div class="sub">${e(candSummary(c))}</div></div><div class="muted">${c.otw ? "آماده به کار · " : ""}آمادگی: ${e(name.availability(c.availability))}</div></div>
+${c.summary ? `<h2>خلاصه</h2><p>${e(c.summary)}</p>` : ""}
+<h2>سوابق کاری (${e(AioDate.durText(p.expMonths))})</h2>${exp.map(x => `<div class="row"><div><b>${e(name.role(x.role))}</b> — ${e(x.orgName || "")}</div><div class="muted">${e(AioDate.toJ(x.start, true))} تا ${x.end ? e(AioDate.toJ(x.end, true)) : "اکنون"}</div></div>`).join("") || "<p>—</p>"}
+<h2>تحصیلات</h2>${(c.education || []).map(x => `<p>${e(name.degree(x.degree))} ${e(x.field)} — ${e(name.uni(x.uni))}</p>`).join("") || "<p>—</p>"}
+<h2>مهارت‌ها و دستگاه‌ها</h2>${sk || "<p>—</p>"}
+${(c.licenses || []).length ? `<h2>مدارک و پروانه‌ها</h2><div class="tags">${c.licenses.map(l => `<span>${e(name.license(l.id))}</span>`).join("")}</div>` : ""}
+${courseCertsOf(c).length ? `<h2>گواهی دوره‌های آیولب</h2><div class="tags">${courseCertsOf(c).map(id => `<span>${e(name.course(id))}</span>`).join("")}</div>` : ""}
+${(c.langs || []).length ? `<h2>زبان</h2><div class="tags">${c.langs.map(l => `<span>${e(name.lang(l.id))} · ${e(name.langLevel(l.lvl))}</span>`).join("")}</div>` : ""}
+<div class="foot">رزومه‌ی ساخت‌یافته‌ی آیولب · ${e(today)}</div></body></html>`;
+  }
+  const lvlText = v => (AIO_SKILL_LEVELS.find(l => l.v === +v) || { name: "" }).name;
+  /* دانلود رزومه به‌صورت فایل HTML آماده‌ی چاپ */
+  function downloadResume(c) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([resumeHTML(c)], { type: "text/html;charset=utf-8" }));
+    a.download = "resume-" + String(c.name || "candidate").replace(/\s+/g, "-") + ".html";
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
   function candDetail(c, m) {
     const p = c._p || (c._p = AioMatch.profile(c));
     const exp = [...(c.experience || [])].sort((a, b) => (b.end || "9999") < (a.end || "9999") ? -1 : 1);
@@ -197,7 +255,8 @@ const TUI = (() => {
       <h3>سوابق کاری <small>(${e(AioDate.durText(p.expMonths))})</small></h3>
       ${exp.length ? `<div class="cd-timeline">${exp.map(x => `<div><b>${e(name.role(x.role))}</b> — ${e(x.orgName || "")}<small>${e(AioDate.toJ(x.start, true))} تا ${x.end ? e(AioDate.toJ(x.end, true)) : "اکنون"} · ${e(AioDate.durText(AioDate.months(x.start, x.end)))} · ${e(name.dept(x.dept))}</small></div>`).join("")}</div>` : '<p class="muted">بدون سابقه کاری</p>'}
       <h3>تحصیلات</h3>${(c.education || []).map(x => `<p>${e(name.degree(x.degree))} ${e(x.field)} — ${e(name.uni(x.uni))} <small class="muted">${x.start ? fa(x.start - 621) : ""}${x.end ? "–" + fa(x.end - 621) : " (در حال تحصیل)"}</small></p>`).join("") || '<p class="muted">—</p>'}
-      <h3>مهارت‌ها</h3><div class="tag-list">${(c.skills || []).map(s => `<span class="tag">${e(name.skill(s.id))} · ${e(name.level(s.lvl))}</span>`).join("")}</div>
+      <h3>مهارت‌ها و دستگاه‌ها</h3>${skillTags(c.skills || [])}
+      ${courseCertsOf(c).length ? `<h3>گواهی دوره‌های آکادمی آیولب</h3><div class="tag-list">${courseCertsOf(c).map(id => `<a class="tag" href="${e(courseUrl(id))}">${e(name.course(id))}</a>`).join("")}</div>` : ""}
       ${(c.licenses || []).length ? `<h3>مدارک و پروانه‌ها</h3><div class="tag-list">${c.licenses.map(l => `<span class="tag">${e(name.license(l.id))}${l.expires && l.expires < new Date().toISOString().slice(0, 7) ? " (منقضی)" : ""}</span>`).join("")}</div>` : ""}
       ${(c.langs || []).length ? `<h3>زبان</h3><div class="tag-list">${c.langs.map(l => `<span class="tag">${e(name.lang(l.id))} · ${e(name.langLevel(l.lvl))}</span>`).join("")}</div>` : ""}
       <h3>ترجیحات</h3><p>نوع همکاری: ${e((c.wantTypes || []).join("، ") || "—")} · شیفت: ${e((c.wantShifts || []).join("، ") || "—")} · حقوق درخواستی: ${c.salaryMin ? fa(c.salaryMin) + (c.salaryMax ? " تا " + fa(c.salaryMax) : "") + " میلیون" : "توافقی"}</p>
@@ -216,7 +275,7 @@ const TUI = (() => {
       const opts = f.options ? f.options() : [];
       const sel = (key, list, cur) => `<select data-path="${path}" data-k="${key}">${list.map(([v, l]) => `<option value="${e(v)}" ${String(cur) === String(v) ? "selected" : ""}>${e(l)}</option>`).join("")}</select>`;
       switch (f.type) {
-        case "skill": r.value = r.value || { id: opts[0][0], lvl: 3 }; return sel("v.id", opts, r.value.id) + sel("v.lvl", AIO_SKILL_LEVELS.map(l => [l.v, "حداقل " + l.name]), r.value.lvl);
+        case "skill": r.value = r.value || { id: opts[0][0], lvl: 3 }; return sel("v.id", opts, r.value.id) + (isDevice(r.value.id) ? "" : sel("v.device", [["", "روی هر دستگاهی"], ...O.devices().map(([id, n]) => [id, "روی " + n])], r.value.device || "")) + sel("v.lvl", AIO_SKILL_LEVELS.map(l => [l.v, "حداقل " + l.name]), r.value.lvl);
         case "lang": r.value = r.value || { id: opts[0][0], lvl: 2 }; return sel("v.id", opts, r.value.id) + sel("v.lvl", AIO_LANG_LEVELS.map(l => [l.v, "حداقل " + l.name]), r.value.lvl);
         case "deptyears": r.value = r.value || { dept: opts[0][0], years: 1 }; return sel("v.dept", opts, r.value.dept) + `<input type="number" min="0" step="0.5" data-path="${path}" data-k="v.years" value="${e(r.value.years)}"><span>سال</span>`;
         case "number": if (!Array.isArray(r.value)) r.value = [r.value != null ? r.value : 0, 0];
@@ -267,7 +326,8 @@ const TUI = (() => {
       const [, sub, idx] = k.split(".");
       if (sub === "bool") r.value = t.value === "true";
       else if (/^\d$/.test(sub)) { r.value = Array.isArray(r.value) ? r.value : []; r.value[+sub] = +t.value; }
-      else r.value = Object.assign({}, r.value, { [sub]: isNaN(+t.value) || sub === "id" || sub === "dept" ? t.value : +t.value });
+      else r.value = Object.assign({}, r.value, { [sub]: isNaN(+t.value) || sub === "id" || sub === "dept" || sub === "device" ? t.value : +t.value });
+      if (sub === "id") { if (isDevice(t.value)) delete r.value.device; draw(); }
       fire();
     };
     draw();
@@ -281,7 +341,7 @@ const TUI = (() => {
       if (r.rules) return "(" + describe(r) + ")";
       const f = F.find(x => x.key === r.field) || { label: r.field }, v = r.value;
       const lab = list => (Array.isArray(v) ? v : [v]).map(x => { const o = (f.options ? f.options() : []).find(o => String(o[0]) === String(x)); return o ? o[1] : x; }).join("، ");
-      if (f.type === "skill") return `${name.skill(v.id)} (حداقل ${name.level(v.lvl)})`;
+      if (f.type === "skill") return `${name.skillOn(v)} (حداقل ${name.level(v.lvl)})`;
       if (f.type === "lang") return `${name.lang(v.id)} (حداقل ${name.langLevel(v.lvl)})`;
       if (f.type === "deptyears") return `سابقه ${name.dept(v.dept)} ≥ ${fa(v.years)} سال`;
       if (f.type === "number") return `${f.label} ${OPS[r.op]} ${fa(v[0])}${r.op === "between" ? " تا " + fa(v[1]) : ""}`;
@@ -318,14 +378,46 @@ const TUI = (() => {
   }
 
   /* کارت محصول */
+  /* ---------- مهارت × دستگاه ----------
+     ورودی‌ها: {id, lvl, device?} (رزومه) یا {id, w, lvl, must, device?} (نیاز پوزیشن).
+     ورودی‌ای که خودش دستگاه است و device ندارد = «کار با دستگاه» (سطح عمومی همان دستگاه).
+     خروجی: بلوک‌های [{device, base:{s,i}|null, items:[{s,i}]}] — بلوک‌های دستگاه اول، «بدون دستگاه خاص» آخر */
+  const isDevice = id => (AIO_SKILLS.find(k => k.id === id) || {}).group === "device";
+  function byDevice(list) {
+    const map = new Map(), get = d => { if (!map.has(d)) map.set(d, { device: d, base: null, items: [] }); return map.get(d); };
+    (list || []).forEach((s, i) => { if (!s.device && isDevice(s.id)) get(s.id).base = { s, i }; else get(s.device || "").items.push({ s, i }); });
+    const out = [...map.values()].filter(b => b.device), none = map.get("");
+    return none ? [...out, none] : out;
+  }
+  /* نمایش گروه‌بندی‌شده (کارت نفر، صفحه‌ی آگهی، مرکز تطبیق) */
+  function skillTags(list, opt) {
+    opt = opt || {};
+    const tag = s => `<span class="tag">${e(name.skill(s.id))} · ${e(name.level(s.lvl))}${opt.req && s.w ? " · وزن " + fa(s.w) : ""}${opt.req && s.must ? " · کلیدی" : ""}</span>`;
+    return byDevice(list).map(b => `<div class="sd-tags">${b.device
+      ? `<b class="sd-dev">${e(name.skill(b.device))}${b.base ? ` <small>${opt.req ? "حداقل " : ""}${e(name.level(b.base.s.lvl))}${opt.req && b.base.s.must ? " · کلیدی" : ""}</small>` : ""}</b>`
+      : (byDevice(list).length > 1 ? '<b class="sd-dev sd-none">بدون دستگاه خاص</b>' : "")}
+      <div class="tag-list">${b.items.map(({ s }) => tag(s)).join("")}</div></div>`).join("");
+  }
+  /* جدول نیازهای مهارتی آگهی، گروه‌بندی‌شده با دستگاه */
+  function reqSkillsHTML(list) {
+    const imp = w => `<div class="cc-progress" style="width:90px" title="اهمیت ${fa(w)} از ۱۰"><i style="width:${(+w || 0) * 10}%"></i></div>`;
+    const row = (s, label) => `<tr><td>${label}${s.must ? ' <span class="chip sm warn">کلیدی</span>' : ""}</td><td>${e(name.level(s.lvl))}</td><td>${imp(s.w)}</td></tr>`;
+    return `<div class="table-wrap"><table class="data sd-table"><thead><tr><th>مهارت</th><th>سطح لازم</th><th>اهمیت</th></tr></thead><tbody>
+      ${byDevice(list).map(b => (b.device ? `<tr class="sd-row-dev"><td colspan="3">دستگاه: ${e(name.skill(b.device))}</td></tr>` + (b.base ? row(b.base.s, "کار با دستگاه") : "")
+        : (byDevice(list).length > 1 ? '<tr class="sd-row-dev"><td colspan="3">بدون دستگاه خاص</td></tr>' : "")) + b.items.map(({ s }) => row(s, e(name.skill(s.id)))).join("")).join("")}
+      </tbody></table></div>`;
+  }
+  const weightName = w => (w >= 9 ? "خیلی زیاد" : w >= 7 ? "زیاد" : w >= 4 ? "متوسط" : "کم");
+
   function productCard(pr, href) {
     const cat = AIO_PRODUCT_CATS.find(c => c.id === pr.cat) || {}, org = AIO_LABS.find(l => l.id === pr.orgId) || {};
     return `<a class="prod-card" href="${e(href || pr.url || "product.html?id=" + pr.id)}">
       <div class="pc-img" style="--pc:${pr.color || cat.color};--pbg:${cat.bg || "#f1f5f9"}">${pr.img ? `<img src="${e(pr.img)}" alt="">` : (typeof ICONS !== "undefined" ? (ICONS[cat.icon] || ICONS.flask) : "")}</div>
-      <div class="pc-body"><span class="pc-cat">${e(cat.name || "")}</span><h3>${e(pr.name)}</h3>
+      <div class="pc-body"><span class="pc-cat">${pr.group && typeof Tax !== "undefined" ? e(Tax.name("groups", pr.group)) + " · " : ""}${e(cat.name || "")}</span>${pr.isNew ? '<span class="pc-new">جدید</span>' : ""}<h3>${e(pr.name)}</h3>
+        ${pr.brand || pr.model ? `<small class="pc-brand" dir="auto">${e([pr.brand, pr.model].filter(Boolean).join(" · "))}</small>` : ""}
         <small>${e(org.name || "")}</small>
         <b class="pc-price">${pr.price ? fa(Number(pr.price).toLocaleString("en")).replace(/,/g, "٬") + " تومان" : "استعلام قیمت"}</b></div></a>`;
   }
 
-  return { e, fa, picker, setValue, val, O, name, orgType, monthYear, fullDate, dateVal, levels, fitBadge, ring, breakdown, candSummary, candDetail, builder, describe, slider, productCard, FIT };
+  return { courseCertsOf, resumeHTML, downloadResume, byDevice, isDevice, skillTags, reqSkillsHTML, weightName, e, fa, picker, setValue, val, O, name, orgType, monthYear, fullDate, dateVal, levels, fitBadge, ring, breakdown, candSummary, candDetail, builder, describe, slider, productCard, FIT };
 })();

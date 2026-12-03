@@ -5,6 +5,23 @@
    داده‌ی پایه از talent-data.js (Tax، aioProducts، aioRepairs، orgFull)؛ ذخیره‌ی دمو در حافظه‌ی مرورگر.
    ========================================== */
 
+/* ---------- آداپتور ذخیره‌سازی ----------
+   دمو: حافظه‌ی مرورگر + داده‌ی نمونه. وردپرس: window.MK_ADAPTER (market-wp.js) با همان متدها، روی REST و AIO_ME.market.
+   متدهای نوشتن ممکن است Promise برگردانند؛ همه‌ی فراخوانی‌ها با Promise.resolve کار می‌کنند. */
+const MK_WP = (typeof window !== "undefined" && window.MK_ADAPTER) || null;
+const MK = Object.assign({
+  url: {
+    lab: id => "lab.html?id=" + id, product: id => "product.html?id=" + id,
+    products: q => "products.html" + (q ? "?" + q : ""), ads: () => "ads.html", employer: sec => "employer.html" + (sec ? "#" + sec : "")
+  },
+  login(role) { Store.set("after_login", currentPath() + location.search + location.hash); setTimeout(() => location.href = "login.html?role=" + role, 1100); },
+  myOrg: () => +Store.get("my_org_id", 1),
+  viewerOrg: () => (Auth.user && Auth.user.role === "employer") ? +Store.get("my_org_id", 1) : null,
+  /* اطلاعات تماس: در دمو روی خود سازمان است؛ در وردپرس از AIO_ME.market.contacts */
+  contactOf: o => o
+}, MK_WP || {});
+const mkDone = (x, ok) => Promise.resolve(x).then(ok, err => toast((err && err.message) || "خطایی رخ داد؛ دوباره تلاش کنید."));
+
 /* ---------- جستجوی محصول ----------
    f: { q, group, cat, item, brand, org, ctype, isNew, price, attrs: {key: value} } */
 function filterProducts(f) {
@@ -43,13 +60,13 @@ function findRepairers(f) {
 
 /* ---------- استعلام‌ها: قیمت، دمو/وبینار، تعمیر ---------- */
 const INQ_KINDS = { quote: "استعلام قیمت", demo: "درخواست دمو / وبینار", repair: "درخواست تعمیر" };
-const AIO_INQUIRIES = [
+const AIO_INQUIRIES = MK_WP ? [] : [
   { id: 1, kind: "quote", productId: 1, toOrg: 5, fromOrg: 1, fromName: "آزمایشگاه پاتوبیولوژی نور", msg: "برای دو دستگاه XN-550 با قرارداد سرویس دو ساله پیش‌فاکتور بفرستید.", date: "۱۴۰۵/۰۸/۱۶", status: "new" },
   { id: 2, kind: "demo", productId: 9, toOrg: 5, fromOrg: 3, fromName: "آزمایشگاه بیمارستان پارس", msg: "امکان دموی حضوری CL-1000i در شیراز هست؟", date: "۱۴۰۵/۰۸/۱۸", status: "new" },
   { id: 3, kind: "repair", toOrg: 5, fromOrg: 6, fromName: "آزمایشگاه رازی اصفهان", repair: { group: "hematology", item: "cell-counter", brand: "sysmex", model: "XN-350" }, msg: "خطای فلو در شمارش WBC؛ دستگاه از دیروز متوقف است.", date: "۱۴۰۵/۰۸/۱۹", status: "answered", reply: "تکنسین ما فردا صبح اعزام می‌شود." },
   { id: 4, kind: "repair", toOrg: 14, fromOrg: 1, fromName: "آزمایشگاه پاتوبیولوژی نور", repair: { group: "biochemistry", item: "auto-chem", brand: "hitachi", model: "912" }, msg: "لامپ دستگاه نیاز به تعویض و کالیبراسیون دارد.", date: "۱۴۰۵/۰۸/۱۷", status: "new" }
 ];
-const Inquiries = {
+const Inquiries = (MK_WP && MK_WP.Inquiries) || {
   all() {
     const mine = Store.get("inquiries", []), patch = Store.get("inquiries_patch", {});
     return [...AIO_INQUIRIES, ...mine].map(x => Object.assign({}, x, patch[x.id] || {}));
@@ -63,7 +80,7 @@ const Inquiries = {
 /* فرم مشترک استعلام (از صفحه‌ی محصول، شرکت یا نتیجه‌ی جستجوی تعمیرکار) */
 function inquiryDialog(opt) {
   const u = Auth.user;
-  if (!u) { Store.set("after_login", currentPath() + location.search + location.hash); toast("برای ارسال درخواست، با حساب آزمایشگاه وارد شوید"); setTimeout(() => location.href = "login.html?role=lab", 1100); return; }
+  if (!u) { toast("برای ارسال درخواست، با حساب آزمایشگاه وارد شوید"); MK.login("lab"); return; }
   const to = orgFull(opt.toOrg) || {}, p = opt.productId ? aioProducts().find(x => x.id === +opt.productId) : null;
   const e = TUI.e;
   const box = document.createElement("div");
@@ -80,9 +97,9 @@ function inquiryDialog(opt) {
     if (ev.target.closest("[data-send]")) {
       const msg = box.querySelector("[data-msg]").value.trim();
       if (msg.length < 5) return toast("چند کلمه توضیح بنویسید");
-      const fromOrg = u.role === "employer" ? Store.get("my_org_id", 1) : null;
-      Inquiries.add({ kind: opt.kind, productId: p ? p.id : null, toOrg: +opt.toOrg, fromOrg, fromName: fromOrg ? (orgFull(fromOrg) || {}).name : u.name, repair: opt.repair || null, msg });
-      close(); toast("درخواست شما برای «" + (to.name || "") + "» ارسال شد ✓ پاسخ در پنل شما دیده می‌شود");
+      const fromOrg = u.role === "employer" ? MK.myOrg() : null;
+      mkDone(Inquiries.add({ kind: opt.kind, productId: p ? p.id : null, toOrg: +opt.toOrg, fromOrg, fromName: fromOrg ? (orgFull(fromOrg) || {}).name : u.name, repair: opt.repair || null, msg }),
+        () => { close(); toast("درخواست شما برای «" + (to.name || "") + "» ارسال شد ✓ پاسخ در پنل شما دیده می‌شود"); });
     }
   };
   setTimeout(() => box.querySelector("textarea").focus(), 30);
@@ -95,7 +112,7 @@ const LAUNCH_CHANNELS = [
   { id: "home", name: "بنر در صفحات اصلی", service: "R22" },
   { id: "webinar", name: "روز دمو / وبینار معرفی (دکمه‌ی ثبت‌نام روی صفحه‌ی محصول)", price: 0 }
 ];
-const Launches = { all: () => Store.get("launches", []), add: x => Store.push("launches", x) };
+const Launches = (MK_WP && MK_WP.Launches) || { all: () => Store.get("launches", []), add: x => Store.push("launches", x) };
 function launchOf(productId) { return Launches.all().filter(l => +l.productId === +productId).pop() || null; }
 function saveProductPatch(p, patch) {
   const list = Store.get("products", []), i = list.findIndex(x => x.id === p.id);
@@ -106,6 +123,13 @@ function saveProductPatch(p, patch) {
 }
 
 /* آزمایشگاه‌هایی که در گروه‌های یک محصول/شرکت فعال‌اند (مخاطب معرفی محصول) */
+/* ثبت معرفی محصول جدید — دمو: حافظه‌ی مرورگر و سفارش نمایشی؛ وردپرس: سرور (سفارش R21/R22 هم همان‌جا) */
+const mkLaunch = (MK_WP && MK_WP.launch) || function (p, o) {
+  saveProductPatch(p, { isNew: true, launched: p.launched || "امروز", launchMsg: o.msg, webinar: o.channels.includes("webinar") ? (o.webinar || "به‌زودی") : (p.webinar || "") });
+  Launches.add({ productId: p.id, channels: o.channels, date: "امروز" });
+  o.channels.forEach(c => { const s = (LAUNCH_CHANNELS.find(x => x.id === c) || {}).service; if (s) MyOrders.add({ code: s, title: service(s).title + " — معرفی «" + p.name + "»", price: service(s).price, unit: service(s).unit, date: "امروز", status: "pending" }); });
+};
+
 function labsInGroups(groups) {
   return AIO_LABS.map(l => orgFull(l.id)).filter(o => o.orgType !== "company" && (!groups.length || (o.groups || []).some(g => groups.includes(g)) || !(o.groups || []).length));
 }
@@ -129,19 +153,19 @@ const AIO_LAB_EQUIPMENT = {
   12: [["microbiology", "incubator", "hettich", "HettCube 200", 2], ["pathology", "microtome", "siemens", "—", 1]],
   13: [["biochemistry", "auto-chem", "mindray", "BS-200", 1], ["hormone", "elisa-reader", "biorad", "PR 3100", 1]]
 };
-Object.entries(AIO_LAB_EQUIPMENT).forEach(([id, rows]) => {
+if (!MK_WP && typeof AIO_ORG_EXTRA !== "undefined") Object.entries(AIO_LAB_EQUIPMENT).forEach(([id, rows]) => {
   AIO_ORG_EXTRA[id] = AIO_ORG_EXTRA[id] || {};
   if (!AIO_ORG_EXTRA[id].equipment) AIO_ORG_EXTRA[id].equipment = rows.map(([group, item, brand, model, count]) => ({ group, item, brand, model, count }));
 });
 const equipLine = r => [Tax.itemName(r.item), Tax.brandName(r.brand), r.model && r.model !== "—" ? r.model : ""].filter(Boolean).join(" · ") + (r.count > 1 ? " ×" + fa(r.count) : "");
 
 /* ---------- کارت ویزیت: پیشنهاد سازمان به سازمان؛ با پذیرش، اطلاعات تماس دو طرف باز می‌شود ---------- */
-const AIO_CARDS = [
+const AIO_CARDS = MK_WP ? [] : [
   { id: 1, fromOrg: 5, toOrg: 1, offer: "نماینده‌ی رسمی Sysmex هستیم؛ برای سل‌کانتر XN-550 شما قرارداد سرویس سالانه با ۱۵٪ تخفیف پیشنهاد می‌دهیم.", status: "accepted", date: "۱۴۰۵/۰۸/۱۰" },
   { id: 2, fromOrg: 14, toOrg: 1, offer: "تعمیر و کالیبراسیون اتوآنالایزر Hitachi 912 با قطعه‌ی اصل و اعزام فوری در تهران.", status: "pending", date: "۱۴۰۵/۰۸/۲۰" },
   { id: 3, fromOrg: 3, toOrg: 5, offer: "برای خرید یک آنالایزر ایمونواسی دنبال پیش‌فاکتور و دمو هستیم؛ لطفاً تماس بگیرید.", status: "pending", date: "۱۴۰۵/۰۸/۲۱" }
 ];
-const Cards = {
+const Cards = (MK_WP && MK_WP.Cards) || {
   all() { const mine = Store.get("cards", []), patch = Store.get("cards_patch", {}); return [...AIO_CARDS, ...mine].map(c => Object.assign({}, c, patch[c.id] || {})); },
   add(c) { const a = Store.get("cards", []); c.id = Date.now(); c.date = "امروز"; c.status = "pending"; a.push(c); Store.set("cards", a); return c; },
   update(id, p) { const all = Store.get("cards_patch", {}); all[id] = Object.assign(all[id] || {}, p); Store.set("cards_patch", all); },
@@ -150,13 +174,15 @@ const Cards = {
   between: (a, b) => Cards.all().filter(c => (+c.fromOrg === +a && +c.toOrg === +b) || (+c.fromOrg === +b && +c.toOrg === +a))
 };
 /* سازمانِ بیننده (فقط حساب شرکت/آزمایشگاه) */
-const viewerOrg = () => (Auth.user && Auth.user.role === "employer") ? +Store.get("my_org_id", 1) : null;
+const viewerOrg = () => MK.viewerOrg();
 /* اطلاعات تماس یک سازمان فقط برای خودش و سازمان‌هایی که کارت ویزیت پذیرفته‌شده با آن دارند */
 function canSeeContact(orgId) {
+  if (MK.canSee) return MK.canSee(orgId);
   const v = viewerOrg();
   return !!v && (v === +orgId || Cards.between(v, orgId).some(c => c.status === "accepted"));
 }
 function contactHTML(o) {
+  o = MK.contactOf(o || {});
   const e = TUI.e, soc = Object.assign({}, o.socials || {}, o.website ? { website: o.website } : {});
   return `<div class="bc-contact">${o.phone ? `<span><b dir="ltr">${e(o.phone)}</b></span>` : ""}${o.email ? `<span><b dir="ltr">${e(o.email)}</b></span>` : ""}
     ${o.address ? `<span>${e(o.address)}</span>` : ""}${soc.website ? `<span><a href="${e(soc.website)}" target="_blank" rel="noopener nofollow" dir="ltr">${e(soc.website.replace(/^https?:\/\//, ""))}</a></span>` : ""}</div>`;
@@ -166,15 +192,14 @@ function bizCardHTML(o, offer) {
   const e = TUI.e, co = o.orgType === "company";
   const types = co ? orgCompanyTypes(o).map(t => Tax.name("companyTypes", t).split(" (")[0].split(" — ")[0]) : [o.labType ? Tax.name("labTypes", o.labType) : (o.type || "")];
   return `<div class="biz-card"><div class="bc-top"><span class="job-logo" style="background:${o.color}">${e((o.name || "؟").replace("شرکت ", "").replace("آزمایشگاه ", "").charAt(0))}</span>
-    <div><a href="lab.html?id=${o.id}"><b>${e(o.name)}</b></a><small>${e(types.filter(Boolean).join("، "))} · ${e(o.city || "")}</small></div></div>
+    <div><a href="${MK.url.lab(o.id)}"><b>${e(o.name)}</b></a><small>${e(types.filter(Boolean).join("، "))} · ${e(o.city || "")}</small></div></div>
     ${offer ? `<p class="bc-offer">«${e(offer)}»</p>` : ""}${contactHTML(o)}</div>`;
 }
 function cardDialog(opt) {
   const u = Auth.user;
   if (!u || u.role !== "employer") {
-    if (!u) Store.set("after_login", currentPath() + location.search + location.hash);
     toast("کارت ویزیت را شرکت‌ها و آزمایشگاه‌ها برای هم می‌فرستند؛ با حساب شرکت یا آزمایشگاه وارد شوید");
-    if (!u) setTimeout(() => location.href = "login.html?role=company", 1200); return;
+    if (!u) MK.login("company"); return;
   }
   const me = orgFull(viewerOrg()) || {}, to = orgFull(opt.toOrg) || {}, e = TUI.e;
   if (me.id === to.id) return toast("این سازمان خودتان است");
@@ -195,24 +220,25 @@ function cardDialog(opt) {
     const offer = box.querySelector("[data-offer]").value.trim();
     if (offer.length < 10) return toast("پیشنهادتان را در یک جمله بنویسید");
     const pr = box.querySelector("[data-prod]");
-    Cards.add({ fromOrg: me.id, toOrg: +opt.toOrg, offer, productId: pr && pr.value ? +pr.value : null });
-    box.remove(); toast("کارت ویزیت برای «" + (to.name || "") + "» فرستاده شد ✓ نتیجه در «کارت‌های ویزیت» پنل شما");
-    if (typeof opt.done === "function") opt.done();
+    mkDone(Cards.add({ fromOrg: me.id, toOrg: +opt.toOrg, offer, productId: pr && pr.value ? +pr.value : null }), () => {
+      box.remove(); toast("کارت ویزیت برای «" + (to.name || "") + "» فرستاده شد ✓ نتیجه در «کارت‌های ویزیت» پنل شما");
+      if (typeof opt.done === "function") opt.done();
+    });
   };
   setTimeout(() => box.querySelector("textarea").focus(), 30);
 }
 
 /* ---------- آگهی تبلیغاتی محصولات شرکت‌ها ---------- */
 const AD_PLANS = [{ id: "normal", name: "آگهی عادی در صفحه‌ی آگهی‌ها", service: "R21" }, { id: "featured", name: "آگهی ویژه (بالای صفحه‌ی آگهی‌ها + صفحه‌ی اول)", service: "R22" }];
-const AIO_PRODUCT_ADS = [
+const AIO_PRODUCT_ADS_DEMO = MK_WP ? [] : [
   { id: 1, orgId: 5, productId: 9, title: "آنالایزر ایمونواسی CL-1000i — حالا در ایران", text: "بیش از ۱۰۰ تست هورمون و مارکر؛ نصب، آموزش و ۲ سال گارانتی. دموی رایگان در محل آزمایشگاه شما.", offer: "دموی رایگان تا پایان آذر", until: "۱۴۰۵/۰۹/۳۰", plan: "featured", status: "active" },
   { id: 2, orgId: 10, productId: 11, title: "کیت الایزا ویتامین D پارس‌بیوتک", text: "تولید داخل با کالیبراتور قابل ردیابی؛ پایداری ۱۸ ماهه و ارسال زنجیره‌ی سرد.", offer: "۱۰٪ تخفیف خرید ۱۰ کیت", until: "۱۴۰۵/۰۹/۱۵", plan: "normal", status: "active" },
   { id: 3, orgId: 14, productId: 12, title: "تعمیر فوری اتوآنالایزرهای Hitachi", text: "عیب‌یابی، تعویض لامپ و سرنگ و کالیبراسیون با قطعه‌ی اصل؛ اعزام تکنسین در کمتر از ۲۴ ساعت.", offer: "بازدید اول رایگان", until: "۱۴۰۵/۱۰/۱۵", plan: "normal", status: "active" },
   { id: 4, orgId: 11, productId: 10, title: "معرف‌های بیوشیمی پیشتاز طب با پخش سراسری", text: "تحویل ۴۸ ساعته در کل کشور؛ قرارداد سالانه با قیمت ثابت.", offer: "", until: "۱۴۰۵/۱۰/۳۰", plan: "normal", status: "active" }
 ];
-const ProductAds = {
+const ProductAds = (MK_WP && MK_WP.ProductAds) || {
   all() { const mine = Store.get("product_ads", []), gone = Store.get("product_ads_deleted", []); const ids = new Set(mine.map(a => a.id));
-    return [...AIO_PRODUCT_ADS.filter(a => !ids.has(a.id) && !gone.includes(a.id)), ...mine.filter(a => !gone.includes(a.id))]; },
+    return [...AIO_PRODUCT_ADS_DEMO.filter(a => !ids.has(a.id) && !gone.includes(a.id)), ...mine.filter(a => !gone.includes(a.id))]; },
   active: () => ProductAds.all().filter(a => a.status === "active").sort((a, b) => (b.plan === "featured") - (a.plan === "featured") || b.id - a.id),
   save(a) { const l = Store.get("product_ads", []), i = l.findIndex(x => x.id === a.id); if (i >= 0) l[i] = a; else l.push(a); Store.set("product_ads", l); },
   remove(id) { Store.set("product_ads", Store.get("product_ads", []).filter(a => a.id !== id)); Store.set("product_ads_deleted", [...Store.get("product_ads_deleted", []), id]); }
@@ -220,11 +246,11 @@ const ProductAds = {
 function adCardHTML(a) {
   const e = TUI.e, p = aioProducts().find(x => x.id === +a.productId) || {}, o = orgFull(a.orgId) || {}, cat = AIO_PRODUCT_CATS.find(c => c.id === p.cat) || {};
   return `<div class="ad-card ${a.plan === "featured" ? "featured" : ""}">
-    <a class="ad-media" href="product.html?id=${p.id || ""}" style="--pc:${p.color || cat.color || "#0d9488"};--pbg:${cat.bg || "#f1f5f9"}">${p.img ? `<img src="${e(p.img)}" alt="">` : (ICONS[cat.icon] || ICONS.flask)}${a.plan === "featured" ? '<span class="ad-tag">ویژه</span>' : ""}</a>
+    <a class="ad-media" href="${MK.url.product(p.id || "")}" style="--pc:${p.color || cat.color || "#0d9488"};--pbg:${cat.bg || "#f1f5f9"}">${p.img ? `<img src="${e(p.img)}" alt="">` : (ICONS[cat.icon] || ICONS.flask)}${a.plan === "featured" ? '<span class="ad-tag">ویژه</span>' : ""}</a>
     <div class="ad-body"><small class="muted">${e(p.group ? Tax.name("groups", p.group) : "")}${p.group && cat.name ? " · " : ""}${e(cat.name || "")}</small>
-      <h3><a href="product.html?id=${p.id || ""}">${e(a.title)}</a></h3><p>${e(a.text)}</p>
+      <h3><a href="${MK.url.product(p.id || "")}">${e(a.title)}</a></h3><p>${e(a.text)}</p>
       ${a.offer ? `<span class="ad-offer">${e(a.offer)}</span>` : ""}
-      <div class="ad-foot"><a href="lab.html?id=${o.id}">${e(o.name || "")}</a>${a.until ? `<small class="muted">تا ${e(a.until)}</small>` : ""}</div>
+      <div class="ad-foot"><a href="${MK.url.lab(o.id)}">${e(o.name || "")}</a>${a.until ? `<small class="muted">تا ${e(a.until)}</small>` : ""}</div>
       <div class="fb-actions"><button type="button" class="btn btn-sm btn-primary" data-adq="${a.orgId}:${p.id || ""}">استعلام</button><button type="button" class="btn btn-sm btn-outline" data-adcard="${a.orgId}">کارت ویزیت</button></div></div></div>`;
 }
 document.addEventListener("click", ev => {
@@ -234,9 +260,9 @@ document.addEventListener("click", ev => {
 });
 
 /* ---------- مشتریان شرکت (فهرست سفارشی آزمایشگاه‌ها) ---------- */
-const AIO_CUSTOMERS = { 5: [{ labId: 1, tag: "customer", note: "قرارداد سرویس سالانه XN-550" }, { labId: 6, tag: "lead", note: "" }] };
+const AIO_CUSTOMERS = MK_WP ? {} : { 5: [{ labId: 1, tag: "customer", note: "قرارداد سرویس سالانه XN-550" }, { labId: 6, tag: "lead", note: "" }] };
 const CUST_TAGS = { customer: "مشتری", lead: "مشتری بالقوه" };
-const Customers = {
+const Customers = (MK_WP && MK_WP.Customers) || {
   of: orgId => Store.get("customers_" + orgId, AIO_CUSTOMERS[orgId] || []),
   set: (orgId, list) => Store.set("customers_" + orgId, list),
   find: (orgId, labId) => Customers.of(orgId).find(c => +c.labId === +labId)
@@ -246,11 +272,11 @@ const Customers = {
    بخش‌های پنل شرکت / آزمایشگاه (employer.html)
    ========================================== */
 const OrgPanel = (() => {
-  const e = s => TUI.e(s), myOrg = () => Store.get("my_org_id", 1);
+  const e = s => TUI.e(s), myOrg = () => MK.myOrg();
   const statusChip = s => s === "answered" ? '<span class="chip teal">پاسخ داده شد</span>' : '<span class="chip amber">جدید</span>';
   const inqLine = x => {
     const p = x.productId ? aioProducts().find(y => y.id === +x.productId) : null;
-    return `${e(INQ_KINDS[x.kind])}${p ? ` · <a href="product.html?id=${p.id}">${e(p.name)}</a>` : ""}${x.repair ? ` · ${e(Tax.itemName(x.repair.item))} ${e(Tax.brandName(x.repair.brand))} ${e(x.repair.model || "")}` : ""}`;
+    return `${e(INQ_KINDS[x.kind])}${p ? ` · <a href="${MK.url.product(p.id)}">${e(p.name)}</a>` : ""}${x.repair ? ` · ${e(Tax.itemName(x.repair.item))} ${e(Tax.brandName(x.repair.brand))} ${e(x.repair.model || "")}` : ""}`;
   };
 
   /* استعلام‌ها: شرکت = دریافتی، آزمایشگاه = ارسالی */
@@ -260,18 +286,18 @@ const OrgPanel = (() => {
       const list = co ? Inquiries.to(myOrg()) : Inquiries.from(myOrg());
       host.innerHTML = `<p class="muted">${co ? "درخواست‌هایی که آزمایشگاه‌ها از صفحه‌ی شرکت و محصولات شما فرستاده‌اند." : "درخواست‌هایی که از صفحه‌ی محصولات یا «یافتن تعمیرکار» برای شرکت‌ها فرستاده‌اید."}</p>
         ${list.length ? list.slice().reverse().map(x => `<div class="panel inq-card">
-          <div class="inq-head"><div><b>${co ? `<a href="lab.html?id=${x.fromOrg}">${e(x.fromName || "")}</a>` : `<a href="lab.html?id=${x.toOrg}">${e((orgFull(x.toOrg) || {}).name || "")}</a>`}</b>
+          <div class="inq-head"><div><b>${co ? (x.fromOrg ? `<a href="${MK.url.lab(x.fromOrg)}">${e(x.fromName || "")}</a>` : e(x.fromName || "")) : `<a href="${MK.url.lab(x.toOrg)}">${e((orgFull(x.toOrg) || {}).name || "")}</a>`}</b>
             <small class="muted"> · ${e(x.date)}</small></div>${statusChip(x.status)}</div>
           <p class="inq-what">${inqLine(x)}</p><p>${e(x.msg)}</p>
           ${x.reply ? `<div class="inq-reply"><b>پاسخ:</b> ${e(x.reply)}</div>` : ""}
           ${co && x.status !== "answered" ? `<div class="fb-actions"><input type="text" maxlength="300" data-reply="${x.id}" placeholder="پاسخ کوتاه (قیمت، زمان دمو، زمان اعزام تکنسین…)"><button type="button" class="btn btn-sm btn-primary" data-send="${x.id}">ارسال پاسخ</button></div>` : ""}
-        </div>`).join("") : `<div class="empty-inline">${co ? "هنوز استعلامی نرسیده است. محصولات و خدمات تعمیر را کامل کنید تا آزمایشگاه‌ها پیدایتان کنند." : 'هنوز درخواستی نفرستاده‌اید. از <a href="products.html">محصولات</a> یا <a href="products.html?tab=repair">یافتن تعمیرکار</a> شروع کنید.'}</div>`}`;
+        </div>`).join("") : `<div class="empty-inline">${co ? "هنوز استعلامی نرسیده است. محصولات و خدمات تعمیر را کامل کنید تا آزمایشگاه‌ها پیدایتان کنند." : `هنوز درخواستی نفرستاده‌اید. از <a href="${MK.url.products()}">محصولات</a> یا <a href="${MK.url.products("tab=repair")}">یافتن تعمیرکار</a> شروع کنید.`}</div>`}`;
     };
     host.onclick = ev => {
       const b = ev.target.closest("[data-send]"); if (!b) return;
       const v = host.querySelector(`[data-reply="${b.dataset.send}"]`).value.trim();
       if (!v) return toast("متن پاسخ را بنویسید");
-      Inquiries.update(+b.dataset.send, { status: "answered", reply: v }); draw(); toast("پاسخ برای آزمایشگاه فرستاده شد ✓");
+      mkDone(Inquiries.update(+b.dataset.send, { status: "answered", reply: v }), () => { draw(); toast("پاسخ برای آزمایشگاه فرستاده شد ✓"); });
     };
     draw();
   }
@@ -303,12 +329,11 @@ const OrgPanel = (() => {
       const ch = [...host.querySelectorAll("[data-ch]:checked")].map(x => x.dataset.ch);
       if (!ch.length) return toast("حداقل یک کانال را انتخاب کنید");
       const webinar = host.querySelector("[data-wd]").value.trim();
-      saveProductPatch(p, { isNew: true, launched: p.launched || "امروز", launchMsg: host.querySelector("[data-msg]").value.trim(), webinar: ch.includes("webinar") ? (webinar || "به‌زودی") : (p.webinar || "") });
-      Launches.add({ productId: pid, channels: ch, date: "امروز" });
-      ch.forEach(c => { const s = (LAUNCH_CHANNELS.find(x => x.id === c) || {}).service; if (s) MyOrders.add({ code: s, title: service(s).title + " — معرفی «" + p.name + "»", price: service(s).price, unit: service(s).unit, date: "امروز", status: "pending" }); });
-      toast("«" + p.name + "» به‌عنوان محصول جدید معرفی شد ✓" + (ch.some(c => c === "notify" || c === "home") ? " (سفارش تبلیغ در «سفارش‌های من»)" : ""));
-      if (typeof renderEmployerOrders === "function") renderEmployerOrders();
-      draw();
+      mkDone(mkLaunch(p, { channels: ch, webinar, msg: host.querySelector("[data-msg]").value.trim() }), () => {
+        toast("«" + p.name + "» به‌عنوان محصول جدید معرفی شد ✓" + (ch.some(c => c === "notify" || c === "home") ? " (سفارش تبلیغ در «سفارش‌های من»)" : ""));
+        if (typeof renderEmployerOrders === "function") renderEmployerOrders();
+        draw();
+      });
     };
     draw();
   }
@@ -321,10 +346,10 @@ const OrgPanel = (() => {
         const cur = (c.experience || []).filter(x => !x.end);
         return `<div class="panel otw-card"><div class="otw-head"><span class="avatar" style="background:${c.color || "#0d9488"}">${e(c.name.charAt(0))}</span>
           <div><b>${e(c.name)}</b><small>${e(TUI.candSummary(c))}</small></div></div>
-          ${cur.length ? `<p class="otw-cur">شاغل در: ${cur.map(x => x.orgId ? `<a href="lab.html?id=${x.orgId}">${e(x.orgName)}</a>` : e(x.orgName)).join("، ")}</p>` : ""}
+          ${cur.length ? `<p class="otw-cur">شاغل در: ${cur.map(x => x.orgId ? `<a href="${MK.url.lab(x.orgId)}">${e(x.orgName)}</a>` : e(x.orgName)).join("، ")}</p>` : ""}
           ${c.otwNote ? `<p class="otw-note">«${e(c.otwNote)}»</p>` : ""}
           <div class="job-meta"><span class="chip teal">آماده به کار</span><span class="chip">آمادگی: ${e(TUI.name.availability(c.availability))}</span>${c.relocate ? '<span class="chip">آماده جابه‌جایی</span>' : ""}</div>
-          <div class="fb-actions"><a class="btn btn-sm btn-outline" href="employer.html#resumes" onclick="showSec('resumes')">مشاهده در بانک رزومه</a>
+          <div class="fb-actions"><a class="btn btn-sm btn-outline" href="${MK.url.employer("resumes")}" onclick="showSec('resumes')">مشاهده در بانک رزومه</a>
           <button type="button" class="btn btn-sm btn-primary" onclick="toast('دعوت به همکاری برای ${e(c.name)} فرستاده شد ✓')">دعوت به همکاری</button></div></div>`;
       }).join("") || '<div class="empty-inline">فعلاً کسی آماده به کار نیست.</div>'}</div>`;
   }
@@ -365,7 +390,7 @@ const OrgPanel = (() => {
       const by = new Map(); hits.forEach(h => { if (!by.has(h.org.id)) by.set(h.org.id, { org: h.org, rows: [] }); by.get(h.org.id).rows.push(h); });
       cnt.textContent = fa(by.size) + " شرکت تعمیرکار" + (services.length ? " · " + fa(services.length) + " خدمت ثبت‌شده" : "");
       res.innerHTML = [...by.values()].map(({ org: c, rows }) => `<div class="panel rep-card"><div class="rep-head">
-          <a class="rep-org" href="lab.html?id=${c.id}"><span class="job-logo" style="background:${c.color}">${e(c.name.replace("شرکت ", "").charAt(0))}</span><span><b>${e(c.name)}</b><small>${e(c.city)}</small></span></a>
+          <a class="rep-org" href="${MK.url.lab(c.id)}"><span class="job-logo" style="background:${c.color}">${e(c.name.replace("شرکت ", "").charAt(0))}</span><span><b>${e(c.name)}</b><small>${e(c.city)}</small></span></a>
           <button type="button" class="btn btn-sm btn-primary" data-req="${c.id}">درخواست تعمیر</button></div>
           <div class="job-meta">${rows.map(r => `<span class="chip">${e(Tax.itemName(r.item))} · ${e(Tax.brandName(r.brand))} <bdi dir="ltr">${e(r.models || "")}</bdi></span>`).join("")}</div></div>`).join("")
         + (services.length ? `<div class="prod-grid">${services.map(p => TUI.productCard(p)).join("")}</div>` : "")
@@ -414,7 +439,7 @@ const OrgPanel = (() => {
         <div class="cust-list">${list.map(l => {
           const c = mine.find(x => +x.labId === l.id), fit = fitOf(l), sent = Cards.between(o.id, l.id).pop();
           return `<div class="panel cust-row"><div class="cust-main">
-            <a class="rep-org" href="lab.html?id=${l.id}"><span class="job-logo" style="background:${l.color}">${e(l.name.replace("آزمایشگاه ", "").charAt(0))}</span>
+            <a class="rep-org" href="${MK.url.lab(l.id)}"><span class="job-logo" style="background:${l.color}">${e(l.name.replace("آزمایشگاه ", "").charAt(0))}</span>
               <span><b>${e(l.name)}</b><small>${e(l.labType ? Tax.name("labTypes", l.labType) : l.type)} · ${e(l.city)}</small></span></a>
             ${c ? `<span class="chip ${c.tag === "customer" ? "teal" : "amber"}">${CUST_TAGS[c.tag]}</span>` : ""}</div>
             <div class="job-meta">${(l.equipment || []).map(q => `<span class="chip ${fit.includes(q) ? "teal" : ""}" title="${fit.includes(q) ? "مرتبط با خدمات/برندهای شما" : ""}">${e(equipLine(q))}</span>`).join("") || '<small class="muted">تجهیزات ثبت نشده</small>'}</div>
@@ -430,8 +455,9 @@ const OrgPanel = (() => {
       const t = ev.target;
       if (t.closest("[data-f]") && t.dataset.k) { f[t.dataset.k] = t.type === "checkbox" ? t.checked : t.value; if (ev.type === "change" || t.type !== "text") draw(); else { clearTimeout(host._t); host._t = setTimeout(() => { draw(); const i = host.querySelector('[data-k="q"]'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250); } return; }
       if (t.dataset.tag && ev.type === "change") { let l = Customers.of(o.id).filter(c => +c.labId !== +t.dataset.tag); const cur = Customers.find(o.id, t.dataset.tag);
-        if (t.value && t.value !== "-") l.push({ labId: +t.dataset.tag, tag: t.value, note: (cur || {}).note || "" }); Customers.set(o.id, l); draw(); toast(t.value === "-" ? "از فهرست شما برداشته شد" : "در فهرست شما ذخیره شد ✓"); }
-      if (t.dataset.note && ev.type === "change") { Customers.set(o.id, Customers.of(o.id).map(c => +c.labId === +t.dataset.note ? Object.assign({}, c, { note: t.value }) : c)); toast("یادداشت ذخیره شد"); }
+        if (t.value && t.value !== "-") l.push({ labId: +t.dataset.tag, tag: t.value, note: (cur || {}).note || "" });
+        mkDone(Customers.set(o.id, l), () => { draw(); toast(t.value === "-" ? "از فهرست شما برداشته شد" : "در فهرست شما ذخیره شد ✓"); }); }
+      if (t.dataset.note && ev.type === "change") { mkDone(Customers.set(o.id, Customers.of(o.id).map(c => +c.labId === +t.dataset.note ? Object.assign({}, c, { note: t.value }) : c)), () => toast("یادداشت ذخیره شد")); }
     };
     host.onclick = ev => {
       if (ev.target.closest("[data-freset]")) { Object.assign(f, { q: "", city: "", type: "", group: "", item: "", brand: "", mine: false, fit: false }); return draw(); }
@@ -452,7 +478,7 @@ const OrgPanel = (() => {
             ${c.status === "pending" ? `<button type="button" class="btn btn-sm btn-primary" data-acc="${c.id}">پذیرش و اشتراک اطلاعات تماس</button><button type="button" class="btn btn-sm btn-ghost" data-dec="${c.id}">رد</button>` : ""}</div></div>`).join("")
             || '<div class="empty-inline">کارت ویزیتی دریافت نکرده‌اید.</div>')
         : (out.map(c => { const to = orgFull(c.toOrg) || {};
-            return `<div class="panel bc-row"><div class="biz-card"><div class="bc-top"><span class="job-logo" style="background:${to.color}">${e((to.name || "؟").replace("شرکت ", "").replace("آزمایشگاه ", "").charAt(0))}</span><div><a href="lab.html?id=${to.id}"><b>${e(to.name || "")}</b></a><small>${e(to.city || "")}</small></div></div>
+            return `<div class="panel bc-row"><div class="biz-card"><div class="bc-top"><span class="job-logo" style="background:${to.color}">${e((to.name || "؟").replace("شرکت ", "").replace("آزمایشگاه ", "").charAt(0))}</span><div><a href="${MK.url.lab(to.id)}"><b>${e(to.name || "")}</b></a><small>${e(to.city || "")}</small></div></div>
               <p class="bc-offer">«${e(c.offer)}»</p>${c.status === "accepted" ? contactHTML(to) : '<p class="muted" style="font-size:13px;margin:0">اطلاعات تماس پس از پذیرش نمایش داده می‌شود.</p>'}</div>
               <div class="bc-side"><small class="muted">${e(c.date)}</small>${st(c)}</div></div>`; }).join("")
             || `<div class="empty-inline">هنوز کارتی نفرستاده‌اید. از ${Auth.persona === "company" ? "«آزمایشگاه‌ها و مشتریان»" : "صفحه‌ی شرکت‌ها"} یا صفحه‌ی هر سازمان «ارسال کارت ویزیت» را بزنید.</div>`)}`;
@@ -460,8 +486,8 @@ const OrgPanel = (() => {
     host.onclick = ev => {
       const t = ev.target.closest("[data-tab]"); if (t) { tab = t.dataset.tab; return draw(); }
       const a = ev.target.closest("[data-acc],[data-dec]"); if (!a) return;
-      Cards.update(+(a.dataset.acc || a.dataset.dec), { status: a.dataset.acc ? "accepted" : "declined" });
-      toast(a.dataset.acc ? "پذیرفته شد ✓ اطلاعات تماس شما برای فرستنده باز شد" : "کارت رد شد"); draw();
+      mkDone(Cards.update(+(a.dataset.acc || a.dataset.dec), { status: a.dataset.acc ? "accepted" : "declined" }),
+        () => { toast(a.dataset.acc ? "پذیرفته شد ✓ اطلاعات تماس شما برای فرستنده باز شد" : "کارت رد شد"); draw(); });
     };
     draw();
   }
@@ -479,7 +505,7 @@ const OrgPanel = (() => {
           <div class="form-field"><label>اعتبار تا</label><input type="text" maxlength="12" data-a="until" value="${e(edit.until || "")}" placeholder="۱۴۰۵/۰۹/۳۰"></div>
           <div class="form-field full"><label>نوع آگهی</label>${AD_PLANS.map(pl => { const sv = service(pl.service); return `<label class="check-item"><input type="radio" name="ad-plan" value="${pl.id}" ${edit.plan === pl.id ? "checked" : ""}> ${e(pl.name)} <small class="muted">— ${sv ? e(priceText(sv)) : ""}</small></label>`; }).join("")}</div>
         </div><div class="fb-actions"><button type="button" class="btn btn-primary btn-sm" data-ok>${edit.id ? "ذخیره" : "انتشار آگهی"}</button><button type="button" class="btn btn-ghost btn-sm" data-cancel>انصراف</button></div></div>` : ""}
-        <div class="syllabus-head" style="margin-bottom:12px"><div><p>آگهی‌ها در صفحه‌ی <a href="ads.html">آگهی محصولات</a> و صفحه‌ی شرکت شما نمایش داده می‌شوند.</p></div>
+        <div class="syllabus-head" style="margin-bottom:12px"><div><p>آگهی‌ها در صفحه‌ی <a href="${MK.url.ads()}">آگهی محصولات</a> و صفحه‌ی شرکت شما نمایش داده می‌شوند.</p></div>
           ${prods.length ? '<button type="button" class="btn btn-primary btn-sm" data-new>+ آگهی تازه</button>' : '<span class="muted">اول در «محصولات من» محصول ثبت کنید.</span>'}</div>
         <div class="ad-grid">${mine.map(a => `<div>${adCardHTML(a)}<div class="fb-actions" style="margin-top:6px"><button type="button" class="btn btn-sm btn-outline" data-edit="${a.id}">ویرایش</button><button type="button" class="btn btn-sm btn-ghost danger" data-del="${a.id}">حذف</button></div></div>`).join("") || '<div class="empty-inline">هنوز آگهی‌ای ندارید.</div>'}</div>`;
     };
@@ -489,16 +515,18 @@ const OrgPanel = (() => {
       const me = myOrg();
       if (b.dataset.new !== undefined) { const p = aioProducts().find(x => x.orgId === me); edit = { orgId: me, productId: p.id, title: p.name, text: p.desc || "", offer: "", until: "", plan: "normal", status: "active" }; draw(); }
       else if (b.dataset.edit) { edit = JSON.parse(JSON.stringify(ProductAds.all().find(a => a.id === +b.dataset.edit))); draw(); }
-      else if (b.dataset.del) { if (confirm("این آگهی حذف شود؟")) { ProductAds.remove(+b.dataset.del); draw(); toast("آگهی حذف شد"); } }
+      else if (b.dataset.del) { if (confirm("این آگهی حذف شود؟")) mkDone(ProductAds.remove(+b.dataset.del), () => { draw(); toast("آگهی حذف شد"); }); }
       else if (b.dataset.cancel !== undefined) { edit = null; draw(); }
       else if (b.dataset.ok !== undefined) {
         if (!(edit.title || "").trim()) return toast("عنوان آگهی لازم است");
-        const isNew = !edit.id; if (isNew) edit.id = Date.now();
-        ProductAds.save(edit);
-        if (isNew) { const sv = service((AD_PLANS.find(p => p.id === edit.plan) || AD_PLANS[0]).service);
-          MyOrders.add({ code: sv.code, title: sv.title + " — " + edit.title, price: sv.price, unit: sv.unit, date: "امروز", status: "pending" });
-          if (typeof renderEmployerOrders === "function") renderEmployerOrders(); }
-        edit = null; draw(); toast(isNew ? "آگهی منتشر شد ✓ (هزینه در «سفارش‌های من»)" : "آگهی ذخیره شد ✓");
+        const isNew = !edit.id;
+        if (isNew && !MK_WP) edit.id = Date.now();
+        mkDone(ProductAds.save(edit), () => {
+          if (isNew && !MK_WP) { const sv = service((AD_PLANS.find(p => p.id === edit.plan) || AD_PLANS[0]).service);
+            MyOrders.add({ code: sv.code, title: sv.title + " — " + edit.title, price: sv.price, unit: sv.unit, date: "امروز", status: "pending" }); }
+          if (typeof renderEmployerOrders === "function") renderEmployerOrders();
+          edit = null; draw(); toast(isNew ? "آگهی منتشر شد ✓ (هزینه در «سفارش‌های من»)" : "آگهی ذخیره شد ✓");
+        });
       }
     };
     draw();
@@ -533,7 +561,7 @@ const OrgPanel = (() => {
     ];
     const done = items.filter(x => x[2]).length;
     host.innerHTML = `<div class="panel"><div class="syllabus-head"><div><h2 style="margin:0">گام‌های ${co ? "شرکت" : "آزمایشگاه"} در آیولب</h2><p class="muted" style="margin:4px 0 0">${fa(done)} از ${fa(items.length)} انجام شده</p></div>
-      <a class="btn btn-sm btn-outline" href="lab.html?id=${o.id}" target="_blank">صفحه‌ی عمومی ${co ? "شرکت" : "مرکز"}</a></div>
+      <a class="btn btn-sm btn-outline" href="${MK.url.lab(o.id)}" target="_blank">صفحه‌ی عمومی ${co ? "شرکت" : "مرکز"}</a></div>
       <div class="mk-progress"><i style="width:${Math.round(done / items.length * 100)}%"></i></div>
       <ul class="steps-check">${items.map(([sec, t, ok]) => `<li class="${ok ? "ok" : ""}"><a href="#${sec}" data-go="${sec}">${ok ? "✓" : "○"} ${e(t)}</a></li>`).join("")}</ul></div>`;
     host.onclick = ev => { const a = ev.target.closest("[data-go]"); if (!a) return; ev.preventDefault(); showSec(a.dataset.go); history.replaceState(null, "", "#" + a.dataset.go); };

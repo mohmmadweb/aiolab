@@ -4,6 +4,20 @@
    بعد از app.js بارگذاری شود. داده: AIO_COURSES[].sessions (data.js) و پیش‌نویس‌ها (MyCreated)
    ========================================== */
 
+/* آداپتور ذخیره‌سازی: دمو = حافظه‌ی مرورگر؛ وردپرس = API سرور (window.ACAD_ADAPTER پیش از این فایل) */
+const ACAD = Object.assign({
+  bookings: () => Store.get("session_bookings", []),
+  addBooking: b => { Store.push("session_bookings", b); return Promise.resolve(); },
+  /* ثبت‌نام در یک نوبت: دمو = رزرو + ثبت‌نام در دوره */
+  enrollSession: (c, i, s) => { if (!MySessions.has(c.id, i)) MySessions.add({ courseId: c.id, index: Number(i), title: c.title, place: sessionPlace(s), start: s.start, days: s.days, time: s.time, date: "امروز" });
+    enrollCourse(c.id, false); toast(`جای شما در نوبت ${s.start || ""} (${sessionPlace(s)}) رزرو شد ✓`); return Promise.resolve(); },
+  profileGet: () => Store.get("teacher_profile", null),
+  profileSet: p => { Store.set("teacher_profile", p); return Promise.resolve(); },
+  loginUrl: () => "login.html",
+  /* نشانی صفحه‌ی دوره (پیش‌نویس‌ها شناسه‌ی رشته‌ای دارند و با ?draft= باز می‌شوند) */
+  courseUrl: (c, s) => (typeof c.id === "string" ? "course.html?draft=" : "course.html?id=") + c.id + (s ? "#sessions" : "")
+}, (typeof window !== "undefined" && window.ACAD_ADAPTER) || {});
+
 /* «۱۴۰۵/۰۹/۱۵» → 14050915 برای مرتب‌سازی */
 function jDateNum(s) { return Number(String(s || "").replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/\D/g, "")) || 99999999; }
 
@@ -29,8 +43,7 @@ function courseTeachers(c) {
 /* یک ردیف جدول برای یک نوبت؛ session = null یعنی دوره‌ی خودآموز (آنلاین — هر زمان) */
 function sessionRowHTML(c, s, opts) {
   opts = opts || {};
-  /* پیش‌نویس‌ها شناسه‌ی رشته‌ای دارند و با ?draft= باز می‌شوند */
-  const t = courseTeachers(c), href = opts.href || ((typeof c.id === "string" ? "course.html?draft=" : "course.html?id=") + c.id + (s ? "#sessions" : ""));
+  const t = courseTeachers(c), href = opts.href || ACAD.courseUrl(c, s);
   const fmt = courseFormat(c.format).short || "";
   const selfPaced = c.format === "self";
   const place = s ? sessionPlace(s) : (selfPaced ? "آنلاین — هر زمان" : "به‌زودی اعلام می‌شود");
@@ -61,9 +74,9 @@ function sessionsTableHTML(rows, opts) {
 
 /* ثبت‌نام در یک نوبت مشخص (حضوری/زنده) — دمو: رزرو در حافظه‌ی مرورگر + ثبت‌نام در دوره */
 const MySessions = {
-  all: () => Store.get("session_bookings", []),
-  has: (cid, i) => MySessions.all().some(b => b.courseId === Number(cid) && b.index === Number(i)),
-  add: b => Store.push("session_bookings", b)
+  all: () => ACAD.bookings(),
+  has: (cid, i) => MySessions.all().some(b => Number(b.courseId) === Number(cid) && Number(b.index) === Number(i)),
+  add: b => ACAD.addBooking(b)
 };
 function enrollSession(cid, i) {
   const c = course(cid); if (!c) return;
@@ -71,15 +84,13 @@ function enrollSession(cid, i) {
   if (!Auth.user) {
     toast("برای ثبت‌نام ابتدا وارد شوید");
     Store.set("after_login", "course.html?id=" + c.id + "#sessions");
-    setTimeout(() => location.href = "login.html", 1100); return;
+    setTimeout(() => location.href = ACAD.loginUrl(), 1100); return;
   }
-  if (!MySessions.has(c.id, i)) MySessions.add({ courseId: c.id, index: Number(i), title: c.title, place: sessionPlace(s), start: s.start, days: s.days, time: s.time, date: "امروز" });
-  enrollCourse(c.id, false);
-  toast(`جای شما در نوبت ${s.start || ""} (${sessionPlace(s)}) رزرو شد ✓`);
+  return ACAD.enrollSession(c, Number(i), s);
 }
 
 /* پروفایل مدرس / آموزشگاه — دمو: حافظه‌ی مرورگر */
 const TeacherProfile = {
-  get: () => Store.get("teacher_profile", null),
-  set: p => Store.set("teacher_profile", p)
+  get: () => ACAD.profileGet(),
+  set: p => ACAD.profileSet(p)
 };

@@ -193,12 +193,12 @@ const EmpTalent = (() => {
       const t = ev.target;
       if (t.dataset.h24 !== undefined) { D.hoursSpec.h24 = t.checked; host.querySelector("[data-hours]").textContent = "نمایش: " + hours(D.hoursSpec); }
       if (t.dataset.ceoimg !== undefined && t.files[0]) {
-        try { D.ceo.img = (await A.image(t.files[0], "ceo:" + id, 400)).img; draw(); } catch (err) { fail(err); }
+        try { Object.assign(D.ceo, await A.image(t.files[0], "ceo:" + id, 400)); draw(); } catch (err) { fail(err); }
       }
       if (t.dataset.fup) {
         const k = t.dataset.fup, kind = (host.querySelector("[data-dockind]") || {}).value;
         for (const f of [...t.files].slice(0, 10 - D[k].length)) {
-          try { D[k].push(Object.assign(await A.file(f, k + ":" + id), k === "documents" ? { kind, status: "pending" } : {})); } catch (err) { fail(err); }
+          try { D[k].push(Object.assign({}, k === "documents" ? { kind, status: "pending" } : {}, await A.file(f, k + ":" + id, { kind }))); } catch (err) { fail(err); }
         }
         draw();
       }
@@ -216,7 +216,7 @@ const EmpTalent = (() => {
       if (b.dataset.addrep !== undefined) { D.repairs.push({ group: (D.groups || [])[0] || "", item: "", brand: "", models: "" }); draw(); return; }
       if (b.dataset.rmrep) { D.repairs.splice(+b.dataset.rmrep, 1); draw(); return; }
       if (b.dataset.rmfile) { const [k, i] = b.dataset.rmfile.split(":"); D[k].splice(+i, 1); draw(); return; }
-      if (b.dataset.rmceoimg !== undefined) { delete D.ceo.img; draw(); return; }
+      if (b.dataset.rmceoimg !== undefined) { delete D.ceo.img; delete D.ceo.att; draw(); return; }
       if (b.dataset.day) { const d = +b.dataset.day, a = D.hoursSpec.days; D.hoursSpec.days = a.includes(d) ? a.filter(x => x !== d) : [...a, d].sort(); b.classList.toggle("on"); host.querySelector("[data-hours]").textContent = "نمایش: " + hours(D.hoursSpec); }
       if (b.dataset.rmg) { D.gallery.splice(+b.dataset.rmg, 1); draw(); }
       if (b.dataset.mv) { const [i, d] = b.dataset.mv.split(":").map(Number); const g = D.gallery; [g[i], g[i + d]] = [g[i + d], g[i]]; draw(); }

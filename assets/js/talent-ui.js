@@ -203,6 +203,8 @@ const TUI = (() => {
     return [cur ? name.role(cur.role) : (c.targetRoles && c.targetRoles[0] ? name.role(c.targetRoles[0]) : ""), c.city, p.expMonths ? AioDate.durText(p.expMonths) + " سابقه" : "بدون سابقه", p.age != null ? fa(p.age) + " ساله" : ""].filter(Boolean).join(" · ");
   }
   /* شناسه‌ی دوره‌هایی که فرد گواهی‌اش را دارد (رزومه + برای کاربر فعلی، گواهی‌های ذخیره‌شده) */
+  /* نشانی دوره: وردپرس url واقعی می‌دهد؛ دمو course.html?id= */
+  const courseUrl = id => ((typeof AIO_COURSES !== "undefined" ? AIO_COURSES : []).find(x => String(x.id) === String(id)) || {}).url || "course.html?id=" + id;
   function courseCertsOf(c) {
     const set = new Set((c.courseCerts || []).map(String));
     if (c.self && typeof Store !== "undefined") (Store.get("certs", []) || []).forEach(x => { if (x && x.type === "course" && x.courseId != null) set.add(String(x.courseId)); });
@@ -254,7 +256,7 @@ ${(c.langs || []).length ? `<h2>زبان</h2><div class="tags">${c.langs.map(l =
       ${exp.length ? `<div class="cd-timeline">${exp.map(x => `<div><b>${e(name.role(x.role))}</b> — ${e(x.orgName || "")}<small>${e(AioDate.toJ(x.start, true))} تا ${x.end ? e(AioDate.toJ(x.end, true)) : "اکنون"} · ${e(AioDate.durText(AioDate.months(x.start, x.end)))} · ${e(name.dept(x.dept))}</small></div>`).join("")}</div>` : '<p class="muted">بدون سابقه کاری</p>'}
       <h3>تحصیلات</h3>${(c.education || []).map(x => `<p>${e(name.degree(x.degree))} ${e(x.field)} — ${e(name.uni(x.uni))} <small class="muted">${x.start ? fa(x.start - 621) : ""}${x.end ? "–" + fa(x.end - 621) : " (در حال تحصیل)"}</small></p>`).join("") || '<p class="muted">—</p>'}
       <h3>مهارت‌ها و دستگاه‌ها</h3>${skillTags(c.skills || [])}
-      ${courseCertsOf(c).length ? `<h3>گواهی دوره‌های آکادمی آیولب</h3><div class="tag-list">${courseCertsOf(c).map(id => `<a class="tag" href="course.html?id=${e(id)}">${e(name.course(id))}</a>`).join("")}</div>` : ""}
+      ${courseCertsOf(c).length ? `<h3>گواهی دوره‌های آکادمی آیولب</h3><div class="tag-list">${courseCertsOf(c).map(id => `<a class="tag" href="${e(courseUrl(id))}">${e(name.course(id))}</a>`).join("")}</div>` : ""}
       ${(c.licenses || []).length ? `<h3>مدارک و پروانه‌ها</h3><div class="tag-list">${c.licenses.map(l => `<span class="tag">${e(name.license(l.id))}${l.expires && l.expires < new Date().toISOString().slice(0, 7) ? " (منقضی)" : ""}</span>`).join("")}</div>` : ""}
       ${(c.langs || []).length ? `<h3>زبان</h3><div class="tag-list">${c.langs.map(l => `<span class="tag">${e(name.lang(l.id))} · ${e(name.langLevel(l.lvl))}</span>`).join("")}</div>` : ""}
       <h3>ترجیحات</h3><p>نوع همکاری: ${e((c.wantTypes || []).join("، ") || "—")} · شیفت: ${e((c.wantShifts || []).join("، ") || "—")} · حقوق درخواستی: ${c.salaryMin ? fa(c.salaryMin) + (c.salaryMax ? " تا " + fa(c.salaryMax) : "") + " میلیون" : "توافقی"}</p>

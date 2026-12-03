@@ -1,0 +1,12 @@
+/* آموزشگاه و چالش علمی — فقط نسخه‌ی وردپرس (بقیه‌ی استایل‌ها در style.css مشترک با دمو) */
+
+/* نمایشگر PDF درس «اسلاید / پاورپوینت» */
+.slide-pdf { background: #fff; border: 1px solid var(--navy-100); border-radius: var(--radius); overflow: hidden; }
+.slide-pdf iframe { display: block; width: 100%; aspect-ratio: 4 / 3; min-height: 360px; border: 0; }
+@media (max-width: 640px) { .slide-pdf iframe { aspect-ratio: 3 / 4; min-height: 0; } }
+
+/* لینک فایل اسلاید در سازنده‌ی دوره */
+.sx-file a[dir="ltr"] { font-weight: 700; color: var(--teal-700); word-break: break-all; }
+
+/* حالت انتظار دکمه‌های بارگذاری فایل (label.btn) */
+label.btn.is-busy { opacity: .6; pointer-events: none; }

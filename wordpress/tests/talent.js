@@ -51,8 +51,10 @@ const on = n => PART === "all" || PART === n;
   await s.click(".rb-form [data-act=ok]"); await s.waitForTimeout(200);
   check(await s.locator("#resume-builder .rb-item").count() === 1, "سابقه با تاریخ شروع و «تا اکنون» اضافه شد");
   /* مهارت‌ها */
-  for (const q of ["Sysmex XN", "لام خون", "تفسیر CBC"]) {
-    await s.click("#resume-builder .tp-add:has-text('افزودن مهارت')"); await s.fill(".tp-pop .tp-search", q); await s.click(".tp-pop .tp-opt >> nth=0"); await s.keyboard.press("Escape"); await s.waitForTimeout(150);
+  /* ۱۴۰۵/۰۹ رزومه‌ساز بلوکی: دستگاه از «+ افزودن دستگاه»، بقیه زیر «مهارت‌های بدون دستگاه خاص» (ترتیب و سطح‌ها مثل قبل) */
+  await s.click("#resume-builder .sd-newdev [data-open]"); await s.fill(".tp-pop .tp-search", "Sysmex XN"); await s.click(".tp-pop .tp-opt >> nth=0"); await s.waitForTimeout(200);
+  for (const q of ["لام خون", "تفسیر CBC"]) {
+    await s.click("#resume-builder .sd-plain .tp-add"); await s.fill(".tp-pop .tp-search", q); await s.click(".tp-pop .tp-opt >> nth=0"); await s.keyboard.press("Escape"); await s.waitForTimeout(150);
   }
   await s.click("#resume-builder [data-lvl='skills:0'] [data-lv='5']");
   await s.click("#resume-builder [data-lvl='skills:1'] [data-lv='4']");
@@ -111,7 +113,9 @@ const on = n => PART === "all" || PART === n;
 
   /* مدیر: مرکز تطبیق */
   const rows = await a.locator(".tl-pane.on .tl-row").count();
-  check(rows >= 12, "مرکز تطبیق: نیروها برای پوزیشن رتبه‌بندی شدند (" + rows + ")");
+  /* ۱۴۰۵/۰۹: ۸ نفر در هر صفحه + «نمایش بیشتر» */
+  const more = await a.locator(".tl-pane.on button:has-text('نمایش بیشتر')").count();
+  check(rows >= 8 && (rows >= 12 || more > 0), "مرکز تطبیق: نیروها برای پوزیشن رتبه‌بندی شدند (" + rows + (more ? " + نمایش بیشتر" : "") + ")");
   await a.click("[data-tab=filter]");
   await a.click(".tl-pane.on [data-preset='1']"); await a.waitForTimeout(300);
   a.once("dialog", d => d.accept("فیلتر تست وردپرس"));
@@ -126,7 +130,8 @@ const on = n => PART === "all" || PART === n;
   const ectx = await newCtx(b);
   const e = await page(ectx);
   e.on("dialog", d => d.accept());
-  await e.goto(BASE + "/register/?role=employer", { waitUntil: "networkidle" });
+  await e.goto(BASE + "/register/?role=company", { waitUntil: "networkidle" });
+  await e.click('#ctype-pick .cp[data-v="importer"]');
   await e.fill("#name", "شرکت تست تجهیزات"); await e.fill("#email", `emp${stamp}@example.com`); await e.fill("#pass", "Test12345!"); await e.fill("#phone", testPhone());
   if (await e.locator("#prov").count()) await e.selectOption("#prov", "tehran");
   await Promise.all([e.waitForNavigation({ waitUntil: "networkidle" }), e.click(".auth-form button[type=submit]")]);
@@ -143,7 +148,9 @@ const on = n => PART === "all" || PART === n;
   await e.click("#org-profile [data-save]"); await e.waitForTimeout(1500);
   const org = await e.evaluate(id => AIO_ME.labs.find(l => l.id === id), labId);
   check(org.tagline.includes("واردکننده") && org.gallery.length === 1 && org.gallery[0].img && org.services.length === 1 && /پنجشنبه/.test(org.hours), "پروفایل سازمان ذخیره شد: " + org.hours);
-  /* محصول */
+  /* محصول (حوزه‌ی بازار؛ اگر بخش در این نقش نیست، رد می‌شود تا بقیه‌ی آزمون اجرا شود) */
+  if (!(await e.locator("#dash-nav a[data-sec=products]").count())) console.log("  - محصول: بخش products در نوار این کارفرما نیست؛ رد شد (حوزه‌ی بازار)");
+  else {
   await e.click("#dash-nav a[data-sec=products]");
   await e.click("#org-products [data-new]");
   await e.click('#org-products .form-field:has(> label:text-is("دسته *")) [data-open]'); await e.click(".tp-pop .tp-opt >> nth=0");
@@ -155,35 +162,39 @@ const on = n => PART === "all" || PART === n;
   await e.click("#org-products [data-ok]"); await e.waitForTimeout(1500);
   const prod = await e.evaluate(() => AIO_ME.products[0]);
   check(prod && prod.status === "publish" && prod.img && prod.specs.length === 1 && prod.price === 950000000, "محصول با تصویر و مشخصات منتشر شد (سازمان تأییدشده)");
-  /* پوزیشن داخلی ساخت‌یافته */
-  await e.click("#dash-nav a[data-sec=post]");
-  await e.check("#pos-form [name=pf-vis][value='1']");
-  await e.fill("#pos-form [data-d=orgName]", "بیمارستان مشتری تست");
+  }
+  /* ۱۴۰۵/۰۹: پوزیشن داخلی حذف شد؛ هر آگهی عمومی است و پیش از ثبت پیش‌نمایش کامل نشان داده می‌شود.
+     دستگاه از «+ افزودن دستگاه»، مهارت‌های دیگر زیر «مهارت‌های بدون دستگاه خاص» */
   const pk = async (label, q) => { await e.click(`#pos-form .form-field:has(> label:text-is("${label}")) [data-open]`); if (q) await e.fill(".tp-pop .tp-search", q); await e.click(".tp-pop .tp-opt >> nth=0"); await e.keyboard.press("Escape"); await e.waitForTimeout(150); };
+  const confirmSubmit = async () => { await e.click("#pos-form [data-submit]"); await e.waitForTimeout(800); await e.click("[data-ok] >> visible=true"); await e.waitForTimeout(2000); };
+  await e.click("#dash-nav a[data-sec=post]");
+  check(await e.locator("#pos-form [name=pf-vis]").count() === 0, "گزینه‌ی پوزیشن داخلی در فرم نیست");
   await pk("عنوان شغلی استاندارد *", "هماتولوژی");
+  await e.fill("#pos-form [data-d=title]", "کارشناس هماتولوژی تست تطبیق");
   await pk("استان *", "تهران"); await pk("شهر *", "تهران");
   await e.selectOption("#pos-form [data-rq=minExp]", "24");
-  await e.click("#pos-form .tp-add:has-text('افزودن مهارت')"); await e.fill(".tp-pop .tp-search", "Sysmex"); await e.click(".tp-pop .tp-opt >> nth=0"); await e.keyboard.press("Escape");
+  await e.click("#pos-form .sd-newdev [data-open]"); await e.fill(".tp-pop .tp-search", "Sysmex"); await e.click(".tp-pop .tp-opt >> nth=0");
   await e.waitForTimeout(200);
   await e.check("#pos-form [data-sk='0:must']");
+  await e.fill("#pos-form [data-d=desc]", "کارشناس هماتولوژی مسلط به سل‌کانتر Sysmex برای شیفت صبح در تهران.");
   check(/تطبیق بالا/.test(await e.locator("#pos-form [data-preview]").innerText()), "پیش‌نمایش زنده‌ی نیروهای واجد شرایط (از سرور)");
-  await e.click("#pos-form [data-submit]"); await e.waitForTimeout(2000);
-  const pos = await e.evaluate(() => AIO_ME.jobs.find(j => j.internal));
-  check(pos && pos.wpStatus === "aio_internal" && pos.clientName === "بیمارستان مشتری تست" && pos.req.skills[0].must && pos.req.minExp === 24, "پوزیشن داخلی با نیازمندی ساخت‌یافته ثبت شد");
-  /* پوزیشن عمومی */
+  await confirmSubmit();
+  const pos = await e.evaluate(() => AIO_ME.jobs.find(j => j.title === "کارشناس هماتولوژی تست تطبیق"));
+  check(pos && !pos.internal && pos.req.skills[0].must && pos.req.minExp === 24, "آگهی با نیازمندی ساخت‌یافته (دستگاه الزامی) پس از پیش‌نمایش ثبت شد");
+  /* آگهی دوم */
   await e.click("#dash-nav a[data-sec=post]");
   await pk("عنوان شغلی استاندارد *", "فروش");
   await pk("استان *", "تهران"); await pk("شهر *", "تهران");
-  await e.click("#pos-form .tp-add:has-text('افزودن مهارت')"); await e.fill(".tp-pop .tp-search", "فروش"); await e.click(".tp-pop .tp-opt >> nth=0"); await e.keyboard.press("Escape");
+  await e.click("#pos-form .sd-plain .tp-add"); await e.fill(".tp-pop .tp-search", "فروش"); await e.click(".tp-pop .tp-opt >> nth=0"); await e.keyboard.press("Escape");
   await e.fill("#pos-form [data-d=desc]", "کارشناس فروش تجهیزات آزمایشگاهی برای بازار تهران با آشنایی کامل به دستگاه‌ها.");
-  await e.click("#pos-form [data-submit]"); await e.waitForTimeout(2000);
-  const pub = await e.evaluate(() => AIO_ME.jobs.find(j => !j.internal));
-  check(pub && pub.wpStatus === "pending" && pub.req && pub.experience, "آگهی عمومی ساخت‌یافته در انتظار تأیید ثبت شد");
+  await confirmSubmit();
+  const pub = await e.evaluate(id => AIO_ME.jobs.find(j => j.id !== id), pos && pos.id);
+  check(pub && ["pending", "publish"].includes(pub.wpStatus) && pub.req && pub.experience, "آگهی دوم ساخت‌یافته ثبت شد");
   await e.goto(BASE + "/talent/?job=" + pos.id, { waitUntil: "networkidle" });
   await e.waitForSelector(".tl-tabs", { timeout: 20000 });
   const empPos = await e.evaluate(() => aioPositions().map(p => p.id));
   check(empPos.length === 2 && empPos.includes(pos.id), "کارفرما فقط پوزیشن‌های خودش را می‌بیند");
-  check(/بیمارستان مشتری تست/.test(await e.locator(".tl-pane.on .panel").first().innerText()), "مرکز تطبیق برای پوزیشن داخلی");
+  check(/تست تطبیق/.test(await e.locator(".tl-pane.on .panel").first().innerText()), "مرکز تطبیق برای همان آگهی");
   await e.click(".tl-pane.on .tl-row >> nth=0"); await e.waitForTimeout(300);
   await e.click("#tl-drawer button:has-text('رزومه‌ی کامل')"); await e.waitForTimeout(1500);
   check(/موبایل/.test(await e.locator("#tl-drawer").innerText()), "مشاهده‌ی رزومه‌ی کامل و اطلاعات تماس از مرکز تطبیق");

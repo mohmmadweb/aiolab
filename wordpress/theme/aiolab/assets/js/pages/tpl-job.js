@@ -14,9 +14,18 @@ function TalentReq(j) {
   if (r.age) rows.push(["بازه سنی", fa(r.age[0]) + " تا " + fa(r.age[1]) + " سال"]);
   if (r.gender) rows.push(["جنسیت", r.gender]);
   if ((r.military || []).length) rows.push(["نظام وظیفه (آقایان)", r.military.join("، ")]);
+  /* ۱۴۰۵/۰۹ گواهی دوره‌های الزامی آکادمی + راهنمای کارجویی که هنوز آن را ندارد (گواهی‌ها روی رزومه از سرور) */
+  const u = Auth.user, seeker = u && !["employer", "supplier", "admin"].includes(u.role);
+  const mine = seeker ? new Set((((ME() || {}).cv || {}).courseCerts || []).map(String)) : null;
+  const courseRows = (r.courses || []).map(id => {
+    const co = AIO_COURSES.find(c => String(c.id) === String(id)) || { title: "دوره " + id, url: "#" };
+    const has = mine && mine.has(String(id));
+    return `<li class="${has ? "ok" : ""}">داشتن گواهی دوره‌ی «<a href="${esc(co.url || "#")}">${esc(co.title)}</a>» از آکادمی آیولب الزامی است.
+      ${mine ? (has ? ' <span class="chip teal">✓ دارید</span>' : ` <a class="btn btn-sm btn-outline" href="${esc(co.url || "#")}">شما هنوز این گواهی را ندارید — گذراندن دوره</a>`) : ""}</li>`;
+  });
   return `<div class="table-wrap"><table class="data spec-table"><tbody>${rows.map(([k, v]) => `<tr><td>${k}</td><td>${esc(v)}</td></tr>`).join("")}</tbody></table></div>
-    <h3>مهارت‌ها و سطح لازم</h3><div class="table-wrap"><table class="data"><thead><tr><th>مهارت</th><th>سطح لازم</th><th>اهمیت</th></tr></thead><tbody>
-    ${(r.skills || []).map(s => `<tr><td>${esc(n.skill(s.id))}${s.must ? ' <span class="chip sm warn">کلیدی</span>' : ""}</td><td>${esc(n.level(s.lvl))}</td><td><div class="cc-progress" style="width:90px"><i style="width:${s.w * 10}%"></i></div></td></tr>`).join("")}</tbody></table></div>`;
+    ${courseRows.length ? `<h3>گواهی دوره‌های الزامی</h3><ul class="req-courses">${courseRows.join("")}</ul>` : ""}
+    <h3>مهارت‌ها و دستگاه‌ها</h3>${TUI.reqSkillsHTML(r.skills || [])}`;
 }
 const myCv = () => { const c = ME() && ME().cv; return c && c.skills && c.skills.length ? Object.assign({ name: ME().name }, c) : null; };
 
@@ -37,7 +46,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const logo = document.getElementById("l-logo");
   logo.style.background = L.color;
   if (L.logo) logo.innerHTML = `<img src="${L.logo}" alt="">`; else logo.textContent = L.name.replace("آزمایشگاه ", "").charAt(0);
-  document.getElementById("l-name").textContent = L.name + (L.verified ? " ✔️" : "");
+  document.getElementById("l-name").textContent = L.name + (L.verified ? " ✓" : "");
   document.getElementById("l-type").textContent = [L.type, L.city].filter(Boolean).join(" · ");
   document.getElementById("l-about").textContent = L.about;
   document.getElementById("l-perks").innerHTML = (L.perks || []).map(p => `<span class="chip">${esc(p)}</span>`).join("");
@@ -87,7 +96,7 @@ function renderActions() {
   if (saveBtn) {
     saveBtn.setAttribute("onclick", "toggleSave()");
     const on = ((ME() && ME().saved) || []).includes(J.id);
-    saveBtn.textContent = on ? "🔖 ذخیره‌شده (برای حذف کلیک کنید)" : "🔖 ذخیره آگهی";
+    saveBtn.textContent = on ? "ذخیره‌شده (برای حذف کلیک کنید)" : "ذخیره آگهی";
   }
 }
 

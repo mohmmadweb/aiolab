@@ -46,7 +46,7 @@ function aio_app_log(int $app_id, string $by, string $type, string $text, array 
 }
 
 /** ایمیل/اعلان به طرف مقابل */
-function aio_app_tell(int $app_id, string $to, string $text, bool $email = true, string $icon = '🔔'): void
+function aio_app_tell(int $app_id, string $to, string $text, bool $email = true, string $icon = ''): void
 {
     $a = get_post($app_id);
     if (!$a) return;
@@ -114,7 +114,7 @@ function aio_api_app_get(WP_REST_Request $r)
     if ($side === 'employer' && aio_meta($a->ID, 'status', 'sent') === 'sent') {
         aio_set_meta($a->ID, 'status', 'seen');
         aio_app_log($a->ID, 'employer', 'status', 'درخواست توسط کارفرما دیده شد', ['status' => 'seen']);
-        aio_app_tell($a->ID, 'seeker', '👀 «' . get_the_title((int) aio_meta($a->ID, 'lab_id', 0)) . '» درخواست شما برای «' . get_the_title((int) aio_meta($a->ID, 'job_id', 0)) . '» را دید.', false, '👀');
+        aio_app_tell($a->ID, 'seeker', '«' . get_the_title((int) aio_meta($a->ID, 'lab_id', 0)) . '» درخواست شما برای «' . get_the_title((int) aio_meta($a->ID, 'job_id', 0)) . '» را دید.', false, '');
     }
     return aio_ok(['app' => aio_app_detail(get_post($a->ID), $side)]);
 }
@@ -135,7 +135,7 @@ function aio_api_app_action(WP_REST_Request $r)
     $email = true;
     switch ($st) {
         case 'review':
-            $msg = "✨ درخواست شما برای «{$job}» به فهرست کوتاه {$lab} رفت.";
+            $msg = "درخواست شما برای «{$job}» به فهرست کوتاه {$lab} رفت.";
             break;
         case 'interview':
             $iv = (array) aio_p($r, 'interview', []);
@@ -150,7 +150,7 @@ function aio_api_app_action(WP_REST_Request $r)
             $interview = ['ts' => $ts, 'at' => $at, 'mode' => $mode, 'place' => $place, 'note' => $note, 'response' => 'pending', 'responseNote' => ''];
             aio_set_meta($a->ID, 'interview', $interview);
             $when = aio_jdate('l j F Y ساعت H:i', $ts);
-            $msg = "🎉 دعوت به مصاحبه‌ی «{$job}» در {$lab} — {$when} ({$mode}). لطفاً از داشبورد تأیید کنید.";
+            $msg = "دعوت به مصاحبه‌ی «{$job}» در {$lab} — {$when} ({$mode}). لطفاً از داشبورد تأیید کنید.";
             $note = trim("زمان: {$when} · {$mode}" . ($place ? " · {$place}" : '') . ($note ? "\n{$note}" : ''));
             break;
         case 'offer':
@@ -160,11 +160,11 @@ function aio_api_app_action(WP_REST_Request $r)
             if ($salary <= 0) return aio_err('حقوق پیشنهادی را وارد کنید (میلیون تومان).', 422);
             if (!$start) return aio_err('تاریخ شروع همکاری را انتخاب کنید.', 422);
             aio_set_meta($a->ID, 'offer', ['salary' => $salary, 'start' => $start, 'note' => $note, 'response' => 'pending', 'responseNote' => '']);
-            $msg = "🎉 {$lab} برای «{$job}» به شما پیشنهاد همکاری داد: " . aio_fa((string) $salary) . ' میلیون تومان، شروع ' . aio_jdate('j F Y', strtotime($start)) . '. لطفاً از داشبورد پاسخ دهید.';
+            $msg = "{$lab} برای «{$job}» به شما پیشنهاد همکاری داد: " . aio_fa((string) $salary) . ' میلیون تومان، شروع ' . aio_jdate('j F Y', strtotime($start)) . '. لطفاً از داشبورد پاسخ دهید.';
             $note = trim('حقوق ' . aio_fa((string) $salary) . ' میلیون · شروع ' . aio_jdate('Y/m/d', strtotime($start)) . ($note ? "\n{$note}" : ''));
             break;
         case 'accepted':
-            $msg = "🎉 تبریک! استخدام شما برای «{$job}» در {$lab} قطعی شد.";
+            $msg = "تبریک! استخدام شما برای «{$job}» در {$lab} قطعی شد.";
             break;
         case 'rejected':
             $reason = aio_clean_text(aio_p($r, 'reason'), 200);
@@ -179,7 +179,7 @@ function aio_api_app_action(WP_REST_Request $r)
     }
     aio_set_meta($a->ID, 'status', $st);
     aio_app_log($a->ID, 'employer', 'status', AIO_APP_STATUSES[$st] . ($note ? ' — ' . $note : ''), ['status' => $st]);
-    if ($msg) aio_app_tell($a->ID, 'seeker', $msg, $email, $st === 'rejected' ? '📩' : '🎉');
+    if ($msg) aio_app_tell($a->ID, 'seeker', $msg, $email, $st === 'rejected' ? '' : '');
     return aio_ok(['app' => aio_app_detail(get_post($a->ID), 'employer')], true);
 }
 
@@ -200,7 +200,7 @@ function aio_api_app_message(WP_REST_Request $r)
     $email = aio_app_unread($a->ID, $other) <= 1;
     $job = get_the_title((int) aio_meta($a->ID, 'job_id', 0));
     $who = $side === 'seeker' ? get_userdata((int) $a->post_author)->display_name : (get_the_title((int) aio_meta($a->ID, 'lab_id', 0)) ?: 'کارفرما');
-    aio_app_tell($a->ID, $other, "💬 پیام جدید از {$who} درباره‌ی «{$job}»: " . wp_trim_words($text, 18, '…'), $email, '💬');
+    aio_app_tell($a->ID, $other, "پیام جدید از {$who} درباره‌ی «{$job}»: " . wp_trim_words($text, 18, '…'), $email, '');
     return aio_ok(['app' => aio_app_detail(get_post($a->ID), $side)], true);
 }
 
@@ -221,7 +221,7 @@ function aio_api_app_respond(WP_REST_Request $r)
         $new = $ans === 'confirm' ? 'review' : 'withdrawn';
         aio_set_meta($a->ID, 'status', $new);
         aio_app_log($a->ID, 'seeker', 'response', $ans === 'confirm' ? 'کارجو به دعوت پاسخ مثبت داد' : 'کارجو دعوت را نپذیرفت', ['status' => $new]);
-        aio_app_tell($a->ID, 'employer', ($ans === 'confirm' ? "✅ {$name} به دعوت شما برای «{$job}» علاقه نشان داد." : "{$name} دعوت شما برای «{$job}» را نپذیرفت.") . ($note ? " — {$note}" : ''), true, $ans === 'confirm' ? '✅' : '📩');
+        aio_app_tell($a->ID, 'employer', ($ans === 'confirm' ? "{$name} به دعوت شما برای «{$job}» علاقه نشان داد." : "{$name} دعوت شما برای «{$job}» را نپذیرفت.") . ($note ? " — {$note}" : ''), true, $ans === 'confirm' ? '' : '');
     } elseif ($kind === 'interview' || $kind === 'offer') {
         $obj = (array) aio_meta($a->ID, $kind, []);
         if (!$obj || ($kind === 'interview' && $st !== 'interview') || ($kind === 'offer' && $st !== 'offer')) return aio_err('موردی برای پاسخ وجود ندارد.');
@@ -235,7 +235,7 @@ function aio_api_app_respond(WP_REST_Request $r)
             'offer' => ['confirm' => 'پیشنهاد همکاری را پذیرفت', 'decline' => 'پیشنهاد همکاری را نپذیرفت']][$kind][$ans];
         if ($kind === 'interview' && $ans === 'decline') aio_set_meta($a->ID, 'status', 'withdrawn');
         aio_app_log($a->ID, 'seeker', 'response', $label . ($note ? ' — ' . $note : ''));
-        aio_app_tell($a->ID, 'employer', "{$name} {$label} («{$job}»)" . ($note ? ": {$note}" : '.'), true, $ans === 'confirm' ? '✅' : '📩');
+        aio_app_tell($a->ID, 'employer', "{$name} {$label} («{$job}»)" . ($note ? ": {$note}" : '.'), true, $ans === 'confirm' ? '' : '');
     } else return aio_err('نوع پاسخ نامعتبر.');
     return aio_ok(['app' => aio_app_detail(get_post($a->ID), 'seeker')], true);
 }
@@ -249,7 +249,7 @@ function aio_api_app_withdraw(WP_REST_Request $r)
     $note = aio_clean_textarea(aio_p($r, 'note'), 600);
     aio_set_meta($a->ID, 'status', 'withdrawn');
     aio_app_log($a->ID, 'seeker', 'status', 'کارجو انصراف داد' . ($note ? ' — ' . $note : ''), ['status' => 'withdrawn']);
-    aio_app_tell($a->ID, 'employer', wp_get_current_user()->display_name . ' از درخواست «' . get_the_title((int) aio_meta($a->ID, 'job_id', 0)) . '» انصراف داد.' . ($note ? " — {$note}" : ''), true, '📩');
+    aio_app_tell($a->ID, 'employer', wp_get_current_user()->display_name . ' از درخواست «' . get_the_title((int) aio_meta($a->ID, 'job_id', 0)) . '» انصراف داد.' . ($note ? " — {$note}" : ''), true, '');
     return aio_ok(['app' => aio_app_detail(get_post($a->ID), 'seeker')], true);
 }
 
@@ -289,7 +289,7 @@ function aio_create_invite(WP_Post $job, int $uid, string $note, string $log): i
     aio_set_meta($id, 'match', aio_match_cv(aio_cv($uid), aio_job_item($job))['score']);
     aio_app_log($id, 'employer', 'status', $log . ($note ? ' — ' . $note : ''), ['status' => 'invited']);
     $title = $job->post_status === 'aio_internal' ? ((string) aio_meta($job->ID, 'client_name', '') ?: $job->post_title) : $job->post_title;
-    aio_app_tell($id, 'seeker', '📨 ' . (get_the_title($lab) ?: 'یک کارفرما') . " شما را برای پوزیشن «{$title}» دعوت کرد. از داشبورد پاسخ دهید." . ($note ? " — {$note}" : ''), true, '📨');
+    aio_app_tell($id, 'seeker', '' . (get_the_title($lab) ?: 'یک کارفرما') . " شما را برای پوزیشن «{$title}» دعوت کرد. از داشبورد پاسخ دهید." . ($note ? " — {$note}" : ''), true, '');
     return (int) $id;
 }
 
@@ -305,11 +305,11 @@ function aio_exam_auto_invite(WP_Post $ex, int $uid, int $score): void
     $same = array_values(array_filter($jobs, fn($j) => $dept && has_term($dept, 'aio_dept', $j)));
     $job = $same[0] ?? ($jobs[0] ?? null);
     $name = get_the_author_meta('display_name', $uid);
-    if (!$job) { aio_notify($emp, "🎖 {$name} در آزمون «{$ex->post_title}» با نمره‌ی " . aio_fa($score) . '٪ قبول شد؛ برای دعوت خودکار آگهی فعالی ندارید.', aio_page_url('employer', '#resumes')); return; }
+    if (!$job) { aio_notify($emp, "{$name} در آزمون «{$ex->post_title}» با نمره‌ی " . aio_fa($score) . '٪ قبول شد؛ برای دعوت خودکار آگهی فعالی ندارید.', aio_page_url('employer', '#resumes')); return; }
     $dup = get_posts(['post_type' => 'aio_application', 'author' => $uid, 'post_status' => 'publish', 'meta_key' => '_aio_job_id', 'meta_value' => $job->ID, 'fields' => 'ids', 'numberposts' => 1]);
     if ($dup) return;
     if (aio_create_invite($job, $uid, "قبولی در آزمون «{$ex->post_title}» با نمره‌ی " . aio_fa($score) . '٪', 'دعوت خودکار پس از قبولی در آزمون'))
-        aio_notify($emp, "🎖 {$name} با نمره‌ی " . aio_fa($score) . "٪ در آزمون «{$ex->post_title}» قبول شد و خودکار به «{$job->post_title}» دعوت شد.", aio_page_url('employer', '#applicants'));
+        aio_notify($emp, "{$name} با نمره‌ی " . aio_fa($score) . "٪ در آزمون «{$ex->post_title}» قبول شد و خودکار به «{$job->post_title}» دعوت شد.", aio_page_url('employer', '#applicants'));
 }
 
 /* ================================================================
@@ -333,7 +333,7 @@ function aio_auto_match_job(int $job_id): array
         if ($m['score'] < $w['high'] || !$m['eligible']) continue;
         $hits[$uid] = $m['score'];
         if (in_array($uid, $done, true) || $job['internal']) continue;
-        aio_notify($uid, "🎯 آگهی جدید «{$job['title']}» با رزومه‌ی شما " . aio_fa((string) $m['score']) . '٪ تطبیق دارد.', $job['url'], 'تطبیق هوشمند آیولب', true, '🎯');
+        aio_notify($uid, "آگهی جدید «{$job['title']}» با رزومه‌ی شما " . aio_fa((string) $m['score']) . '٪ تطبیق دارد.', $job['url'], 'تطبیق هوشمند آیولب', true, '');
         $done[] = $uid;
     }
     aio_set_meta($job_id, 'auto_matched', array_values(array_unique($done)));
@@ -341,7 +341,7 @@ function aio_auto_match_job(int $job_id): array
         aio_set_meta($job_id, 'auto_emp_notified', 1);
         $emp = (int) $p->post_author;
         $eu = get_userdata($emp);
-        aio_notify($emp, '🎯 ' . aio_fa((string) count($hits)) . " نفر با تطبیق بالا برای «{$job['title']}» پیدا شد.", add_query_arg('job', $job_id, aio_page_url('talent')), 'تطبیق هوشمند آیولب', $eu && !aio_is_test_email($eu->user_email), '🎯');
+        aio_notify($emp, '' . aio_fa((string) count($hits)) . " نفر با تطبیق بالا برای «{$job['title']}» پیدا شد.", add_query_arg('job', $job_id, aio_page_url('talent')), 'تطبیق هوشمند آیولب', $eu && !aio_is_test_email($eu->user_email), '');
     }
     return $hits;
 }
@@ -370,9 +370,9 @@ function aio_auto_match_cv(int $uid): array
         aio_set_meta($p->ID, 'auto_matched', $done);
         $emp = (int) $p->post_author;
         $eu = get_userdata($emp);
-        aio_notify($emp, "🎯 رزومه‌ی جدید با " . aio_fa((string) $m['score']) . "٪ تطبیق برای «{$job['title']}»: {$u->display_name}", add_query_arg(['job' => $p->ID], aio_page_url('talent')), 'تطبیق هوشمند آیولب', $eu && !aio_is_test_email($eu->user_email), '🎯');
+        aio_notify($emp, "رزومه‌ی جدید با " . aio_fa((string) $m['score']) . "٪ تطبیق برای «{$job['title']}»: {$u->display_name}", add_query_arg(['job' => $p->ID], aio_page_url('talent')), 'تطبیق هوشمند آیولب', $eu && !aio_is_test_email($eu->user_email), '');
         $out[$p->ID] = $m['score'];
     }
-    if ($public_hits) aio_notify($uid, '🎯 ' . aio_fa((string) $public_hits) . ' آگهی فعال با رزومه‌ی شما تطبیق بالا دارد.', aio_page_url('dashboard', '#matches'), 'تطبیق هوشمند آیولب', false, '🎯');
+    if ($public_hits) aio_notify($uid, '' . aio_fa((string) $public_hits) . ' آگهی فعال با رزومه‌ی شما تطبیق بالا دارد.', aio_page_url('dashboard', '#matches'), 'تطبیق هوشمند آیولب', false, '');
     return $out;
 }

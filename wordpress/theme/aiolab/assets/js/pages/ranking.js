@@ -28,14 +28,14 @@ function render() {
   });
 
   document.getElementById("rank-body").innerHTML = list.map((l, i) => {
-    const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : fa(i + 1);
+    const medal = fa(i + 1);
     const low = l.ratingCount < 10;
     return `<tr>
       <td class="rk">${medal}</td>
       <td class="rl">
         <a href="/lab/${l.id}/">
           <span class="job-logo sm" style="background:${l.color}">${l.name.replace("آزمایشگاه ", "").replace("شرکت ", "").charAt(0)}</span>
-          <b>${l.name}</b> ${l.verified ? "✔️" : ""}
+          <b>${l.name}</b> ${l.verified ? "✓" : ""}
           ${low ? '<i class="low-data">داده کم</i>' : ""}
         </a>
       </td>

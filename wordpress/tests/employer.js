@@ -5,7 +5,7 @@ const { testPhone, browser, page, check, done, BASE, newCtx, wp } = require("./l
   const ctx = await newCtx(b, { viewport: { width: 1280, height: 900 } });
   const email = `emp${Date.now()}@example.com`;
   const p = await page(ctx);
-  await p.goto(BASE + "/register/?role=employer", { waitUntil: "networkidle" });
+  await p.goto(BASE + "/register/?role=lab", { waitUntil: "networkidle" });
   await p.fill("#name", "آزمایشگاه تست پارس"); await p.fill("#email", email); await p.fill("#pass", "Test12345!"); await p.fill("#phone", testPhone());
   await p.selectOption("#prov", "isfahan");
   await Promise.all([p.waitForNavigation({ waitUntil: "networkidle" }), p.click(".auth-form button[type=submit]")]);
@@ -16,6 +16,8 @@ const { testPhone, browser, page, check, done, BASE, newCtx, wp } = require("./l
   await p.goto(BASE + "/employer/?x=1#addlab", { waitUntil: "networkidle" });
   await p.fill("#lb-name", "آزمایشگاه تست پارس");
   await p.selectOption("#lb-prov", "isfahan"); await p.selectOption("#lb-city", "اصفهان");
+  /* ۱۴۰۵/۰۹: حوزه‌ی فعالیت و دسته‌ی سازمان (وابسته به حوزه) */
+  await p.click('#lb-groups .cp[data-g="biochemistry"]'); await p.selectOption("#lb-kind", "clinical");
   await p.click('[onclick="submitLab(this)"]'); await p.waitForTimeout(500);
   check(/میانگین حقوق/.test(await p.locator(".toast").textContent()), "اعتبارسنجی: میانگین حقوق لازم است");
   await p.fill("#lb-salary", "19.5"); await p.fill("#lb-address", "خیابان چهارباغ"); await p.fill("#lb-phone", "03132220000"); await p.fill("#lb-email", "info@lab-test.example.com");
@@ -35,8 +37,11 @@ const { testPhone, browser, page, check, done, BASE, newCtx, wp } = require("./l
   await p.fill("#pos-form [data-d=salaryMin]", "15"); await p.fill("#pos-form [data-d=salaryMax]", "20");
   await p.fill("#pos-form [data-d=desc]", "برای بخش بیوشیمی شیفت عصر به کارشناس مسلط به اتوآنالایزر نیازمندیم.");
   await p.selectOption("#pos-form [data-rq=minExp]", "12");
-  await p.click("#pos-form .tp-add:has-text('افزودن مهارت')"); await p.fill(".tp-pop .tp-search", "BT-3000"); await p.click(".tp-pop .tp-opt >> nth=0"); await p.keyboard.press("Escape");
-  await p.click("#pos-form [data-submit]"); await p.waitForTimeout(1500); console.log("   toast:", await p.locator(".toast").textContent().catch(()=>""));
+  /* ۱۴۰۵/۰۹: دستگاه از «+ افزودن دستگاه»؛ پیش از ثبت، پیش‌نمایش کامل آگهی و تأیید */
+  await p.click("#pos-form .sd-newdev [data-open]"); await p.fill(".tp-pop .tp-search", "BT-3000"); await p.click(".tp-pop .tp-opt >> nth=0"); await p.keyboard.press("Escape");
+  await p.click("#pos-form [data-submit]"); await p.waitForTimeout(800);
+  if (await p.locator("[data-ok] >> visible=true").count()) { await p.click("[data-ok] >> visible=true"); await p.waitForTimeout(1500); }
+  console.log("   toast:", await p.locator(".toast").textContent().catch(()=>""));
   const jobs = await p.evaluate(() => AIO_ME.jobs);
   check(jobs.length === 1 && jobs[0].wpStatus === "pending" && jobs[0].salary.includes("۱۵"), "آگهی در انتظار تأیید ثبت شد");
   // تأیید مدیر (پیشخوان)
@@ -60,12 +65,13 @@ const { testPhone, browser, page, check, done, BASE, newCtx, wp } = require("./l
     skills: [{ id: "bt-3000", lvl: 4 }, { id: "iqc", lvl: 3 }] } }));
   await s.goto(BASE + "/job/" + jid + "/", { waitUntil: "networkidle" });
   await s.click('[onclick="applyJob()"]'); await s.click("#ap-send"); await s.waitForTimeout(1200);
-  // مدیریت متقاضی (داشبورد متقاضیان + پنجره‌ی درخواست؛ جزئیات کامل در pipeline.js)
-  await p.goto(BASE + "/employer/?x=4#applicants", { waitUntil: "networkidle" });
-  check(await p.locator("#ats tr[data-app]").count() === 1 && (await p.locator("#ats").textContent()).includes("حامد"), "متقاضی در داشبورد متقاضیان نمایش داده شد");
+  // مدیریت متقاضی (زیر «آگهی‌های من»؛ جزئیات کامل در hiring.js و pipeline.js)
+  await p.goto(BASE + "/employer/?x=4#jobs", { waitUntil: "networkidle" });
+  await p.click("#jobs-list .jb-card [data-open] >> nth=0"); await p.waitForTimeout(500);
+  check(await p.locator("#jobs-list .app-row").count() === 1 && (await p.locator("#jobs-list").textContent()).includes("حامد"), "متقاضی زیر آگهی در «آگهی‌های من» نمایش داده شد");
   const match = await p.evaluate(() => AIO_ME.applicants[0].match);
   check(match >= 80, "درصد تطبیق واقعی (موتور ساخت‌یافته) محاسبه شد: " + match);
-  await p.click("#ats tr[data-app]"); await p.waitForSelector("#app-modal.open .app-tabs", { timeout: 20000 });
+  await p.click("#jobs-list [data-ats] >> nth=0"); await p.waitForSelector("#app-modal.open .app-tabs", { timeout: 20000 });
   check((await p.locator("#app-modal").textContent()).includes("@example.com"), "پنجره‌ی درخواست با اطلاعات تماس باز شد");
   const appId = await p.evaluate(() => AIO_ME.applicants[0].id);
   await p.evaluate(id => API.post("applications/" + id + "/action", { status: "interview", note: "شنبه ساعت ۱۰", interview: { at: new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10) + "T10:00", mode: "حضوری", place: "اصفهان، خیابان چهارباغ" } }), appId);
@@ -74,16 +80,9 @@ const { testPhone, browser, page, check, done, BASE, newCtx, wp } = require("./l
   await s.goto(BASE + "/dashboard/?x=1#applications", { waitUntil: "networkidle" });
   check((await s.locator("#apps-body").textContent()).includes("دعوت به مصاحبه"), "کارجو وضعیت جدید را در داشبورد می‌بیند");
   check((await s.evaluate(() => AIO_ME.notices.map(n => n.text).join(" "))).includes("دعوت به مصاحبه"), "اعلان دعوت به کارجو رسید");
-  // آزمون
-  await p.goto(BASE + "/employer/?x=5#exambuilder", { waitUntil: "networkidle" });
-  await p.fill("#eb-title", "آزمون تست بیوشیمی پایه");
-  for (let i = 0; i < 3; i++) {
-    if (i) await p.click('[onclick="addQuestion()"]');
-    await p.fill(`.eb-q >> nth=${i} >> .ebq-text`, "سؤال شماره " + (i + 1));
-    for (let k = 0; k < 3; k++) await p.fill(`.eb-q >> nth=${i} >> .ebq-opt input[type=text] >> nth=${k}`, "گزینه " + (k + 1));
-  }
-  await p.click('[onclick="submitExam(this)"]'); await p.waitForTimeout(1500);
-  check(await p.evaluate(() => AIO_ME.myExams.length === 1 && AIO_ME.myExams[0].status === "pending"), "آزمون برای بازبینی ثبت شد");
+  // طراحی آزمون فقط برای آموزشگاه است (تست کامل در teach.js)
+  const ex = await p.evaluate(() => API.post("employer/exam", { exam: { title: "آزمون تست", questions: [] } }).then(() => "ok", e => String(e && (e.status || e.message || e))));
+  check(ex !== "ok", "آزمایشگاه نمی‌تواند آزمون طراحی کند: " + ex.slice(0, 60));
   // بانک رزومه
   await p.goto(BASE + "/employer/?x=6#resumes", { waitUntil: "networkidle" });
   await p.waitForSelector("#emp-resumes .tl-tabs", { timeout: 20000 });
@@ -93,7 +92,7 @@ const { testPhone, browser, page, check, done, BASE, newCtx, wp } = require("./l
   // بستن آگهی
   await p.goto(BASE + "/employer/?x=7#jobs", { waitUntil: "networkidle" });
   p.once("dialog", d => d.accept());
-  await p.click('#jobs-body [onclick^="jobAction"]'); await p.waitForTimeout(1500);
+  await p.click('#jobs-list [onclick^="jobAction"] >> nth=0'); await p.waitForTimeout(1500);
   check(await p.evaluate(() => AIO_ME.jobs[0].wpStatus === "private"), "آگهی بسته شد");
   check(!p.errors.filter(e => !/42[29]|40[0-3]/.test(e)).length, "بدون خطای JS: " + p.errors.join(" | "));
   await b.close();

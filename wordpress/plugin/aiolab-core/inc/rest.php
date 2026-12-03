@@ -281,7 +281,7 @@ add_action('rest_api_init', function () {
         $approved = aio_opt('community_auto_publish', 1) ? 1 : 0;
         wp_insert_comment(['comment_post_ID' => $pid, 'user_id' => $uid, 'comment_author' => $u->display_name, 'comment_author_email' => $u->user_email, 'comment_content' => $text, 'comment_approved' => $approved]);
         $author = (int) get_post_field('post_author', $pid);
-        if ($author && $author !== $uid) aio_notify($author, $u->display_name . ' برای پست شما در جامعه دیدگاه گذاشت.', aio_page_url('community'), 'جامعه آیولب', false, '💬');
+        if ($author && $author !== $uid) aio_notify($author, $u->display_name . ' برای پست شما در جامعه دیدگاه گذاشت.', aio_page_url('community'), 'جامعه آیولب', false, '');
         return aio_ok(['approved' => (bool) $approved]);
     }, $user);
 
@@ -296,7 +296,7 @@ function aio_home_for(WP_User $u): string
 {
     $role = aio_user_role($u);
     if ($role === 'admin') return aio_page_url('employer');
-    return $role === 'employer' ? aio_page_url('employer') : ($role === 'supplier' ? aio_page_url('advertise') : aio_page_url('dashboard'));
+    return aio_persona_home($role);
 }
 
 function aio_safe_redirect(string $to, string $fallback): string
@@ -334,7 +334,10 @@ function aio_api_register(WP_REST_Request $r)
     if (aio_opt('cs_enabled', 0) && !aio_preview_allowed()) return aio_err('ثبت‌نام پس از راه‌اندازی رسمی سایت فعال می‌شود.', 403);
     if (!aio_rate_limit('reg' . aio_client_ip(), 6, HOUR_IN_SECONDS)) return aio_err('تعداد ثبت‌نام از این شبکه زیاد است؛ کمی بعد تلاش کنید.', 429);
     $role = sanitize_key(aio_p($r, 'role', 'seeker'));
-    if (!in_array($role, ['seeker', 'volunteer', 'employer', 'supplier'], true)) $role = 'seeker';
+    /* پرسونا: lab و company هر دو نقش «کارفرما» با نوع سازمان؛ supplier قدیمی = شرکت؛ teacher = آموزشگاه */
+    $org_kind = $role === 'lab' ? 'lab' : (in_array($role, ['company', 'supplier'], true) ? 'company' : ($role === 'employer' ? 'lab' : ''));
+    if ($org_kind) $role = 'employer';
+    if (!in_array($role, ['seeker', 'volunteer', 'employer', 'teacher'], true)) $role = 'seeker';
     $name = aio_clean_text(aio_p($r, 'name'), 80);
     $email = sanitize_email((string) aio_p($r, 'email'));
     $phone = aio_en_digits(preg_replace('/\s+/', '', (string) aio_p($r, 'phone')));
@@ -355,19 +358,27 @@ function aio_api_register(WP_REST_Request $r)
     update_user_meta($uid, 'aio_phone', $phone);
     update_user_meta($uid, 'aio_province', sanitize_key(aio_p($r, 'province')));
     if ($role === 'volunteer') update_user_meta($uid, 'aio_vol_status', aio_clean_text(aio_p($r, 'vol_status'), 80));
-    if (in_array($role, ['employer', 'supplier'], true)) update_user_meta($uid, 'aio_center_type', aio_clean_text(aio_p($r, 'center_type'), 80));
+    if ($role === 'employer') {
+        update_user_meta($uid, 'aio_org_kind', $org_kind);
+        update_user_meta($uid, 'aio_center_type', aio_clean_text(aio_p($r, 'center_type'), 80));
+        $types = array_values(array_filter(array_map('sanitize_key', (array) aio_p($r, 'company_types', []))));
+        if ($org_kind === 'company') update_user_meta($uid, 'aio_company_types', $types);
+    }
+    if ($role === 'teacher') update_user_meta($uid, 'aio_acct', aio_p($r, 'acct') === 'business' ? 'business' : 'personal');
     $prov = sanitize_key(aio_p($r, 'province'));
     if ($prov) aio_set_umeta($uid, 'resume', array_merge(aio_resume_defaults(), ['province' => $prov]));
     wp_set_current_user($uid);
     wp_set_auth_cookie($uid, true, is_ssl());
-    $welcome = in_array($role, ['employer'], true)
-        ? 'به آیولب خوش آمدید! ابتدا مرکز خود را ثبت کنید، سپس آگهی استخدام بگذارید.'
-        : ($role === 'supplier' ? 'به آیولب خوش آمدید! پکیج‌های تبلیغاتی را در صفحه «تبلیغات و همکاری» ببینید.'
-        : 'به آیولب خوش آمدید! مسیر «بعد از ثبت‌نام» را در داشبورد دنبال کنید تا پروفایل‌تان دیده شود.');
-    aio_notify($uid, $welcome, '', 'پشتیبانی آیولب', false, '🎉');
+    $welcome = $role === 'employer'
+        ? ($org_kind === 'company' ? 'به آیولب خوش آمدید. ابتدا پروفایل شرکت، نوع شرکت و محصولات خود را کامل کنید.' : 'به آیولب خوش آمدید. ابتدا دفتر اصلی و پروفایل آزمایشگاه را ثبت کنید، سپس آگهی استخدام بگذارید.')
+        : ($role === 'teacher' ? 'به آیولب خوش آمدید. از پنل آموزشگاه دوره، کلاس حضوری، آزمون و چالش علمی تعریف کنید.'
+        : 'به آیولب خوش آمدید. مسیر «بعد از ثبت‌نام» را در داشبورد دنبال کنید تا پروفایل‌تان دیده شود.');
+    aio_notify($uid, $welcome, '', 'پشتیبانی آیولب', false, '');
     if (!aio_is_test_email($email)) aio_mail($email, 'به آیولب خوش آمدید', '<p>' . esc_html($name) . ' عزیز، حساب شما در آیولب ساخته شد.</p><p>' . esc_html($welcome) . '</p><p><a class="btn" href="' . esc_url(aio_home_for(get_userdata($uid))) . '">ورود به پنل</a></p>');
     if (!aio_is_test_email($email)) aio_notify_admin('کاربر جدید: ' . $name, '<p>' . esc_html($name) . ' (' . esc_html(aio_role_label($role)) . ') — ' . esc_html($email) . '</p>');
-    return aio_ok(['redirect' => aio_safe_redirect((string) aio_p($r, 'redirect'), aio_home_for(get_userdata($uid))), 'role' => $role]);
+    $home = aio_home_for(get_userdata($uid));
+    if ($role === 'employer') $home = aio_page_url('employer', $org_kind === 'company' ? '#orgprofile' : '#addlab');
+    return aio_ok(['redirect' => aio_safe_redirect((string) aio_p($r, 'redirect'), $home), 'role' => $role, 'persona' => $org_kind ?: $role]);
 }
 
 function aio_api_lost(WP_REST_Request $r)
@@ -513,9 +524,9 @@ function aio_api_apply(WP_REST_Request $r)
     aio_app_log($id, 'seeker', 'status', 'درخواست ارسال شد' . (aio_p($r, 'note') ? ' — ' . aio_clean_textarea(aio_p($r, 'note'), 300) : ''), ['status' => 'sent']);
     $emp = (int) $job->post_author;
     $panel = aio_page_url('employer', '#applicants');
-    if ($emp && !user_can($emp, 'edit_posts')) aio_notify($emp, "درخواست جدید از {$u->display_name} برای «{$job->post_title}»", $panel, 'آیولب', true, '📥');
+    if ($emp && !user_can($emp, 'edit_posts')) aio_notify($emp, "درخواست جدید از {$u->display_name} برای «{$job->post_title}»", $panel, 'آیولب', true, '');
     else aio_notify_admin('درخواست همکاری جدید', '<p>' . esc_html($u->display_name) . ' برای «' . esc_html($job->post_title) . '» درخواست داد.</p><p><a class="btn" href="' . esc_url(admin_url('post.php?action=edit&post=' . $id)) . '">مشاهده</a></p>');
-    aio_notify($uid, "درخواست شما برای «{$job->post_title}» ارسال شد.", aio_page_url('dashboard', '#applications'), 'آیولب', false, '📤');
+    aio_notify($uid, "درخواست شما برای «{$job->post_title}» ارسال شد.", aio_page_url('dashboard', '#applications'), 'آیولب', false, '');
     return aio_ok([], true);
 }
 
@@ -556,7 +567,7 @@ function aio_api_lab_message(WP_REST_Request $r)
     aio_set_meta($mid, 'name', $u->display_name);
     aio_set_meta($mid, 'contact', $u->user_email);
     $owner = (int) $lab->post_author;
-    if ($owner && !user_can($owner, 'edit_posts')) aio_notify($owner, "پیام از {$u->display_name}: " . wp_trim_words($text, 20), aio_page_url('employer'), 'آیولب', true, '✉️');
+    if ($owner && !user_can($owner, 'edit_posts')) aio_notify($owner, "پیام از {$u->display_name}: " . wp_trim_words($text, 20), aio_page_url('employer'), 'آیولب', true, '');
     else aio_notify_admin('پیام برای ' . $lab->post_title, '<p><b>' . esc_html($u->display_name) . '</b> (' . esc_html($u->user_email) . '):</p><p>' . nl2br(esc_html($text)) . '</p>');
     return aio_ok();
 }
@@ -610,7 +621,7 @@ function aio_api_exam_submit(WP_REST_Request $r)
     aio_set_umeta($uid, 'exams', $all);
     if ($first) aio_set_meta($ex->ID, 'takers', (int) aio_meta($ex->ID, 'takers', 0) + 1);
     if ($pass && !$was_passed) aio_set_meta($ex->ID, 'passes', (int) aio_meta($ex->ID, 'passes', 0) + 1);
-    $cert = ($pass && aio_bool(aio_meta($ex->ID, 'auto_cert', 1))) ? aio_issue_cert($uid, 'exam', $ex->ID, $ex->post_title, $g['score'], (string) aio_meta($ex->ID, 'badge', '🏅')) : 0;
+    $cert = ($pass && aio_bool(aio_meta($ex->ID, 'auto_cert', 1))) ? aio_issue_cert($uid, 'exam', $ex->ID, $ex->post_title, $g['score'], (string) aio_meta($ex->ID, 'badge', 'shield')) : 0;
     /* اعتبار گواهی: با هر قبولی دوباره از امروز تمدید می‌شود */
     if ($cert) { $months = (int) aio_meta($ex->ID, 'cert_valid', 0); aio_set_meta($cert, 'expires', $months > 0 ? strtotime("+{$months} months") : 0); }
     if ($pass) aio_exam_auto_invite($ex, $uid, $g['score']);
@@ -744,7 +755,7 @@ function aio_api_builder_save(WP_REST_Request $r)
     aio_set_meta($id, 'provider', sanitize_title($d['providerId'] ?? '') === 'mine' ? 'aiolab' : (sanitize_title($d['providerId'] ?? '') ?: 'aiolab'));
     aio_set_meta($id, 'instructors', aio_clean_list($d['instructorIds'] ?? [], 10, 40));
     if (!empty($d['cat']) && term_exists(sanitize_key($d['cat']), 'aio_course_cat')) wp_set_object_terms($id, sanitize_key($d['cat']), 'aio_course_cat');
-    if ($submit) aio_notify($uid, "دوره «{$title}» برای بازبینی ارسال شد؛ نتیجه تا ۳ روز کاری اعلام می‌شود.", aio_page_url('dashboard', '#courses'), 'آکادمی آیولب', false, '📨');
+    if ($submit) aio_notify($uid, "دوره «{$title}» برای بازبینی ارسال شد؛ نتیجه تا ۳ روز کاری اعلام می‌شود.", aio_page_url('dashboard', '#courses'), 'آکادمی آیولب', false, '');
     return aio_ok(['id' => $id, 'status' => $submit ? 'pending' : 'draft', 'preview' => add_query_arg('preview', 1, get_permalink($id))], true);
 }
 
@@ -772,6 +783,13 @@ function aio_api_emp_lab(WP_REST_Request $r)
     $lat = (float) ($d['lat'] ?? 0);
     $lng = (float) ($d['lng'] ?? 0);
     if ($lat < 24 || $lat > 40.5 || $lng < 44 || $lng > 63.5) return aio_err('محل مرکز را روی نقشه پین کنید.', 422, ['field' => 'map']);
+    /* میانگین حقوق: عدد مثبت و واقعی (میلیون تومان) */
+    if (isset($d['avgSalary']) && $d['avgSalary'] !== '') {
+        $sal = (float) aio_en_digits((string) $d['avgSalary']);
+        if ($sal <= 0 || $sal > 500) return aio_err('میانگین حقوق را درست وارد کنید (عدد مثبت، میلیون تومان).', 422, ['field' => 'salary']);
+    }
+    /* شرکت و آزمایشگاه جدا هستند: نوع سازمان همان نوع حساب است */
+    if (function_exists('aio_persona') && in_array(aio_persona(), ['lab', 'company'], true)) $d['orgType'] = aio_persona();
     $phone = aio_en_digits(trim((string) ($d['phone'] ?? '')));
     if (!preg_match('/^0\d{9,10}$/', preg_replace('/[\s\-]/', '', $phone))) return aio_err('تلفن سازمان را با پیش‌شماره وارد کنید (مثلاً ۰۲۱۲۲۲۲۰۰۰۰ یا موبایل).', 422, ['field' => 'phone']);
     $org_email = sanitize_email((string) ($d['email'] ?? ''));
@@ -801,6 +819,17 @@ function aio_api_emp_lab(WP_REST_Request $r)
     }
     if (!aio_meta($id, 'color')) aio_set_meta($id, 'color', $colors[$id % max(1, count($colors))] ?? '#0d9488');
     if (isset($d['orgType']) && in_array($d['orgType'], array_column(aio_id_list('org_types'), 'id'), true)) aio_set_meta($id, 'org_type', $d['orgType']);
+    /* حوزه‌ی فعالیت و دسته‌ی سازمان (نوع آزمایشگاه / نوع شرکت) از طبقه‌بندی — همان کلیدهای پروفایل سازمان */
+    $tax = function_exists('aio_tax') ? aio_tax() : [];
+    $ids = fn($k) => array_column($tax[$k] ?? [], 'id');
+    if (isset($d['groups'])) aio_set_meta($id, 'groups', array_values(array_intersect(array_map('sanitize_key', (array) $d['groups']), $ids('groups'))));
+    if (!empty($d['labType']) && in_array($d['labType'], $ids('labTypes'), true)) aio_set_meta($id, 'lab_type', $d['labType']);
+    if (!empty($d['companyTypes'])) aio_set_meta($id, 'company_types', array_values(array_intersect(array_map('sanitize_key', (array) $d['companyTypes']), $ids('companyTypes'))));
+    /* سازمان شرکتیِ بی‌نوع: نوع‌هایی که هنگام ثبت‌نام انتخاب شده‌اند */
+    if (($d['orgType'] ?? '') === 'company' && !aio_meta($id, 'company_types')) {
+        $ut = array_values(array_intersect((array) get_user_meta($uid, 'aio_company_types', true), $ids('companyTypes')));
+        if ($ut) aio_set_meta($id, 'company_types', $ut);
+    }
     if ($was === 'new') delete_user_meta($uid, 'aio_lab_draft');
     if ($was === 'publish') aio_notify_admin('ویرایش مرکز: ' . $name, '<p>کارفرما اطلاعات مرکز «' . esc_html($name) . '» را ویرایش کرد.</p><p><a class="btn" href="' . esc_url(admin_url('post.php?action=edit&post=' . $id)) . '">بررسی</a></p>');
     return aio_ok(['id' => $id, 'status' => get_post_status($id)], true);
@@ -813,8 +842,9 @@ function aio_api_emp_lab_draft(WP_REST_Request $r)
     $d = (array) aio_p($r, 'lab', []);
     if (!$d) { delete_user_meta($uid, 'aio_lab_draft'); return aio_ok([], true); }
     $out = [];
-    foreach (['name', 'orgType', 'type', 'sector', 'orgKind', 'size', 'founded', 'staff', 'provinceId', 'city', 'address', 'phone', 'email', 'website', 'avgSalary'] as $k)
+    foreach (['name', 'orgType', 'type', 'sector', 'orgKind', 'size', 'founded', 'staff', 'provinceId', 'city', 'address', 'phone', 'email', 'website', 'avgSalary', 'labType'] as $k)
         if (isset($d[$k])) $out[$k] = aio_clean_text((string) $d[$k], 200);
+    foreach (['groups', 'companyTypes'] as $k) if (isset($d[$k])) $out[$k] = aio_clean_list($d[$k], 20, 60);
     $out['about'] = aio_clean_textarea($d['about'] ?? '', 3000);
     $out['perks'] = aio_clean_list($d['perks'] ?? [], 20, 60);
     $lat = (float) ($d['lat'] ?? 0); $lng = (float) ($d['lng'] ?? 0);
@@ -947,7 +977,7 @@ function aio_api_emp_app_status(WP_REST_Request $r)
         $job = get_the_title((int) aio_meta($app->ID, 'job_id', 0));
         $lab = get_the_title((int) aio_meta($app->ID, 'lab_id', 0));
         $msgs = ['seen' => "«{$lab}» درخواست شما برای «{$job}» را مشاهده کرد.", 'review' => "درخواست شما برای «{$job}» در حال بررسی است.",
-            'interview' => "🎉 شما به مصاحبه‌ی «{$job}» در {$lab} دعوت شدید.", 'accepted' => "🎉 درخواست شما برای «{$job}» پذیرفته شد.",
+            'interview' => "شما به مصاحبه‌ی «{$job}» در {$lab} دعوت شدید.", 'accepted' => "درخواست شما برای «{$job}» پذیرفته شد.",
             'rejected' => "درخواست شما برای «{$job}» این بار پذیرفته نشد. آگهی‌های مشابه را ببینید."];
         $note = aio_clean_textarea(aio_p($r, 'note', ''), 500);
         if (isset($msgs[$st])) aio_notify((int) $app->post_author, $msgs[$st] . ($note ? ' — ' . $note : ''), aio_page_url('dashboard', '#applications'), $lab ?: 'آیولب', $st !== 'seen');
@@ -975,7 +1005,7 @@ function aio_api_emp_resume(WP_REST_Request $r)
         aio_set_umeta($seeker, 'viewed_by', array_slice($viewed, -200));
         aio_set_umeta($seeker, 'profile_views', (int) aio_umeta($seeker, 'profile_views', 0) + 1);
         $lab = get_posts(['post_type' => 'aio_lab', 'author' => $uid, 'numberposts' => 1]);
-        aio_notify($seeker, '👀 ' . ($lab ? $lab[0]->post_title : wp_get_current_user()->display_name) . ' رزومه شما را مشاهده کرد.', aio_page_url('dashboard'), 'آیولب');
+        aio_notify($seeker, '' . ($lab ? $lab[0]->post_title : wp_get_current_user()->display_name) . ' رزومه شما را مشاهده کرد.', aio_page_url('dashboard'), 'آیولب');
     }
     return aio_ok(['resume' => aio_resume_public($seeker, true)]);
 }

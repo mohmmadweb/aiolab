@@ -24,6 +24,14 @@ function aio_list(string $name, $default = [])
 }
 
 /** مقدار متای پست با پیشوند _aio_ */
+/** حذف ایموجی و استیکر (ظاهر رسمی سایت)؛ نمادهای نوشتاری ✓ ✕ ★ می‌مانند */
+function aio_no_emoji(string $s): string
+{
+    $s = preg_replace('/[\x{1F000}-\x{1FAFF}\x{2600}-\x{26FF}\x{2B50}\x{23F3}\x{231A}]\x{FE0F}?\s?/u', '', $s);
+    $s = preg_replace('/(?![\x{2713}\x{2715}\x{2717}])[\x{2700}-\x{27BF}]\x{FE0F}?\s?/u', '', $s);
+    return trim(str_replace("\u{FE0F}", '', $s));
+}
+
 function aio_meta(int $post_id, string $key, $default = null)
 {
     $v = get_post_meta($post_id, '_aio_' . $key, true);
@@ -103,7 +111,7 @@ function aio_user_role($user = null): string
     if (!$user || !$user->ID) return '';
     $roles = (array) $user->roles;
     if (in_array('administrator', $roles, true) || user_can($user, 'manage_options')) return 'admin';
-    foreach (['employer', 'supplier', 'volunteer', 'seeker'] as $r) {
+    foreach (['employer', 'supplier', 'teacher', 'volunteer', 'seeker'] as $r) {
         if (in_array('aio_' . $r, $roles, true)) return $r;
     }
     if (in_array('editor', $roles, true)) return 'admin';
@@ -114,7 +122,7 @@ function aio_role_label(string $role): string
 {
     return [
         'seeker' => 'کارجو', 'volunteer' => 'داوطلب', 'employer' => 'کارفرما',
-        'supplier' => 'تأمین‌کننده', 'admin' => 'مدیر',
+        'supplier' => 'شرکت', 'teacher' => 'آموزشگاه', 'admin' => 'مدیر',
     ][$role] ?? $role;
 }
 

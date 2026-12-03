@@ -31,7 +31,7 @@ function aio_create_order(int $uid, array $item): int
     } elseif ((int) $item['price'] === 0) {
         aio_order_set_status($id, 'paid', 'خدمت رایگان فعال شد');
     } else {
-        aio_notify($uid, 'سفارش «' . $item['title'] . '» ثبت شد و در انتظار پرداخت است.', aio_checkout_url($id), 'آیولب', false, '🧾');
+        aio_notify($uid, 'سفارش «' . $item['title'] . '» ثبت شد و در انتظار پرداخت است.', aio_checkout_url($id), 'آیولب', false, '');
     }
     return (int) $id;
 }
@@ -83,9 +83,9 @@ function aio_fulfill_order(int $id): void
     if ($auto) {
         aio_set_meta($id, 'status', 'done');
         aio_order_log($id, 'تحویل خودکار انجام شد');
-        aio_notify($uid, "سفارش «{$title}» فعال شد ✓", aio_page_url(aio_user_role($uid) === 'employer' ? 'employer' : 'dashboard', '#orders'), 'آیولب', true, '✅');
+        aio_notify($uid, "سفارش «{$title}» فعال شد ✓", aio_page_url(aio_user_role($uid) === 'employer' ? 'employer' : 'dashboard', '#orders'), 'آیولب', true, '');
     } else {
-        aio_notify($uid, "پرداخت سفارش «{$title}» ثبت شد ✓ کارشناسان آیولب برای انجام خدمت با شما تماس می‌گیرند.", aio_page_url(aio_user_role($uid) === 'employer' ? 'employer' : 'dashboard', '#orders'), 'آیولب', true, '✅');
+        aio_notify($uid, "پرداخت سفارش «{$title}» ثبت شد ✓ کارشناسان آیولب برای انجام خدمت با شما تماس می‌گیرند.", aio_page_url(aio_user_role($uid) === 'employer' ? 'employer' : 'dashboard', '#orders'), 'آیولب', true, '');
         aio_notify_admin('سفارش پرداخت‌شده نیازمند اقدام', '<p>سفارش «' . esc_html($title) . '» پرداخت شد و نیاز به انجام توسط تیم دارد.</p><p><a class="btn" href="' . esc_url(admin_url('post.php?action=edit&post=' . $id)) . '">مشاهده سفارش</a></p>');
     }
 }

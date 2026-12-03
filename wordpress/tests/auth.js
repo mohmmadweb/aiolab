@@ -6,7 +6,7 @@ const { testPhone, browser, page, check, done, BASE, newCtx, wp } = require("./l
   const email = `t${Date.now()}@example.com`;
   const p = await page(ctx);
   await p.goto(BASE + "/register/?role=volunteer", { waitUntil: "networkidle" });
-  check(await p.locator("#rb-volunteer.active").count() === 1, "نقش داوطلب از URL انتخاب شد");
+  check(await p.locator("#rb-seeker.active").count() === 1 && await p.locator("input[name=stage][value=student]").isChecked(), "نقش داوطلب از URL → کارجوی تازه‌کار انتخاب شد");
   await p.fill("#name", "کاربر آزمایشی");
   await p.fill("#email", email);
   await p.fill("#phone", "09120000" + String(Date.now()).slice(-3));

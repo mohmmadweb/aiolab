@@ -3,11 +3,20 @@ let D, step = 1, U;
 
 document.addEventListener("DOMContentLoaded", () => {
   U = requireLogin(); if (!U) return;
+  /* ساخت دوره فقط با پرسونای «آموزشگاه» (مدرس یا مرکز آموزشی)؛ کارجو، آزمایشگاه و شرکت دوره ثبت نمی‌کنند */
+  if (Auth.persona !== "teacher") {
+    const back = U.role === "employer" ? [P.employer + "#training", "آموزش پرسنل و مدارک الزامی"] : [P.courses, "دوره‌های آکادمی"];
+    document.querySelector(".builder-layout").innerHTML = `<div class="empty-state" style="margin:32px 0;grid-column:1/-1"><b>ساخت دوره فقط با حساب «آموزشگاه» ممکن است</b>آموزشگاه‌ها و مدرسان دوره می‌سازند؛ آزمایشگاه‌ها و شرکت‌ها دوره‌های آکادمی را برای پرسنل خود انتخاب می‌کنند.<br>
+      <a class="btn btn-primary" href="${P.register}?role=teacher" style="margin-top:12px">ساخت حساب آموزشگاه</a> <a class="btn btn-outline" href="${back[0]}" style="margin-top:12px">${back[1]}</a></div>`;
+    return;
+  }
   const id = qs("id");
   D = (id && MyCreated.get(id)) || newDraft();
   if (D.status === "published") { toast("این دوره منتشر شده است؛ برای تغییر با پشتیبانی تماس بگیرید"); setTimeout(() => location.href = D.url, 1500); return; }
-  if (U.role === "employer") document.getElementById("b-mylist").href = P.employer + "#training";
-  else document.getElementById("b-mylist").href = P.dashboard + "#courses";
+  document.getElementById("b-mylist").href = P.teach + "#courses";
+  /* پیش‌نویس‌های قدیمی: فیلدهای تکی زمان‌بندی → یک نوبت */
+  if (!Array.isArray(D.sessions)) D.sessions = (D.nextStart || D.venue) ? [{ city: "", venue: D.venue || "", address: "", days: "", time: "", start: D.nextStart || "", seats: D.seats || null, online: false }] : [];
+  document.getElementById("b-format").addEventListener("change", e => { D.format = e.target.value; if (D.format !== "self" && !D.sessions.length) D.sessions.push(emptySession()); renderSessions(); });
 
   /* selects */
   document.getElementById("b-cat").innerHTML = AIO_COURSE_CATS.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
@@ -16,7 +25,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("b-lang").innerHTML = AIO_COURSE_LANGS.map(l => `<option>${l}</option>`).join("");
   document.getElementById("b-provider").innerHTML = `<option value="mine">مرکز / مؤسسه من (${U.name})</option>` +
     AIO_PROVIDERS.filter(p => p.id !== "mine").map(p => `<option value="${p.id}">${p.name} (${p.kind})</option>`).join("");
-  document.getElementById("b-exam").insertAdjacentHTML("beforeend", AIO_EXAMS.map(e => `<option value="${e.id}">${e.badge} ${e.title}</option>`).join(""));
+  document.getElementById("b-exam").insertAdjacentHTML("beforeend", AIO_EXAMS.map(e => `<option value="${e.id}">${esc(e.title)}</option>`).join(""));
   document.getElementById("b-instr").innerHTML = AIO_INSTRUCTORS.filter(i => !i.id.startsWith("n")).map(i => `
     <label><input type="checkbox" value="${i.id}" onchange="toggleInstr('${i.id}',this.checked)">
       <span class="av" style="background:${i.color}">${i.name.replace("دکتر ", "").replace("مهندس ", "").charAt(0)}</span>
@@ -33,7 +42,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("b-pricemode").value = D.price ? "paid" : "free";
   D.instructorIds.forEach(id => { const cb = document.querySelector(`#b-instr input[value="${id}"]`); if (cb) cb.checked = true; });
 
-  renderStepper(); renderLists(); renderSyllabus(); renderNewInstr(); renderFaq(); renderProviderName(); priceMode(); certMode(); renderPreview();
+  renderStepper(); renderLists(); renderSyllabus(); renderNewInstr(); renderFaq(); renderProviderName(); priceMode(); certMode(); renderSessions(); renderPreview();
   document.getElementById("b-skill-sugg").innerHTML = AIO_TRENDING_SKILLS.slice(0, 6).map(s => `<a href="${P.courses}?skill=${encodeURIComponent(s)}" onclick="addSkill('${s}');return false" style="color:var(--teal-700);margin-inline-end:8px">${s}</a>`).join("");
   document.getElementById("b-title").textContent = D.title ? "ویرایش: " + D.title : "ساخت دوره جدید";
   const hs = Number(qs("step")); if (hs) goStep(hs);
@@ -42,7 +51,7 @@ document.addEventListener("DOMContentLoaded", () => {
 function newDraft() {
   return { id: "d" + Date.now().toString(36), status: "draft", ownerName: Auth.user.name,
     title: "", subtitle: "", type: "course", cat: "hematology", level: "مقدماتی", format: "self", lang: "فارسی", weeks: 4,
-    providerId: "mine", providerName: Auth.user.role === "seeker" ? "" : Auth.user.name, instructorIds: [], newInstructors: [],
+    providerId: "mine", providerName: Auth.user.role === "seeker" ? "" : Auth.user.name, instructorIds: [], newInstructors: [], sessions: [],
     outcomes: ["", "", ""], skills: [], audience: [""], prereq: [], syllabus: [], price: null, oldPrice: null, cert: true,
     certType: "گواهی مهارت آیولب", relatedExamId: "", nextStart: "", seats: null, venue: "", faq: [], highlightReq: false, allowReviews: true, terms: false };
 }
@@ -82,7 +91,7 @@ function stepOk(n) {
   if (n === 1) return c.title && c.subtitle && c.instr && c.provider;
   if (n === 2) return c.outcomes && c.skills;
   if (n === 3) return c.syllabus && c.quiz;
-  if (n === 4) return c.price;
+  if (n === 4) return c.price && c.schedule;
   if (n === 5) return !!D.terms;
   return false;
 }
@@ -95,7 +104,8 @@ function checks() {
     outcomes: D.outcomes.filter(o => o.trim()).length >= 3, skills: D.skills.length >= 3,
     syllabus: D.syllabus.length >= 1 && D.syllabus.every(m => m.title.trim() && m.lessons.filter(l => l.t.trim()).length >= 2) && lessons.length >= 2,
     quiz: D.type === "guided" || lessons.some(l => l.type === "quiz"),
-    price: D.price === 0 || D.price > 0
+    price: D.price === 0 || D.price > 0,
+    schedule: D.format === "self" || (D.sessions || []).some(x => (x.online || (x.city || "").trim()) && (x.start || "").trim())
   };
 }
 
@@ -145,10 +155,13 @@ function renderSyllabus() {
         <select onchange="D.syllabus[${mi}].lessons[${li}].type=this.value;renderSyllabus();touch()">${LTYPES.map(([id, t]) => `<option value="${id}" ${l.type === id ? "selected" : ""}>${t.icon} ${t.name}</option>`).join("")}</select>
         <input type="number" min="1" value="${l.min}" title="دقیقه" oninput="D.syllabus[${mi}].lessons[${li}].min=Number(this.value);touch()">
         <button onclick="D.syllabus[${mi}].lessons.splice(${li},1);renderSyllabus();touch()">✕</button>
+        ${l.type === "slides" ? `<div class="sx-file">${l.file && l.file.name ? `<a dir="ltr" href="${esc(l.file.url || "#")}" target="_blank" rel="noopener">${esc(l.file.name)}</a> <button type="button" style="color:var(--rose-500)" onclick="delete D.syllabus[${mi}].lessons[${li}].file;renderSyllabus();touch()">حذف فایل</button>` : "فایل ارائه (PPTX یا PDF) را انتخاب کنید:"}
+          <label class="btn btn-sm btn-outline">${l.file && l.file.name ? "تعویض فایل" : "انتخاب فایل"}<input type="file" accept=".ppt,.pptx,.pdf,.odp" hidden onchange="pickSlides(${mi},${li},this)"></label></div>` : ""}
       </div>`).join("")}
       <div class="b-mod-foot">
         <button class="btn btn-sm btn-outline" onclick="addLesson(${mi},'video')">+ ویدئو</button>
         <button class="btn btn-sm btn-outline" onclick="addLesson(${mi},'reading')">+ مطالعه</button>
+        <button class="btn btn-sm btn-outline" onclick="addLesson(${mi},'slides')">+ اسلاید / پاورپوینت</button>
         <button class="btn btn-sm btn-outline" onclick="addLesson(${mi},'lab')">+ تمرین</button>
         <button class="btn btn-sm btn-outline" onclick="addLesson(${mi},'project')">+ پروژه</button>
         <button class="btn btn-sm btn-outline" onclick="addLesson(${mi},'quiz')">+ آزمون ماژول</button>
@@ -189,7 +202,7 @@ function renderFaq() {
 /* ---------- پیش‌نمایش و بررسی ---------- */
 function checklistHTML(c) {
   const rows = [["title", "عنوان (حداقل ۸ نویسه)"], ["subtitle", "زیرعنوان (حداقل ۱۵ نویسه)"], ["provider", "نام ارائه‌دهنده"], ["instr", "حداقل یک مدرس"],
-    ["outcomes", "حداقل ۳ دستاورد"], ["skills", "حداقل ۳ مهارت"], ["syllabus", "حداقل ۱ ماژول با ۲ درس (همه با عنوان)"], ["quiz", "حداقل یک آزمون ماژول"], ["price", "قیمت مشخص (یا رایگان)"]];
+    ["outcomes", "حداقل ۳ دستاورد"], ["skills", "حداقل ۳ مهارت"], ["syllabus", "حداقل ۱ ماژول با ۲ درس (همه با عنوان)"], ["quiz", "حداقل یک آزمون ماژول"], ["price", "قیمت مشخص (یا رایگان)"], ["schedule", "زمان و محل برگزاری (برای دوره‌های زنده/حضوری)"]];
   return rows.map(([k, l]) => `<li class="${c[k] ? "ok" : "no"}">${l}</li>`).join("");
 }
 function renderPreview() {
@@ -217,5 +230,46 @@ async function submitCourse() {
   await busy(btn, () => saveDraft(false, true));
   D.status = "pending"; renderPreview();
   toast(`دوره «${D.title}» برای بازبینی ارسال شد ✓ نتیجه تا ۳ روز کاری اعلام می‌شود`);
-  setTimeout(() => location.href = (Auth.user.role === "employer" ? P.employer + "#training" : P.dashboard + "#courses"), 1400);
+  setTimeout(() => location.href = P.teach + "#courses", 1400);
+}
+/* ---------- زمان و محل برگزاری (نوبت‌ها) ---------- */
+function emptySession() { return { city: "", venue: "", address: "", days: "", time: "", start: "", seats: null, online: D.format === "live" }; }
+function addSession() { D.sessions.push(emptySession()); renderSessions(); touch(); }
+function setSession(i, k, v) { D.sessions[i][k] = (k === "seats" || k === "price") ? (v === "" ? null : Number(v)) : v; syncLegacySchedule(); touch(); }
+/* فیلدهای قدیمی (nextStart / seats / venue) از نزدیک‌ترین نوبت پر می‌شوند تا بقیه‌ی صفحات بدون تغییر کار کنند */
+function syncLegacySchedule() {
+  const list = (D.sessions || []).filter(x => (x.start || "").trim());
+  const first = list.sort((a, b) => jDateNum(a.start) - jDateNum(b.start))[0];
+  D.nextStart = first ? first.start : ""; D.seats = first ? first.seats : null; D.venue = first ? sessionPlace(first) : "";
+}
+function renderSessions() {
+  const self = D.format === "self";
+  document.getElementById("b-schedule").style.display = self ? "none" : "";
+  document.getElementById("b-schedule-self").style.display = self ? "" : "none";
+  const cities = ["آنلاین", ...AIO_CITIES];
+  document.getElementById("b-sessions").innerHTML = D.sessions.map((x, i) => `
+    <div class="sx-edit">
+      <div class="sx-edit-head"><span>نوبت ${fa(i + 1)}</span><button class="btn btn-sm btn-ghost" style="color:var(--rose-500)" onclick="D.sessions.splice(${i},1);syncLegacySchedule();renderSessions();touch()">حذف نوبت</button></div>
+      <div class="form-grid">
+        <div class="form-field"><label>شهر *</label><select onchange="D.sessions[${i}].online=this.value==='آنلاین';setSession(${i},'city',this.value==='آنلاین'?'':this.value);renderSessions()">
+          <option value="">انتخاب شهر…</option>${cities.map(c => `<option ${(x.online ? "آنلاین" : x.city) === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></div>
+        <div class="form-field"><label>${x.online ? "پلتفرم / لینک کلاس" : "مکان برگزاری"}</label><input maxlength="120" value="${esc(x.venue)}" placeholder="${x.online ? "مثلاً: اسکای‌روم" : "مثلاً: آزمایشگاه مرجع البرز"}" oninput="setSession(${i},'venue',this.value)"></div>
+        ${x.online ? "" : `<div class="form-field full"><label>نشانی</label><input maxlength="200" value="${esc(x.address)}" placeholder="خیابان، کوچه، پلاک" oninput="setSession(${i},'address',this.value)"></div>`}
+        <div class="form-field"><label>روزهای برگزاری</label><input maxlength="60" value="${esc(x.days)}" placeholder="مثلاً: شنبه و دوشنبه" oninput="setSession(${i},'days',this.value)"></div>
+        <div class="form-field"><label>ساعت</label><input maxlength="40" value="${esc(x.time)}" placeholder="مثلاً: ۱۶ تا ۱۹" oninput="setSession(${i},'time',this.value)"></div>
+        <div class="form-field"><label>تاریخ شروع *</label><input maxlength="10" value="${esc(x.start)}" placeholder="۱۴۰۵/۰۹/۱۵" oninput="setSession(${i},'start',this.value)"></div>
+        <div class="form-field"><label>ظرفیت (نفر)</label><input type="number" min="1" value="${x.seats == null ? "" : x.seats}" placeholder="20" oninput="setSession(${i},'seats',this.value)"></div>
+        <div class="form-field"><label>مبلغ این نوبت (اختیاری)</label><input type="number" min="0" step="10000" value="${x.price == null ? "" : x.price}" placeholder="خالی = قیمت دوره" oninput="setSession(${i},'price',this.value)"></div>
+      </div>
+    </div>`).join("") || `<div class="empty-inline" style="margin-bottom:10px">هنوز نوبتی ثبت نشده است.</div>`;
+}
+/* فایل اسلاید: در کتابخانه‌ی رسانه آپلود می‌شود و فقط شناسه/نشانی در پیش‌نویس می‌ماند */
+async function pickSlides(mi, li, input) {
+  const f = input.files && input.files[0]; if (!f) return;
+  if (!/\.(pdf|pptx?|odp)$/i.test(f.name)) return toast("فقط فایل PDF یا پاورپوینت (PPT، PPTX، ODP)");
+  if (f.size > 25 * 1024 * 1024) return toast("حداکثر حجم فایل ۲۵ مگابایت است");
+  const r = await busy(input.closest("label"), () => API.upload("teach/upload", f)).catch(() => null);
+  if (!r || !r.file) return;
+  D.syllabus[mi].lessons[li].file = { id: r.file.id, url: r.file.url, name: r.file.name, size: r.file.size };
+  renderSyllabus(); touch(); toast("فایل اسلاید ضمیمه شد");
 }

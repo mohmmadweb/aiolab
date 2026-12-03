@@ -4,10 +4,10 @@ document.addEventListener("DOMContentLoaded", () => {
   EX = AIO_EXAMS.find(e => e.id === Number(qs("id"))) || ((ME() && ME().myExams) || []).find(e => e.id === Number(qs("id")));
   if (!EX) { document.getElementById("intro").innerHTML = `<h2>این آزمون در دسترس نیست</h2><a class="btn btn-primary" href="${P.exams}">همه‌ی آزمون‌ها</a>`; return; }
   const l = lab(EX.authorLabId) || { name: "آیولب" };
-  document.getElementById("i-badge").textContent = EX.badge;
+  document.getElementById("i-badge").innerHTML = badgeHTML(EX.badge);
   document.getElementById("i-title").textContent = EX.title;
   document.getElementById("bc-exam").textContent = EX.title;
-  document.getElementById("i-by").textContent = "طراح آزمون: " + l.name + (l.verified ? " ✔️" : "");
+  document.getElementById("i-by").textContent = "طراح آزمون: " + (EX.by || l.name) + (!EX.by && l.verified ? " ✓" : "");
   document.getElementById("i-desc").textContent = EX.desc;
   document.getElementById("i-meta").innerHTML = `
     <div><b>${fa(EX.qCount)}</b><span>سؤال چندگزینه‌ای</span></div>
@@ -93,8 +93,8 @@ async function finishExam(auto) {
   const issuer = (lab(EX.authorLabId) || {}).name || "آیولب";
   document.getElementById("res-hero").innerHTML = passed ? `
     <div class="rh pass">
-      <div class="rh-icon">${EX.badge}</div>
-      <h1>قبول شدید! 🎉</h1>
+      <div class="rh-icon">${badgeHTML(EX.badge)}</div>
+      <h1>قبول شدید!</h1>
       <p>نمره شما <b>${fa(score)}٪</b> از حد نصاب <b>${fa(r.passScore)}٪</b></p>
       <div class="cert-strip">
         <b>گواهی «${esc(EX.title)}»</b>
@@ -105,7 +105,7 @@ async function finishExam(auto) {
       <a class="btn btn-primary" href="${P.dashboard}#certs">گواهی‌های من</a>
     </div>` : `
     <div class="rh fail">
-      <div class="rh-icon">📘</div>
+      <div class="rh-icon">${ICONS.doc}</div>
       <h1>${r.late ? "زمان آزمون به پایان رسیده بود" : "این بار نشد"}</h1>
       <p>نمره شما <b>${fa(score)}٪</b> — حد نصاب قبولی <b>${fa(r.passScore)}٪</b> است.</p>
       <p class="rh-note">این نمره در پروفایل عمومی شما نمایش داده نمی‌شود. می‌توانید پس از ${fa(EX.retakeDays || 7)} روز دوباره شرکت کنید. دوره‌های آمادگی را در آکادمی ببینید.</p>

@@ -29,8 +29,20 @@
      {
       "label": "محصولات و تجهیزات",
       "href": "/products/",
-      "desc": "کاتالوگ دستگاه، کیت و مواد مصرفی",
+      "desc": "جستجوی پارامتریک دستگاه، کیت و مواد مصرفی",
       "icon": "machine"
+     },
+     {
+      "label": "آگهی محصولات",
+      "href": "/ads/",
+      "desc": "پیشنهادهای ویژه‌ی شرکت‌ها",
+      "icon": "star"
+     },
+     {
+      "label": "یافتن تعمیرکار",
+      "href": "/products/?tab=repair",
+      "desc": "چه کسی دستگاه شما را تعمیر می‌کند؟",
+      "icon": "wrench"
      },
      {
       "label": "رتبه‌بندی مراکز",
@@ -79,6 +91,12 @@
       "href": "/courses/#paths",
       "desc": "زنجیره دوره‌ها تا یک نقش شغلی مشخص",
       "icon": "path"
+     },
+     {
+      "label": "چالش علمی",
+      "href": "/challenges/",
+      "desc": "سؤال هفتگی و ماهانه، جایزه و دیده‌شدن",
+      "icon": "star"
      }
     ]
    },
@@ -131,7 +149,7 @@
      {
       "label": "تبلیغات و همکاری",
       "href": "/advertise/",
-      "desc": "ویژه تأمین‌کنندگان تجهیزات و مواد",
+      "desc": "ویژه شرکت‌ها: تبلیغ، معرفی محصول و اسپانسری",
       "icon": "machine"
      }
     ]
@@ -150,67 +168,67 @@
     "href": "/dashboard/#resume"
    },
    {
-    "label": "آکادمی و دوره‌های آموزشی",
+    "label": "آکادمی و دوره‌ها",
     "href": "/courses/"
-   },
-   {
-    "label": "مسیرهای یادگیری تخصصی",
-    "href": "/courses/#paths"
    },
    {
     "label": "آزمون و گواهینامه",
     "href": "/exams/"
    },
    {
-    "label": "مصاحبه تخصصی و توصیه‌نامه",
-    "href": "/services/#interview"
+    "label": "چالش علمی هفتگی و ماهانه",
+    "href": "/challenges/"
    },
    {
     "label": "مشاوره شغلی",
     "href": "/services/#advice"
-   },
-   {
-    "label": "راهنمای مسیر شغلی",
-    "href": "/magazine/"
    }
   ]
  },
  "footer_2": {
-  "name": "کارفرمایان",
+  "name": "آزمایشگاه‌ها، شرکت‌ها و آموزش",
   "items": [
    {
     "label": "ثبت آگهی استخدام",
-    "href": "/login/?role=employer"
+    "href": "/login/?role=lab"
    },
    {
-    "label": "جستجوی بانک رزومه",
+    "label": "بانک رزومه",
     "href": "/employer/#resumes"
    },
    {
-    "label": "تعرفه‌ها و اشتراک",
-    "href": "/employer/#pricing"
+    "label": "ثبت شرکت و محصولات",
+    "href": "/register/?role=company"
    },
    {
-    "label": "تطبیق هوشمند",
-    "href": "/talent/"
+    "label": "آگهی محصولات شرکت‌ها",
+    "href": "/ads/"
    },
    {
-    "label": "خدمات استخدام کامل",
-    "href": "/services/#hiring"
+    "label": "یافتن تعمیرکار دستگاه",
+    "href": "/products/?tab=repair"
    },
    {
-    "label": "برند کارفرمایی",
-    "href": "/services/#branding"
+    "label": "تدریس در آیولب",
+    "href": "/register/?role=teacher"
    },
    {
-    "label": "تبلیغات و اسپانسری",
-    "href": "/advertise/"
+    "label": "تعرفه‌ها",
+    "href": "/pricing/"
    }
   ]
  },
  "footer_3": {
   "name": "آیولب",
   "items": [
+   {
+    "label": "درباره ما",
+    "href": "/about/"
+   },
+   {
+    "label": "تماس با ما",
+    "href": "/contact/"
+   },
    {
     "label": "سؤالات پرتکرار",
     "href": "/faq/"
@@ -220,36 +238,12 @@
     "href": "/services/"
    },
    {
-    "label": "تعرفه‌ها و اشتراک",
-    "href": "/pricing/"
-   },
-   {
     "label": "گزارش بازار کار",
     "href": "/reports/"
    },
    {
-    "label": "رتبه‌بندی مراکز",
-    "href": "/ranking/"
-   },
-   {
-    "label": "شرکت‌ها و محصولات",
-    "href": "/companies/"
-   },
-   {
-    "label": "در آزمایشگاه چه می‌گذرد؟",
+    "label": "مجله آیولب",
     "href": "/magazine/"
-   },
-   {
-    "label": "جامعه آزمایشگاهی",
-    "href": "/community/"
-   },
-   {
-    "label": "درباره ما",
-    "href": "/about/"
-   },
-   {
-    "label": "تماس با ما",
-    "href": "/contact/"
    }
   ]
  }

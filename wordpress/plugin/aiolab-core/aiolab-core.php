@@ -18,6 +18,8 @@ define('AIO_URL', plugin_dir_url(__FILE__));
 foreach ([
     'helpers', 'jalali', 'roles', 'cpt', 'fields', 'schemas', 'settings', 'admin',
     'reviews', 'notify', 'channels', 'data', 'me', 'academy', 'payments', 'rest', 'talent', 'pipeline', 'cron', 'comingsoon', 'importer', 'talent-import',
+    /* ۱۴۰۵/۰۹: چهار پرسونا — طبقه‌بندی و نقش‌ها، بازار (شرکت/آزمایشگاه)، آموزشگاه و چالش، استخدام */
+    'personas', 'taxonomy', 'market', 'teach', 'challenges', 'hiring',
 ] as $f) {
     require_once AIO_DIR . "inc/$f.php";
 }

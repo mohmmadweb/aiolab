@@ -9,6 +9,7 @@ function aio_register_roles(): void
         'aio_volunteer' => 'داوطلب',
         'aio_employer'  => 'کارفرما',
         'aio_supplier'  => 'تأمین‌کننده',
+        'aio_teacher'   => 'آموزشگاه',
     ];
     foreach ($roles as $slug => $label) {
         if (!get_role($slug)) add_role($slug, $label, ['read' => true]);
@@ -20,7 +21,7 @@ add_action('admin_init', function () {
     if (wp_doing_ajax() || !is_user_logged_in()) return;
     if (current_user_can('edit_posts')) return;
     $role = aio_user_role();
-    $to = $role === 'employer' ? aio_page_url('employer') : ($role === 'supplier' ? aio_page_url('advertise') : aio_page_url('dashboard'));
+    $to = aio_persona_home($role);
     wp_safe_redirect($to);
     exit;
 });
@@ -38,7 +39,7 @@ add_filter('login_redirect', function ($redirect_to, $requested, $user) {
     if (user_can($user, 'edit_posts')) return $redirect_to ?: admin_url();
     $role = aio_user_role($user);
     if ($requested && strpos($requested, 'wp-admin') === false) return $requested;
-    return $role === 'employer' ? aio_page_url('employer') : ($role === 'supplier' ? aio_page_url('advertise') : aio_page_url('dashboard'));
+    return aio_persona_home($role);
 }, 10, 3);
 
 /* ستون نقش آیولب و تلفن در فهرست کاربران */

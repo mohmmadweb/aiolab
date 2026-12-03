@@ -9,7 +9,7 @@ import json, re, pathlib
 from html.parser import HTMLParser
 import sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-from page_patches import apply_patches
+from page_patches import apply_patches, FAILED
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = ROOT / "wordpress"
@@ -24,12 +24,15 @@ TITLES = {
     "reports": "گزارش بازار کار", "advertise": "تبلیغات و همکاری", "about": "درباره ما", "contact": "تماس با ما", "login": "ورود",
     "register": "ثبت‌نام", "404": "صفحه پیدا نشد",
     "companies": "شرکت‌ها", "products": "محصولات و تجهیزات", "product": "قالب صفحه‌ی محصول", "talent": "مرکز تطبیق هوشمند",
+    "challenges": "چالش علمی", "teach": "پنل آموزشگاه", "ads": "آگهی محصولات و خدمات",
 }
 ORDER = list(TITLES)
 TPL = {"job", "lab", "course", "exam", "path", "learn", "product"}
 MAPS = {"labs", "lab", "employer", "companies"}
 # اجزای مشترک دمو و وردپرس — عیناً کپی می‌شوند تا یک منبع حقیقت بماند
-SHARED = ["css/style.css", "js/match.js", "js/talent-ui.js", "js/resume-builder.js", "js/talent-center.js", "js/employer-talent.js"]
+SHARED = ["css/style.css", "js/match.js", "js/talent-ui.js", "js/resume-builder.js", "js/talent-center.js", "js/employer-talent.js",
+          # ۱۴۰۵/۰۹ — با آداپتور سرور در وردپرس (MK_ADAPTER / CH_ADAPTER / ACAD_ADAPTER)
+          "js/marketplace.js", "js/challenges.js", "js/academy-extra.js"]
 
 
 def role_of(name):
@@ -143,9 +146,14 @@ def main():
             item["children"] = [{"label": c["label"], "href": conv(c["href"]), "desc": c.get("desc", ""), "icon": c.get("icon", "")} for c in it["children"]]
         menus["primary"]["items"].append(item)
     for k, col in enumerate(data["f"]):
-        menus[f"footer_{k + 1}"] = {"name": col["title"], "items": [{"label": l, "href": conv(h)} for h, l in col["links"]]}
+        # لینک‌های مخصوص دمو (پنل مدیریت دمو) در سایت اصلی نیستند؛ مدیریت سایت = پیشخوان وردپرس
+        menus[f"footer_{k + 1}"] = {"name": col["title"], "items": [{"label": l, "href": conv(h)} for h, l in col["links"] if not h.startswith("admin.html")]}
     (OUT / "plugin/aiolab-core/data/menus.json").write_text(json.dumps(menus, ensure_ascii=False, indent=1))
     print(len(pages), "pages;", sum(p["content"].count("<!-- wp:html -->") for p in pages), "blocks")
 
 
 main()
+
+if FAILED:
+    print("وصله‌های ناموفق:\n  " + "\n  ".join(FAILED))
+    raise SystemExit(1)

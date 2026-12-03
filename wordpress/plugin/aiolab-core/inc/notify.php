@@ -8,13 +8,13 @@ function aio_admin_email(): string
 }
 
 /** افزودن اعلان به صندوق کاربر (حداکثر ۶۰ مورد آخر) و در صورت نیاز ایمیل */
-function aio_notify(int $uid, string $text, string $link = '', string $from = 'آیولب', bool $email = false, string $icon = '🔔'): void
+function aio_notify(int $uid, string $text, string $link = '', string $from = 'آیولب', bool $email = false, string $icon = ''): void
 {
     if (!$uid) return;
     /* اقدام‌های حساب‌های تستی (example.com) برای هیچ‌کس ایمیل نمی‌سازد */
     if ($email && is_user_logged_in() && aio_is_test_email((string) wp_get_current_user()->user_email)) $email = false;
     $list = (array) aio_umeta($uid, 'notices', []);
-    array_unshift($list, ['id' => uniqid('n'), 'from' => $from, 'text' => wp_strip_all_tags($text), 'link' => $link, 'icon' => $icon,
+    array_unshift($list, ['id' => uniqid('n'), 'from' => $from, 'text' => aio_no_emoji(wp_strip_all_tags($text)), 'link' => $link, 'icon' => '',
         'time' => aio_jdate('Y/m/d H:i'), 'ts' => time(), 'unread' => true]);
     aio_set_umeta($uid, 'notices', array_slice($list, 0, 60));
     if ($email) {
@@ -67,7 +67,7 @@ add_action('transition_post_status', function ($new, $old, $post) {
         aio_notify_admin("$label جدید در انتظار بررسی", '<p>' . esc_html($label . ' «' . $post->post_title . '» برای بررسی ارسال شد.') . '</p><p><a class="btn" href="' . esc_url(admin_url('post.php?action=edit&post=' . $post->ID)) . '">بررسی در پیشخوان</a></p>');
     }
     if ($new === 'publish' && in_array($old, ['pending', 'draft'], true) && $author && !user_can($author, 'edit_posts')) {
-        aio_notify($author, "$label «{$post->post_title}» تأیید و منتشر شد ✓", get_permalink($post), 'آیولب', true, '✅');
+        aio_notify($author, "$label «{$post->post_title}» تأیید و منتشر شد ✓", get_permalink($post), 'آیولب', true, '');
     }
     if ($new === 'publish' && $post->post_type === 'aio_job' && $old !== 'publish') {
         do_action('aio_job_published', $post->ID);

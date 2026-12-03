@@ -13,8 +13,8 @@ const CH_PERIODS = { weekly: "هفتگی", monthly: "ماهانه" };
 const CH_STATUS = { open: "در حال برگزاری", judging: "در حال داوری", closed: "پایان‌یافته" };
 
 /* هر چالش را یک «آموزشگاه» طراحی می‌کند (owner = نام حساب آموزشگاه)؛ شرکت/آزمایشگاه فقط اسپانسر می‌شوند */
-const AIO_CH_OWNERS = { 31: "دکتر مریم احمدی", 32: "آموزشگاه علوم آزمایشگاهی پویا", 23: "دکتر مریم احمدی", 21: "آموزشگاه علوم آزمایشگاهی پویا", 22: "دکتر مریم احمدی" };
-const AIO_CHALLENGES = [
+const CH_SAMPLE_OWNERS = { 31: "دکتر مریم احمدی", 32: "آموزشگاه علوم آزمایشگاهی پویا", 23: "دکتر مریم احمدی", 21: "آموزشگاه علوم آزمایشگاهی پویا", 22: "دکتر مریم احمدی" };
+const CH_SAMPLE_CHALLENGES = [
   { id: 31, period: "weekly", status: "open", group: "hematology", title: "تالاسمی مینور یا فقر آهن؟",
     question: "در CBC یک خانم ۲۶ ساله این مقادیر گزارش شده است:\nRBC = ۵٫۹ میلیون در میکرولیتر، Hb = ۱۱٫۲، MCV = ۷۲ فمتولیتر، MCH = ۲۲، RDW = ۱۴٪.\n\n۱) شاخص Mentzer را محاسبه کنید و بگویید بیشتر به نفع کدام تشخیص است.\n۲) دو آزمایش تکمیلی برای قطعی کردن تشخیص پیشنهاد دهید و دلیل هرکدام را بنویسید.\n۳) در لام خون محیطی انتظار دیدن چه یافته‌هایی را دارید؟",
     hint: "پاسخ کوتاه و مستدل؛ حداکثر ۳۰۰ کلمه.", image: "نمونه‌ی لام خون محیطی (تصویر پیوست)",
@@ -48,7 +48,7 @@ const AIO_CHALLENGES = [
 ];
 
 /* پاسخ‌های نمونه برای صفحه‌ی داوری مدیر */
-const AIO_CH_SUBMISSIONS = {
+const CH_SAMPLE_SUBS = {
   23: [
     { name: "کیان باقری", candidateId: 109, answer: "باند ۵۰ جفت‌بازی در کنترل منفی = دایمر پرایمر. کاهش غلظت پرایمر، افزایش دمای اتصال و استفاده از Hot-start. اسمیر: DNA الگوی زیاد یا سیکل‌های زیاد؛ رقیق‌سازی الگو و کاهش تعداد سیکل." },
     { name: "پارسا ملکی", candidateId: 111, answer: "دایمر پرایمر؛ طراحی دوباره‌ی پرایمر با ابزار Primer-BLAST. اسمیر به‌خاطر تخریب DNA." },
@@ -68,73 +68,109 @@ const _chOrg = id => (id && typeof orgFull === "function") ? orgFull(id) : null;
 const _chGroup = id => { const d = (typeof AIO_DEPARTMENTS !== "undefined") && AIO_DEPARTMENTS.find(x => x.id === id); return d ? d.name : (id || "عمومی"); };
 const _chCand = id => (id && typeof aioCandidates === "function") ? aioCandidates().find(c => c.id === id) : null;
 
-function challenges() {
-  const over = Store.get("ch_admin", {}), wins = Store.get("ch_winners", {});
-  const base = AIO_CHALLENGES.map(c => Object.assign({}, c, over[c.id] || {}));
-  const added = Object.values(over).filter(o => !AIO_CHALLENGES.some(c => c.id === o.id));
-  return [...base, ...added].map(c => {
-    const x = Object.assign({}, c);
-    if (wins[x.id] && wins[x.id].length) { x.winners = wins[x.id]; x.status = "closed"; }
-    const mine = myEntry(x.id);
-    x.participantsShown = (+x.participants || 0) + (mine && mine.text ? 1 : 0);
-    return x;
-  });
-}
-const challenge = id => challenges().find(c => c.id === +id) || null;
+/* آداپتور ذخیره‌سازی: دمو = نمونه‌ها + حافظه‌ی مرورگر؛ وردپرس = داده‌ی سرور (AIO_CHALLENGES) و API (window.CH_ADAPTER پیش از این فایل).
+   متدهای نوشتنی می‌توانند Promise برگردانند. */
+const CH = Object.assign({
+  list() {
+    const src = typeof AIO_CHALLENGES !== "undefined" ? AIO_CHALLENGES : CH_SAMPLE_CHALLENGES;
+    const over = Store.get("ch_admin", {}), wins = Store.get("ch_winners", {});
+    const base = src.map(c => Object.assign({}, c, over[c.id] || {}));
+    const added = Object.values(over).filter(o => !src.some(c => c.id === o.id));
+    return [...base, ...added].map(c => {
+      const x = Object.assign({}, c);
+      if (wins[x.id] && wins[x.id].length) { x.winners = wins[x.id]; x.status = "closed"; }
+      const mine = myEntry(x.id);
+      x.participantsShown = (+x.participants || 0) + (mine && mine.text ? 1 : 0);
+      return x;
+    });
+  },
+  entries: () => Store.get("ch_answers", {}),
+  saveEntry(id, patch) {
+    const all = Store.get("ch_answers", {});
+    all[id] = Object.assign({}, all[id] || {}, patch);
+    Store.set("ch_answers", all);
+    return all[id];
+  },
+  /* پرداخت آزمایشی ورودیه: سفارش «پرداخت‌شده» در سفارش‌های من */
+  pay(id) {
+    const c = challenge(id); if (!c) return null;
+    if (typeof MyOrders !== "undefined") MyOrders.add({ code: "CH-" + c.id, title: "ورودیه چالش «" + c.title + "»", price: c.fee, unit: "چالش " + CH_PERIODS[c.period], date: "امروز", status: "paid" });
+    return CH.saveEntry(id, { paid: true, paidAt: "امروز", name: (Auth.user || {}).name || "" });
+  },
+  submit(id, text) {
+    const t = String(text || "").trim();
+    if (t.length < 20) throw new Error("پاسخ خیلی کوتاه است (حداقل ۲۰ نویسه)");
+    const e = myEntry(id);
+    if (!e || !e.paid) throw new Error("ابتدا ورودیه را پرداخت کنید");
+    return CH.saveEntry(id, { text: t.slice(0, 4000), submittedAt: new Date().toLocaleDateString("fa-IR"), name: (Auth.user || {}).name || "" });
+  },
+  /* پاسخ‌های یک چالش برای داوری (نمونه + پاسخ کاربر فعلی دمو) */
+  submissions(id) {
+    const list = (CH_SAMPLE_SUBS[id] || []).map((s, i) => Object.assign({ key: "s" + i }, s));
+    const mine = myEntry(id);
+    if (mine && mine.text) list.push({ key: "me", name: mine.name || "کاربر فعلی", answer: mine.text, self: true });
+    return list;
+  },
+  saveChallenge(c) { const o = Store.get("ch_admin", {}); o[c.id] = c; Store.set("ch_admin", o); },
+  publishWinners(id, wins) { const w = Store.get("ch_winners", {}); w[id] = wins; Store.set("ch_winners", w); },
+  sponsorAll: () => Store.get("ch_sponsor_req", []),
+  sponsorAdd(r) { return Store.push("ch_sponsor_req", Object.assign({ id: Date.now(), challengeId: null, status: "pending", date: new Date().toLocaleDateString("fa-IR") }, r)); },
+  sponsorSet(id, patch) { const a = CH.sponsorAll(), i = a.findIndex(x => x.id === id); if (i >= 0) { a[i] = Object.assign(a[i], patch); Store.set("ch_sponsor_req", a); } return a[i]; },
+  /* تأیید یا رد درخواست اسپانسری؛ تأیید = اتصال اسپانسر و جایزه به چالش */
+  sponsorDecide(id, chId, approve) {
+    const r = CH.sponsorAll().find(x => x.id === id); if (!r) return;
+    if (!approve) return CH.sponsorSet(id, { status: "rejected" });
+    const c = challenge(chId); if (!c) return;
+    delete c.participantsShown;
+    c.sponsorOrgId = +r.orgId; c.prizeAmount = Math.max(+c.prizeAmount || 0, +r.amount);
+    c.prize = _chFa(r.amount) + " تومان" + (r.prizeText ? " + " + r.prizeText : "");
+    CH.saveChallenge(c); return CH.sponsorSet(id, { status: "approved", challengeId: chId });
+  },
+  ownerOf: c => c.owner || CH_SAMPLE_OWNERS[c.id] || "آکادمی آیولب",
+  /* لینک صفحه‌ها (وردپرس نشانی‌های خودش را می‌دهد) */
+  url: (page, hash) => page + ".html" + (hash ? "#" + hash : "")
+}, (typeof window !== "undefined" && window.CH_ADAPTER) || {});
+
+function challenges() { return CH.list(); }
+const challenge = id => challenges().find(c => String(c.id) === String(id)) || null;
 const openChallenges = () => challenges().filter(c => c.status === "open");
 const pastChallenges = () => challenges().filter(c => c.status !== "open").sort((a, b) => b.id - a.id);
-function myEntry(id) { return Store.get("ch_answers", {})[id] || null; }
-function _saveEntry(id, patch) {
-  const all = Store.get("ch_answers", {});
-  all[id] = Object.assign({}, all[id] || {}, patch);
-  Store.set("ch_answers", all);
-  return all[id];
-}
-/* پرداخت آزمایشی ورودیه: سفارش «پرداخت‌شده» در سفارش‌های من */
-function payChallengeFee(id) {
-  const c = challenge(id); if (!c) return null;
-  if (typeof MyOrders !== "undefined") MyOrders.add({ code: "CH-" + c.id, title: "ورودیه چالش «" + c.title + "»", price: c.fee, unit: "چالش " + CH_PERIODS[c.period], date: "امروز", status: "paid" });
-  return _saveEntry(id, { paid: true, paidAt: "امروز", name: (Auth.user || {}).name || "" });
-}
-function submitAnswer(id, text) {
-  const t = String(text || "").trim();
-  if (t.length < 20) throw new Error("پاسخ خیلی کوتاه است (حداقل ۲۰ نویسه)");
-  const e = myEntry(id);
-  if (!e || !e.paid) throw new Error("ابتدا ورودیه را پرداخت کنید");
-  return _saveEntry(id, { text: t.slice(0, 4000), submittedAt: new Date().toLocaleDateString("fa-IR"), name: (Auth.user || {}).name || "" });
-}
+function myEntry(id) { return CH.entries()[id] || null; }
+function payChallengeFee(id) { return CH.pay(id); }
+function submitAnswer(id, text) { return CH.submit(id, text); }
+
 /* محل کار فعلی یک برنده (مثل لینکدین) برای دیده شدن */
 function challengeWinnerOrg(w) {
-  if (w.orgName) return { name: w.orgName, id: w.orgId || null };
+  if (w.orgName) return { name: w.orgName, id: w.orgId || null, url: w.orgUrl || "" };
   const c = _chCand(w.candidateId); if (!c) return null;
   const cur = (c.experience || []).find(x => !x.end) || (c.experience || [])[0];
   return cur ? { name: cur.orgName, id: cur.orgId || null } : null;
 }
 
 const sponsorRequests = {
-  all: () => Store.get("ch_sponsor_req", []),
-  add(r) { return Store.push("ch_sponsor_req", Object.assign({ id: Date.now(), challengeId: null, status: "pending", date: new Date().toLocaleDateString("fa-IR") }, r)); },
-  set(id, patch) { const a = sponsorRequests.all(), i = a.findIndex(x => x.id === id); if (i >= 0) { a[i] = Object.assign(a[i], patch); Store.set("ch_sponsor_req", a); } return a[i]; },
-  ofOrg: orgId => sponsorRequests.all().filter(r => +r.orgId === +orgId)
+  all: () => CH.sponsorAll(),
+  add: r => CH.sponsorAdd(r),
+  set: (id, patch) => CH.sponsorSet(id, patch),
+  ofOrg: orgId => CH.sponsorAll().filter(r => +r.orgId === +orgId)
 };
 
 /* ---------- قطعه‌های نمایشی مشترک ---------- */
 const CH_MEDALS = ["", "۱", "۲", "۳"];
 function challengeSponsorHTML(c, compact) {
   const o = _chOrg(c.sponsorOrgId);
-  if (!o) return compact ? "" : `<div class="ch-sponsor none">جایزه‌ی این چالش را آیولب تأمین کرده است · <a href="employer.html#sponsor">اسپانسر چالش بعدی شوید</a></div>`;
-  return `<a class="ch-sponsor" href="lab.html?id=${o.id}"><span class="ch-sp-logo" style="background:${_chE(o.color || "#0d9488")}">${_chE(o.name.replace(/^(شرکت|آزمایشگاه)\s*/, "").charAt(0))}</span>
+  if (!o) return compact ? "" : `<div class="ch-sponsor none">جایزه‌ی این چالش را آیولب تأمین کرده است · <a href="${CH.url("employer", "sponsor")}">اسپانسر چالش بعدی شوید</a></div>`;
+  return `<a class="ch-sponsor" href="${_chE(o.url || "lab.html?id=" + o.id)}"><span class="ch-sp-logo" style="background:${_chE(o.color || "#0d9488")}">${_chE(o.name.replace(/^(شرکت|آزمایشگاه)\s*/, "").charAt(0))}</span>
     <span><small>اسپانسر${compact ? "" : " این چالش"}</small><b>${_chE(o.name)}</b></span></a>`;
 }
 function challengeCardHTML(c) {
   const o = _chOrg(c.sponsorOrgId);
-  return `<a class="ch-card" href="challenges.html#ch-${c.id}">
+  return `<a class="ch-card" href="${CH.url("challenges", "ch-" + c.id)}">
     <div class="job-meta"><span class="chip ${c.period === "weekly" ? "teal" : "violet"}">چالش ${CH_PERIODS[c.period]}</span><span class="chip">${_chE(_chGroup(c.group))}</span>
       ${c.status === "open" ? `<span class="chip amber">${c.daysLeft > 0 ? _chFa(c.daysLeft) + " روز مانده" : "آخرین روز"}</span>` : `<span class="chip">${CH_STATUS[c.status]}</span>`}</div>
     <h3>${_chE(c.title)}</h3>
     <p>${_chE(String(c.question).split("\n")[0].slice(0, 120))}…</p>
     <div class="ch-card-foot"><span>${_chE(c.prize)}</span><span>${_chFa(c.participantsShown || c.participants || 0)} شرکت‌کننده</span></div>
-    <small class="muted">طراح: ${_chE(c.owner || AIO_CH_OWNERS[c.id] || "آکادمی آیولب")}${o ? " · با حمایت " + _chE(o.name) : ""}</small>
+    <small class="muted">طراح: ${_chE(CH.ownerOf(c))}${o ? " · با حمایت " + _chE(o.name) : ""}</small>
   </a>`;
 }
 function challengeWinnersHTML(c) {
@@ -142,7 +178,7 @@ function challengeWinnersHTML(c) {
     const org = challengeWinnerOrg(w);
     return `<div class="ch-winner">
       <span class="ch-medal">${CH_MEDALS[w.rank] || _chFa(w.rank)}</span>
-      <div class="ch-w-body"><b>${_chE(w.name)}</b>${org ? ` · <span class="muted">${org.id ? `<a href="lab.html?id=${org.id}">${_chE(org.name)}</a>` : _chE(org.name)}</span>` : ""}${w.score ? ` <span class="chip sm">امتیاز ${_chFa(w.score)}</span>` : ""}
+      <div class="ch-w-body"><b>${_chE(w.name)}</b>${org ? ` · <span class="muted">${org.id ? `<a href="${_chE(org.url || "lab.html?id=" + org.id)}">${_chE(org.name)}</a>` : _chE(org.name)}</span>` : ""}${w.score ? ` <span class="chip sm">امتیاز ${_chFa(w.score)}</span>` : ""}
         <details><summary>${_chE(String(w.answer).slice(0, 110))}${String(w.answer).length > 110 ? "…" : ""}</summary><p>${_chE(w.answer)}</p></details></div>
     </div>`;
   }).join("") || '<div class="empty-inline">برندگان هنوز اعلام نشده‌اند.</div>';
@@ -162,10 +198,10 @@ function _chModal(html) {
 const ChallengeMine = {
   mount(el) {
     if (!el) return;
-    const all = Store.get("ch_answers", {});
+    const all = CH.entries();
     const rows = Object.keys(all).map(id => ({ c: challenge(id), e: all[id] })).filter(x => x.c);
     if (!rows.length) {
-      el.innerHTML = `<div class="empty-inline">هنوز در چالشی شرکت نکرده‌اید. <a href="challenges.html">چالش‌های این هفته و این ماه</a></div>`;
+      el.innerHTML = `<div class="empty-inline">هنوز در چالشی شرکت نکرده‌اید. <a href="${CH.url("challenges")}">چالش‌های این هفته و این ماه</a></div>`;
       return;
     }
     const me = (Auth.user || {}).name;
@@ -176,7 +212,7 @@ const ChallengeMine = {
         : c.status === "closed" ? `<span class="chip">پایان‌یافته</span>` : `<span class="chip sky">در انتظار داوری</span>`;
       return `<div class="order-item"><span class="oi-code">${CH_PERIODS[c.period]}</span>
         <div class="oi-body"><b>${_chE(c.title)}</b><small>${e.submittedAt ? "ارسال: " + _chE(e.submittedAt) : "ورودیه پرداخت شد"} · مهلت ${_chE(c.deadline)}</small></div>
-        ${st}<a class="btn btn-sm btn-outline" href="challenges.html#ch-${c.id}">مشاهده</a></div>`;
+        ${st}<a class="btn btn-sm btn-outline" href="${CH.url("challenges", "ch-" + c.id)}">مشاهده</a></div>`;
     }).join("")}</div>`;
   }
 };
@@ -218,9 +254,8 @@ const ChallengeSponsor = {
       if (!org) return toast("ابتدا سازمان خود را ثبت کنید");
       if (!v("challengeId")) return toast("چالشی را که می‌خواهید اسپانسرش شوید انتخاب کنید (تعریف چالش فقط با آموزشگاه‌هاست)");
       if (!amount || amount < 500000) return toast("مبلغ جایزه را وارد کنید (حداقل ۵۰۰ هزار تومان)");
-      sponsorRequests.add({ challengeId: v("challengeId") ? +v("challengeId") : null, orgId: org.id, orgName: org.name, amount, group: v("group"), prizeText: v("prizeText").trim(), note: v("note").trim() });
-      toast("درخواست اسپانسری ثبت شد ✓ پس از بررسی با شما تماس می‌گیریم");
-      draw();
+      Promise.resolve(sponsorRequests.add({ challengeId: v("challengeId") ? +v("challengeId") : null, orgId: org.id, orgName: org.name, amount, group: v("group"), prizeText: v("prizeText").trim(), note: v("note").trim() }))
+        .then(() => { toast("درخواست اسپانسری ثبت شد ✓ پس از بررسی با شما تماس می‌گیریم"); draw(); }, err => toast((err && err.message) || "خطا"));
     };
     draw();
   }
@@ -232,21 +267,19 @@ const ChallengeAdmin = {
   mount(el, opts) {
     if (!el) return;
     opts = opts || {};
-    const own = c => !opts.owner || (c.owner || AIO_CH_OWNERS[c.id]) === opts.owner;
+    /* مالکیت: وردپرس با ownerId (شناسه‌ی کاربر)، دمو با نام */
+    const scoped = !!(opts.owner || opts.ownerId);
+    const own = c => !scoped || (opts.ownerId ? +c.ownerId === +opts.ownerId : CH.ownerOf(c) === opts.owner);
     let view = "list", cur = null;
     const orgs = () => (typeof AIO_LABS !== "undefined" ? AIO_LABS : []).map(l => [l.id, l.name]);
-    const saveOver = c => { const o = Store.get("ch_admin", {}); o[c.id] = c; Store.set("ch_admin", o); };
-    const subsOf = id => {
-      const list = (AIO_CH_SUBMISSIONS[id] || []).map((s, i) => Object.assign({ key: "s" + i }, s));
-      const mine = myEntry(id);
-      if (mine && mine.text) list.push({ key: "me", name: mine.name || "کاربر فعلی", answer: mine.text, self: true });
-      return list;
-    };
+    const subsOf = id => CH.submissions(id) || [];
+    /* اجرای عمل (همگام یا Promise) و سپس بازسازی */
+    const run = (fn, ok) => Promise.resolve().then(fn).then(() => { if (ok) toast(ok); view = "list"; draw(); }, err => toast((err && err.message) || "خطا"));
     const blank = () => ({ id: 100 + Date.now() % 100000, period: "weekly", status: "open", group: "biochemistry", title: "", question: "", hint: "", image: "",
-      fee: 20000, prize: "", prizeAmount: 0, sponsorOrgId: null, opens: "", deadline: "", daysLeft: 7, participants: 0, winners: [], owner: opts.owner || "" });
+      fee: 20000, prize: "", prizeAmount: 0, sponsorOrgId: null, opens: "", deadline: "", daysLeft: 7, participants: 0, winners: [], owner: opts.owner || "", isNew: true });
 
     function list() {
-      const reqs = sponsorRequests.all().slice().reverse().filter(r => !opts.owner || (r.challengeId && own(challenge(r.challengeId) || {})));
+      const reqs = sponsorRequests.all().slice().reverse().filter(r => !scoped || (r.challengeId && own(challenge(r.challengeId) || {})));
       return `<div class="syllabus-head" style="margin-bottom:12px"><div><h2 style="margin:0">چالش‌ها</h2><p class="muted" style="font-size:13px">سؤال هفتگی/ماهانه، ورودیه، جایزه، اسپانسر و داوری برترین پاسخ‌ها</p></div>
         <button type="button" class="btn btn-primary btn-sm" data-a="new">+ چالش جدید</button></div>
       <div class="table-wrap"><table class="data"><thead><tr><th>عنوان</th><th>دوره</th><th>وضعیت</th><th>شرکت‌کننده</th><th>اسپانسر</th><th></th></tr></thead><tbody>
@@ -273,7 +306,7 @@ const ChallengeAdmin = {
         ${f("period", "دوره", sel("period", Object.entries(CH_PERIODS)))}
         ${f("status", "وضعیت", sel("status", Object.entries(CH_STATUS)))}
         ${f("group", "حوزه", sel("group", (typeof AIO_DEPARTMENTS !== "undefined" ? AIO_DEPARTMENTS : []).map(d => [d.id, d.name])))}
-        ${opts.owner ? "" : f("sponsorOrgId", "اسپانسر", sel("sponsorOrgId", [["", "بدون اسپانسر (آیولب)"], ...orgs()]))}
+        ${scoped ? "" : f("sponsorOrgId", "اسپانسر", sel("sponsorOrgId", [["", "بدون اسپانسر (آیولب)"], ...orgs()]))}
         ${f("question", "متن سؤال *", `<textarea rows="6" data-f="question" maxlength="3000">${_chE(c.question)}</textarea>`, true)}
         ${f("hint", "راهنمای پاسخ", inp("hint", "text", 'maxlength="200"'), true)}
         ${f("image", "شرح تصویر پیوست (اختیاری)", inp("image", "text", 'maxlength="120"'), true)}
@@ -311,32 +344,26 @@ const ChallengeAdmin = {
         el.querySelectorAll("[data-f]").forEach(i => { const k = i.dataset.f; cur[k] = ["fee", "prizeAmount", "daysLeft", "participants"].includes(k) ? (+i.value || 0) : (k === "sponsorOrgId" ? (i.value ? +i.value : null) : i.value.trim()); });
         if (!cur.title || !cur.question || !cur.prize) return toast("عنوان، متن سؤال و متن جایزه لازم است");
         delete cur.participantsShown;
-        saveOver(cur); toast("چالش ذخیره شد ✓"); view = "list";
+        return run(() => CH.saveChallenge(cur), "چالش ذخیره شد ✓");
       }
       else if (a === "publish") {
         const subs = subsOf(cur.id), wins = [];
         el.querySelectorAll(".ch-sub").forEach(row => {
           const r = +row.querySelector("[data-rank]").value; if (!r) return;
           const s = subs.find(x => x.key === row.dataset.key);
-          wins.push({ rank: r, name: s.name, candidateId: s.candidateId || null, answer: s.answer, score: +row.querySelector("[data-score]").value || null, self: !!s.self });
+          wins.push({ key: s.key, rank: r, name: s.name, candidateId: s.candidateId || null, answer: s.answer, score: +row.querySelector("[data-score]").value || null, self: !!s.self });
         });
         const ranks = wins.map(w => w.rank);
         if (!wins.length) return toast("حداقل یک پاسخ را رتبه‌بندی کنید");
         if (new Set(ranks).size !== ranks.length) return toast("هر رتبه فقط به یک پاسخ داده شود");
-        const w = Store.get("ch_winners", {}); w[cur.id] = wins.sort((x, y) => x.rank - y.rank); Store.set("ch_winners", w);
-        toast("برترین پاسخ‌ها منتشر شد ✓"); view = "list";
+        return run(() => CH.publishWinners(cur.id, wins.sort((x, y) => x.rank - y.rank)), "برترین پاسخ‌ها منتشر شد ✓");
       }
       else if (a === "approve" || a === "reject") {
         const r = sponsorRequests.all().find(x => x.id === id); if (!r) return;
-        if (a === "reject") { sponsorRequests.set(id, { status: "rejected" }); toast("درخواست رد شد"); }
-        else {
-          const chId = +(el.querySelector(`[data-attach="${id}"]`) || {}).value || +r.challengeId;
-          if (!chId) return toast("ابتدا چالش موردنظر را انتخاب کنید");
-          const c = challenge(chId); delete c.participantsShown;
-          c.sponsorOrgId = +r.orgId; c.prizeAmount = Math.max(+c.prizeAmount || 0, +r.amount);
-          c.prize = _chFa(r.amount) + " تومان" + (r.prizeText ? " + " + r.prizeText : "");
-          saveOver(c); sponsorRequests.set(id, { status: "approved", challengeId: chId }); toast("اسپانسر به چالش متصل شد ✓");
-        }
+        if (a === "reject") return run(() => CH.sponsorDecide(id, 0, false), "درخواست رد شد");
+        const chId = +(el.querySelector(`[data-attach="${id}"]`) || {}).value || +r.challengeId;
+        if (!chId) return toast("ابتدا چالش موردنظر را انتخاب کنید");
+        return run(() => CH.sponsorDecide(id, chId, true), "اسپانسر به چالش متصل شد ✓");
       }
       draw();
     };

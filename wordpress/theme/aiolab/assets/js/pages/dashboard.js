@@ -1,12 +1,16 @@
 /* داشبورد کارجو / داوطلب — همه‌ی داده‌ها از AIO_ME و ذخیره با API */
+/* بخش‌های جریان‌های تازه (آگهی آماده به کار، چالش‌های من، …) در فایل‌های جدا: window.DASH_SECTIONS.push(ctx => {...}) */
+window.DASH_SECTIONS = window.DASH_SECTIONS || [];
 const NAV_ITEMS = [
   ["overview", "پیشخوان", "home"],
   ["resume", "رزومه حرفه‌ای من", "doc"],
+  ["otwad", "آگهی آماده به کار", "send"],
   ["matches", "پوزیشن‌های مناسب من", "path"],
   ["applications", "درخواست‌های من", "send"],
   ["alerts", "هشدارهای شغلی", "bell"],
   ["courses", "دوره‌های من", "grad"],
   ["certs", "گواهی و خودارزیابی", "shield"],
+  ["challenges", "چالش‌های علمی من", "trophy"],
   ["saved", "آگهی‌های ذخیره‌شده", "bookmark"],
   ["career", "مسیر ارتقاء شغلی", "path"],
   ["services", "خدمات ویژه من", "briefcase"],
@@ -43,12 +47,13 @@ document.addEventListener("DOMContentLoaded", () => {
     onSaved: () => { toast("رزومه ذخیره شد ✓ پیشنهادهای شغلی به‌روز شد"); renderAll(); },
     filePanel: () => `<div id="resume-file"></div>
         <input type="file" id="resume-input" accept=".pdf,.doc,.docx" style="display:none" onchange="uploadResume(this)">
-        <button type="button" class="btn btn-outline" onclick="document.getElementById('resume-input').click()">📎 بارگذاری فایل (PDF یا Word، حداکثر ۵ مگابایت)</button>`,
+        <button type="button" class="btn btn-outline" onclick="document.getElementById('resume-input').click()">بارگذاری فایل (PDF یا Word، حداکثر ۵ مگابایت)</button>`,
     afterDraw: renderResumeFile
   });
   initAlerts();
   renderAll();
   initSeekerServices();
+  window.DASH_SECTIONS.forEach(f => { try { f({ me: ME(), showSec }); } catch (err) { console.error(err); } });
   if (location.hash) showSec(location.hash.slice(1));
   window.addEventListener("hashchange", () => showSec(location.hash.slice(1) || "overview"));
 });
@@ -74,7 +79,7 @@ function renderAll() {
   if (!(cv.langs || []).length) miss.push("زبان");
   if (!cv.summary) miss.push("خلاصه حرفه‌ای");
   const hint = document.getElementById("ps-hint");
-  if (hint) hint.textContent = miss.length ? `برای رسیدن به ۱۰۰٪ اضافه کنید: ${miss.join("، ")}.` : "پروفایل شما کامل است 👏";
+  if (hint) hint.textContent = miss.length ? `برای رسیدن به ۱۰۰٪ اضافه کنید: ${miss.join("، ")}.` : "پروفایل شما کامل است ";
 
   document.getElementById("st-apps").textContent = fa(me.applications.length);
   document.getElementById("st-int").textContent = fa(me.applications.filter(a => a.status === "interview" || a.status === "accepted").length);
@@ -136,7 +141,7 @@ function renderResumeFile() {
   const f = ME().resumeFile, box = document.getElementById("resume-file");
   if (!box) return;
   box.innerHTML = f
-    ? `<div class="order-item" style="margin-bottom:12px"><span class="oi-code">📄</span><div class="oi-body"><b>${esc(f.name)}</b><small>همراه درخواست‌ها برای کارفرما ارسال می‌شود</small></div>
+    ? `<div class="order-item" style="margin-bottom:12px"><span class="oi-code">${ICONS.doc}</span><div class="oi-body"><b>${esc(f.name)}</b><small>همراه درخواست‌ها برای کارفرما ارسال می‌شود</small></div>
        <a class="btn btn-sm btn-outline" href="${f.url}" target="_blank">مشاهده</a><button class="btn btn-sm btn-ghost" onclick="deleteResumeFile(this)">حذف</button></div>` : "";
 }
 async function uploadResume(inp) {
@@ -229,7 +234,7 @@ function renderAlerts() {
   const list = MyAlerts.all();
   document.getElementById("alerts-list").innerHTML = list.length ? list.map((a, i) => `
     <div class="alert-item">
-      <span class="ai-ic">🔔</span>
+      <span class="ai-ic">${ICONS.bell}</span>
       <div class="ai-body"><b>${esc(a.title)}</b>
         <div class="ai-meta"><span>کانال: ${(a.channels || []).join("، ")}</span><span>${esc(a.freq || "")}</span>
           <span class="ai-match">${fa(filterJobs(alertToFilters(a.filters)).length)} آگهی فعال مطابق</span><span>ساخته‌شده: ${a.created || ""}</span></div></div>
@@ -271,7 +276,7 @@ function initCerts() {
   document.getElementById("my-certs-dash").innerHTML = certs.length
     ? `<div class="cert-grid">${certs.map(c => `
         <div class="cert-card">
-          <div class="cc-badge">${c.badge || "🎖️"}</div>
+          <div class="cc-badge">${badgeHTML(c.badge)}</div>
           <b>${esc(c.title)}</b>
           <span class="cc-score">نمره: ${fa(c.score)}٪</span>
           <span class="cc-code">کد: <a href="${c.verify}" target="_blank" dir="ltr">${c.code}</a></span>
@@ -309,7 +314,7 @@ function renderMyCourses() {
     return `<div class="my-course">
       <div class="mc-ic" style="background:${cat.bg};color:${cat.color}">${ICONS[cat.icon] || ICONS.grad}</div>
       <div><b>${esc(c.title)}</b>
-        <small>${esc(provider(c.providerId).name || "")} · ${fa(pr.done)} از ${fa(pr.total)} درس · ${pr.pct === 100 ? "تکمیل شده 🎓" : "در حال یادگیری"}</small>
+        <small>${esc(provider(c.providerId).name || "")} · ${fa(pr.done)} از ${fa(pr.total)} درس · ${pr.pct === 100 ? "تکمیل شده " : "در حال یادگیری"}</small>
         <div class="cc-progress"><i style="width:${pr.pct}%"></i></div></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <a class="btn btn-sm btn-primary" href="/learn/${c.id}/">${pr.pct === 100 ? "مرور" : pr.pct ? "ادامه" : "شروع"}</a>
@@ -354,24 +359,24 @@ function renderCareer() {
   const box = document.getElementById("career-box");
   if (!path) { box.innerHTML = `<p>با تکمیل رزومه، مسیر ارتقاء پیشنهادی شما این‌جا ساخته می‌شود.</p>`; return; }
   const row = (bg, ic, t, d, act) => `<div style="display:flex;gap:12px;align-items:center;background:${bg};border-radius:10px;padding:14px 16px">
-      <span style="font-size:20px">${ic}</span><div style="flex:1"><b style="font-size:14px">${t}</b><div style="font-size:12.5px;color:var(--navy-500)">${d}</div></div>${act || ""}</div>`;
+      <span class="ic-inline">${ic}</span><div style="flex:1"><b style="font-size:14px">${t}</b><div style="font-size:12.5px;color:var(--navy-500)">${d}</div></div>${act || ""}</div>`;
   const rows = [];
-  rows.push(me.strength >= 70 ? row("var(--teal-50)", "✅", "رزومه تخصصی — کامل", `قدرت پروفایل ${fa(me.strength)}٪`)
-    : row("var(--amber-100)", "📝", "تکمیل رزومه تخصصی", `قدرت فعلی ${fa(me.strength)}٪ — حداقل ۷۰٪ لازم است`, `<button class="btn btn-sm btn-outline" onclick="showSec('resume')">تکمیل رزومه</button>`));
+  rows.push(me.strength >= 70 ? row("var(--teal-50)", ICONS.shield, "رزومه تخصصی — کامل", `قدرت پروفایل ${fa(me.strength)}٪`)
+    : row("var(--amber-100)", ICONS.doc, "تکمیل رزومه تخصصی", `قدرت فعلی ${fa(me.strength)}٪ — حداقل ۷۰٪ لازم است`, `<button class="btn btn-sm btn-outline" onclick="showSec('resume')">تکمیل رزومه</button>`));
   coursesOfPath(path).forEach(c => {
     const pr = courseProgress(c);
-    if (pr.pct === 100) rows.push(row("var(--teal-50)", "✅", `دوره «${esc(c.title)}» — گذرانده‌اید`, `${fa(c.hours)} ساعت · گواهی روی رزومه`));
-    else if (pr.enrolled) rows.push(row("var(--sky-100)", "📘", `دوره «${esc(c.title)}» — در حال یادگیری`, `${fa(pr.pct)}٪ تکمیل`, `<a href="/learn/${c.id}/" class="btn btn-sm btn-outline">ادامه</a>`));
-    else rows.push(row("var(--amber-100)", "📘", `دوره «${esc(c.title)}» — پیشنهادی`, `${fa(c.hours)} ساعت${c.cert ? " · دارای گواهی" : ""} · ${c.price ? fa(c.price) + " تومان" : "رایگان"}`, `<a href="${c.url}" class="btn btn-sm btn-outline">مشاهده دوره</a>`));
+    if (pr.pct === 100) rows.push(row("var(--teal-50)", ICONS.shield, `دوره «${esc(c.title)}» — گذرانده‌اید`, `${fa(c.hours)} ساعت · گواهی روی رزومه`));
+    else if (pr.enrolled) rows.push(row("var(--sky-100)", ICONS.grad, `دوره «${esc(c.title)}» — در حال یادگیری`, `${fa(pr.pct)}٪ تکمیل`, `<a href="/learn/${c.id}/" class="btn btn-sm btn-outline">ادامه</a>`));
+    else rows.push(row("var(--amber-100)", ICONS.grad, `دوره «${esc(c.title)}» — پیشنهادی`, `${fa(c.hours)} ساعت${c.cert ? " · دارای گواهی" : ""} · ${c.price ? fa(c.price) + " تومان" : "رایگان"}`, `<a href="${c.url}" class="btn btn-sm btn-outline">مشاهده دوره</a>`));
   });
   if (path.relatedExamId) {
     const ex = AIO_EXAMS.find(e => e.id === path.relatedExamId);
     if (ex) rows.push(certs.some(c => c.type === "exam" && c.refId === ex.id)
-      ? row("var(--teal-50)", "🏅", `آزمون «${esc(ex.title)}» — قبول شده‌اید`, "نشان مهارت روی رزومه")
-      : row("var(--violet-100)", "🏅", `آزمون «${esc(ex.title)}» — پیشنهادی`, "دریافت نشان تخصصی برای پروفایل", `<a href="${ex.url}" class="btn btn-sm btn-outline">شرکت در آزمون</a>`));
+      ? row("var(--teal-50)", ICONS.star, `آزمون «${esc(ex.title)}» — قبول شده‌اید`, "نشان مهارت روی رزومه")
+      : row("var(--violet-100)", ICONS.star, `آزمون «${esc(ex.title)}» — پیشنهادی`, "دریافت نشان تخصصی برای پروفایل", `<a href="${ex.url}" class="btn btn-sm btn-outline">شرکت در آزمون</a>`));
   }
-  const done = rows.filter(x => x.includes("✅") || x.includes("قبول شده")).length;
-  box.innerHTML = `<h2>شغل هدف: ${esc(path.role)} 🎯</h2>
+  const done = rows.filter(x => x.includes("var(--teal-50)") || x.includes("قبول شده")).length;
+  box.innerHTML = `<h2>شغل هدف: ${esc(path.role)} </h2>
     <p>بر اساس رزومه‌ی شما، مسیر «<a href="${path.url}">${esc(path.title)}</a>» پیشنهاد می‌شود — ${fa(done)} از ${fa(rows.length)} گام انجام شده:</p>
     <div style="margin-top:18px;display:flex;flex-direction:column;gap:12px">${rows.join("")}</div>
     <a class="btn btn-outline" style="margin-top:16px" href="${P.courses}#paths">همه‌ی مسیرهای یادگیری</a>`;
@@ -424,7 +429,7 @@ function renderNotices() {
   const list = ME().notices || [];
   document.getElementById("notifs").innerHTML = list.length ? list.map(n => `
     <div style="display:flex;gap:14px;align-items:flex-start;padding:14px 22px;border-bottom:1px solid var(--navy-100);${n.unread ? "background:var(--teal-50)" : ""}">
-      <span style="font-size:20px">${n.icon || "🔔"}</span>
+      <span class="ic-inline">${ICONS.bell}</span>
       <div style="flex:1"><div style="font-size:14px;color:var(--navy-800)">${n.link ? `<a href="${n.link}">${esc(n.text)}</a>` : esc(n.text)}</div>
       <div style="font-size:12px;color:var(--navy-400);margin-top:3px">${esc(n.from)} · ${n.time}</div></div>
     </div>`).join("") : `<div class="empty-state"><b>اعلانی ندارید</b>وضعیت درخواست‌ها، هشدارهای شغلی و پیام‌ها این‌جا نمایش داده می‌شود.</div>`;

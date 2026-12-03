@@ -1,0 +1,618 @@
+{
+ "companyTypes": [
+  {
+   "id": "manufacturer",
+   "name": "تولیدی",
+   "desc": "تولید کیت، معرف، مواد مصرفی یا دستگاه",
+   "asks": [
+    "products"
+   ]
+  },
+  {
+   "id": "importer",
+   "name": "وارداتی (نمایندگی شرکت خارجی)",
+   "desc": "واردات و نمایندگی رسمی برندهای خارجی",
+   "asks": [
+    "brands",
+    "products"
+   ]
+  },
+  {
+   "id": "distributor",
+   "name": "توزیع و پخش",
+   "desc": "پخش محصولات چند شرکت داخلی یا خارجی",
+   "asks": [
+    "brands",
+    "products"
+   ]
+  },
+  {
+   "id": "service",
+   "name": "خدماتی — تعمیر و نگهداری (آچار آزمایشگاه)",
+   "desc": "تعمیر، سرویس و کالیبراسیون دستگاه‌ها",
+   "asks": [
+    "repairs"
+   ]
+  }
+ ],
+ "labTypes": [
+  {
+   "id": "clinical",
+   "name": "آزمایشگاه تشخیص طبی"
+  },
+  {
+   "id": "hospital",
+   "name": "آزمایشگاه بیمارستانی"
+  },
+  {
+   "id": "genetics",
+   "name": "آزمایشگاه ژنتیک"
+  },
+  {
+   "id": "reference",
+   "name": "آزمایشگاه دولتی / مرجع"
+  },
+  {
+   "id": "research",
+   "name": "مرکز پژوهشی"
+  },
+  {
+   "id": "university",
+   "name": "آزمایشگاه دانشگاهی / آموزشی"
+  },
+  {
+   "id": "pathology",
+   "name": "آزمایشگاه پاتولوژی"
+  }
+ ],
+ "groups": [
+  {
+   "id": "biochemistry",
+   "name": "بیوشیمی"
+  },
+  {
+   "id": "hormone",
+   "name": "هورمون و ایمونولوژی"
+  },
+  {
+   "id": "hematology",
+   "name": "هماتولوژی"
+  },
+  {
+   "id": "coagulation",
+   "name": "انعقاد"
+  },
+  {
+   "id": "microbiology",
+   "name": "میکروب‌شناسی"
+  },
+  {
+   "id": "genetics",
+   "name": "مولکولی و ژنتیک"
+  },
+  {
+   "id": "pathology",
+   "name": "پاتولوژی"
+  },
+  {
+   "id": "urinalysis",
+   "name": "ادرار و مایعات بدن"
+  },
+  {
+   "id": "general",
+   "name": "تجهیزات عمومی و مصرفی"
+  }
+ ],
+ "categories": [
+  {
+   "id": "analyzer",
+   "name": "دستگاه و آنالایزر",
+   "icon": "machine",
+   "color": "#6366f1",
+   "bg": "#e0e7ff",
+   "fields": [
+    {
+     "key": "method",
+     "label": "روش اندازه‌گیری",
+     "type": "select",
+     "options": [
+      "فتومتری (آنزیمی)",
+      "ایمپدانس",
+      "فلوسایتومتری فلورسنت",
+      "کمی‌لومینسانس (CLIA)",
+      "الکتروکمی‌لومینسانس (ECL)",
+      "الایزا",
+      "ایمونوتوربیدیمتری",
+      "Real-time PCR",
+      "الکترود یون‌انتخابی (ISE)",
+      "کلاتینگ (اپتیکال/مکانیکال)"
+     ]
+    },
+    {
+     "key": "throughput",
+     "label": "ظرفیت",
+     "type": "number",
+     "unit": "تست در ساعت"
+    },
+    {
+     "key": "automation",
+     "label": "سطح اتوماسیون",
+     "type": "select",
+     "options": [
+      "تمام‌خودکار",
+      "نیمه‌خودکار",
+      "دستی"
+     ]
+    },
+    {
+     "key": "sample",
+     "label": "نوع نمونه",
+     "type": "select",
+     "options": [
+      "خون کامل",
+      "سرم / پلاسما",
+      "ادرار",
+      "بافت",
+      "چندگانه"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "reagent",
+   "name": "کیت و معرف",
+   "icon": "flask",
+   "color": "#0d9488",
+   "bg": "#ccfbf1",
+   "fields": [
+    {
+     "key": "method",
+     "label": "روش اندازه‌گیری",
+     "type": "select",
+     "options": [
+      "فتومتری (آنزیمی)",
+      "الایزا",
+      "کمی‌لومینسانس (CLIA)",
+      "ایمونوتوربیدیمتری",
+      "ایمونوکروماتوگرافی (رپید)",
+      "Real-time PCR",
+      "آگلوتیناسیون"
+     ]
+    },
+    {
+     "key": "tests",
+     "label": "تعداد تست در کیت",
+     "type": "number",
+     "unit": "تست"
+    },
+    {
+     "key": "sample",
+     "label": "نوع نمونه",
+     "type": "select",
+     "options": [
+      "سرم / پلاسما",
+      "خون کامل",
+      "ادرار",
+      "سواب",
+      "چندگانه"
+     ]
+    },
+    {
+     "key": "compat",
+     "label": "سازگار با دستگاه",
+     "type": "text"
+    },
+    {
+     "key": "storage",
+     "label": "شرایط نگهداری",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "consumable",
+   "name": "مواد مصرفی",
+   "icon": "syringe",
+   "color": "#f59e0b",
+   "bg": "#fef3c7",
+   "fields": [
+    {
+     "key": "material",
+     "label": "جنس",
+     "type": "text"
+    },
+    {
+     "key": "volume",
+     "label": "حجم / اندازه",
+     "type": "text"
+    },
+    {
+     "key": "pack",
+     "label": "تعداد در بسته",
+     "type": "number",
+     "unit": "عدد"
+    }
+   ]
+  },
+  {
+   "id": "equipment",
+   "name": "تجهیزات عمومی آزمایشگاه",
+   "icon": "scope",
+   "color": "#0ea5e9",
+   "bg": "#e0f2fe",
+   "fields": [
+    {
+     "key": "capacity",
+     "label": "ظرفیت",
+     "type": "text"
+    },
+    {
+     "key": "power",
+     "label": "برق مصرفی",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "software",
+   "name": "نرم‌افزار و LIS",
+   "icon": "doc",
+   "color": "#8b5cf6",
+   "bg": "#ede9fe",
+   "fields": [
+    {
+     "key": "platform",
+     "label": "بستر",
+     "type": "select",
+     "options": [
+      "تحت وب",
+      "ویندوز",
+      "ابری (SaaS)"
+     ]
+    },
+    {
+     "key": "hl7",
+     "label": "اتصال به دستگاه (HL7/ASTM)",
+     "type": "select",
+     "options": [
+      "دارد",
+      "ندارد"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "service",
+   "name": "خدمات فنی و کالیبراسیون",
+   "icon": "settings",
+   "color": "#f43f5e",
+   "bg": "#ffe4e6",
+   "fields": [
+    {
+     "key": "response",
+     "label": "زمان پاسخ",
+     "type": "number",
+     "unit": "ساعت"
+    },
+    {
+     "key": "coverage",
+     "label": "محدوده‌ی خدمت",
+     "type": "text"
+    }
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "glucose",
+   "group": "biochemistry",
+   "name": "قند (گلوکز)",
+   "kind": "test"
+  },
+  {
+   "id": "cholesterol",
+   "group": "biochemistry",
+   "name": "کلسترول",
+   "kind": "test"
+  },
+  {
+   "id": "urea",
+   "group": "biochemistry",
+   "name": "اوره",
+   "kind": "test"
+  },
+  {
+   "id": "creatinine",
+   "group": "biochemistry",
+   "name": "کراتینین",
+   "kind": "test"
+  },
+  {
+   "id": "auto-chem",
+   "group": "biochemistry",
+   "name": "اتوآنالایزر بیوشیمی",
+   "kind": "device"
+  },
+  {
+   "id": "photometer",
+   "group": "biochemistry",
+   "name": "فتومتر",
+   "kind": "device"
+  },
+  {
+   "id": "electrolyte",
+   "group": "biochemistry",
+   "name": "آنالایزر الکترولیت",
+   "kind": "device"
+  },
+  {
+   "id": "tsh",
+   "group": "hormone",
+   "name": "TSH",
+   "kind": "test"
+  },
+  {
+   "id": "t4",
+   "group": "hormone",
+   "name": "T4",
+   "kind": "test"
+  },
+  {
+   "id": "vitd",
+   "group": "hormone",
+   "name": "ویتامین D",
+   "kind": "test"
+  },
+  {
+   "id": "ferritin",
+   "group": "hormone",
+   "name": "فریتین",
+   "kind": "test"
+  },
+  {
+   "id": "elisa-reader",
+   "group": "hormone",
+   "name": "الایزا ریدر",
+   "kind": "device"
+  },
+  {
+   "id": "clia-analyzer",
+   "group": "hormone",
+   "name": "آنالایزر ایمونواسی (CLIA)",
+   "kind": "device"
+  },
+  {
+   "id": "cbc-reagent",
+   "group": "hematology",
+   "name": "معرف CBC",
+   "kind": "test"
+  },
+  {
+   "id": "cell-counter",
+   "group": "hematology",
+   "name": "سل‌کانتر",
+   "kind": "device"
+  },
+  {
+   "id": "esr",
+   "group": "hematology",
+   "name": "ESR",
+   "kind": "test"
+  },
+  {
+   "id": "pt",
+   "group": "coagulation",
+   "name": "PT",
+   "kind": "test"
+  },
+  {
+   "id": "ptt",
+   "group": "coagulation",
+   "name": "PTT",
+   "kind": "test"
+  },
+  {
+   "id": "coag-analyzer",
+   "group": "coagulation",
+   "name": "آنالایزر انعقاد",
+   "kind": "device"
+  },
+  {
+   "id": "culture-media",
+   "group": "microbiology",
+   "name": "محیط کشت",
+   "kind": "supply"
+  },
+  {
+   "id": "incubator",
+   "group": "microbiology",
+   "name": "انکوباتور",
+   "kind": "device"
+  },
+  {
+   "id": "blood-culture",
+   "group": "microbiology",
+   "name": "سیستم کشت خون",
+   "kind": "device"
+  },
+  {
+   "id": "pcr-kit",
+   "group": "genetics",
+   "name": "کیت PCR",
+   "kind": "test"
+  },
+  {
+   "id": "rt-pcr",
+   "group": "genetics",
+   "name": "دستگاه Real-time PCR",
+   "kind": "device"
+  },
+  {
+   "id": "ngs-panel",
+   "group": "genetics",
+   "name": "پنل NGS",
+   "kind": "service"
+  },
+  {
+   "id": "extractor",
+   "group": "genetics",
+   "name": "دستگاه استخراج DNA/RNA",
+   "kind": "device"
+  },
+  {
+   "id": "microtome",
+   "group": "pathology",
+   "name": "میکروتوم",
+   "kind": "device"
+  },
+  {
+   "id": "tissue-processor",
+   "group": "pathology",
+   "name": "تیشو پروسسور",
+   "kind": "device"
+  },
+  {
+   "id": "he-stain",
+   "group": "pathology",
+   "name": "رنگ H&E",
+   "kind": "supply"
+  },
+  {
+   "id": "urine-strip",
+   "group": "urinalysis",
+   "name": "نوار ادرار",
+   "kind": "supply"
+  },
+  {
+   "id": "urine-analyzer",
+   "group": "urinalysis",
+   "name": "آنالایزر ادرار",
+   "kind": "device"
+  },
+  {
+   "id": "centrifuge",
+   "group": "general",
+   "name": "سانتریفیوژ",
+   "kind": "device"
+  },
+  {
+   "id": "vacuum-tube",
+   "group": "general",
+   "name": "لوله خلأ",
+   "kind": "supply"
+  },
+  {
+   "id": "pipette",
+   "group": "general",
+   "name": "سمپلر (پیپت)",
+   "kind": "supply"
+  },
+  {
+   "id": "lis",
+   "group": "general",
+   "name": "نرم‌افزار آزمایشگاه (LIS)",
+   "kind": "software"
+  }
+ ],
+ "brands": [
+  {
+   "id": "sysmex",
+   "name": "Sysmex",
+   "country": "ژاپن"
+  },
+  {
+   "id": "mindray",
+   "name": "Mindray",
+   "country": "چین"
+  },
+  {
+   "id": "roche",
+   "name": "Roche",
+   "country": "سوئیس"
+  },
+  {
+   "id": "abbott",
+   "name": "Abbott",
+   "country": "آمریکا"
+  },
+  {
+   "id": "siemens",
+   "name": "Siemens Healthineers",
+   "country": "آلمان"
+  },
+  {
+   "id": "beckman",
+   "name": "Beckman Coulter",
+   "country": "آمریکا"
+  },
+  {
+   "id": "hitachi",
+   "name": "Hitachi",
+   "country": "ژاپن"
+  },
+  {
+   "id": "biorad",
+   "name": "Bio-Rad",
+   "country": "آمریکا"
+  },
+  {
+   "id": "snibe",
+   "name": "Snibe",
+   "country": "چین"
+  },
+  {
+   "id": "diasys",
+   "name": "DiaSys",
+   "country": "آلمان"
+  },
+  {
+   "id": "stago",
+   "name": "Stago",
+   "country": "فرانسه"
+  },
+  {
+   "id": "erba",
+   "name": "Erba",
+   "country": "چک"
+  },
+  {
+   "id": "dirui",
+   "name": "Dirui",
+   "country": "چین"
+  },
+  {
+   "id": "hettich",
+   "name": "Hettich",
+   "country": "آلمان"
+  },
+  {
+   "id": "qiagen",
+   "name": "Qiagen",
+   "country": "آلمان"
+  },
+  {
+   "id": "pishtaz",
+   "name": "پیشتاز طب",
+   "country": "ایران"
+  },
+  {
+   "id": "parsazmoon",
+   "name": "پارس آزمون",
+   "country": "ایران"
+  },
+  {
+   "id": "parsbiotech",
+   "name": "پارس‌بیوتک",
+   "country": "ایران"
+  }
+ ],
+ "docKinds": [
+  "روزنامه رسمی / پروانه ثبت",
+  "مجوز تجهیزات پزشکی (IMED)",
+  "گواهی نمایندگی رسمی",
+  "پروانه بهره‌برداری",
+  "گواهی ISO",
+  "گواهی دانش‌بنیان",
+  "سایر"
+ ]
+}

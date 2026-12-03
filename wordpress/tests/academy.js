@@ -62,13 +62,24 @@ const { testPhone, browser, page, check, done, BASE, newCtx, wp } = require("./l
   check(p.url().includes("/learn/" + PAID), "پس از تأیید پرداخت، دسترسی به دوره باز شد");
   await p.goto(BASE + "/dashboard/?y=1#orders", { waitUntil: "networkidle" });
   check((await p.locator("#seeker-orders").textContent()).includes("انجام‌شده"), "سفارش در داشبورد «انجام‌شده» است");
-  // سازنده دوره
+  // سازنده دوره: از ۱۴۰۵/۰۹ فقط آموزشگاه (کارجو پیام دسترسی می‌بیند؛ API هم رد می‌کند)
   await p.goto(BASE + "/course-builder/", { waitUntil: "networkidle" });
-  await p.fill('[data-k="title"]', "دوره آزمایشی سازنده"); await p.waitForTimeout(3000);
-  const cid = await p.evaluate(() => D.id);
+  check((await p.locator(".builder-layout").textContent()).includes("فقط با حساب «آموزشگاه»"), "سازنده‌ی دوره برای کارجو بسته است");
+  const bErr = await p.evaluate(() => API.post("builder", { draft: { title: "x" } }).then(() => "ok", e => e.message));
+  check(bErr !== "ok", "API سازنده‌ی دوره برای کارجو رد شد");
+  p.errors = p.errors.filter(e => !/\/builder|status of 403/.test(e));
+  // پیش‌نویس خودکار روی سرور با حساب آموزشگاه
+  const tc = await newCtx(b); const t = await page(tc);
+  await t.goto(BASE + "/register/?role=teacher", { waitUntil: "networkidle" });
+  await t.fill("#name", "آموزشگاه آکادمی تست"); await t.fill("#email", `tch${Date.now()}@example.com`); await t.fill("#pass", "Test12345!"); await t.fill("#phone", testPhone());
+  await Promise.all([t.waitForNavigation({ waitUntil: "networkidle" }), t.click(".auth-form button[type=submit]")]);
+  await t.goto(BASE + "/course-builder/", { waitUntil: "networkidle" });
+  await t.fill('[data-k="title"]', "دوره آزمایشی سازنده"); await t.waitForTimeout(3000);
+  const cid = await t.evaluate(() => D.id);
   check(/^\d+$/.test(String(cid)), "پیش‌نویس خودکار روی سرور ذخیره شد: " + cid);
   const st = wp(`echo get_post_status(${Number(cid) || 0}) . "|" . get_the_title(${Number(cid) || 0});`);
   check(st.startsWith("draft|دوره آزمایشی سازنده"), "پیش‌نویس در پیشخوان: " + st);
+  check(!t.errors.length, "آموزشگاه بدون خطای JS: " + t.errors.join(" | "));
   check(!p.errors.length, "بدون خطای JS: " + p.errors.join(" | "));
   await b.close();
   done();

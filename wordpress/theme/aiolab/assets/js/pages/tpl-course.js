@@ -10,7 +10,7 @@ document.addEventListener("DOMContentLoaded", () => {
     C.draftStatus = draft.status;
     C.subtitle = C.subtitle || "—";
     document.querySelector(".crs-hero .container").insertAdjacentHTML("afterbegin",
-      `<div class="draft-banner">👁 <b>پیش‌نمایش دوره منتشرنشده</b> — وضعیت: ${{ draft: "پیش‌نویس", pending: "در انتظار بازبینی", published: "منتشرشده" }[draft.status]} ·
+      `<div class="draft-banner"><b>پیش‌نمایش دوره منتشرنشده</b> — وضعیت: ${{ draft: "پیش‌نویس", pending: "در انتظار بازبینی", published: "منتشرشده" }[draft.status]} ·
        ${draft.status === "published" ? "" : `<a href="${P["course-builder"]}?id=${draft.id}">بازگشت به ویرایش</a>`}</div>`);
   }
   const cat = courseCat(C.cat), pv = provider(C.providerId);
@@ -52,6 +52,8 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("c-prereq").innerHTML = C.prereq.map(a => `<li>${a}</li>`).join("") || "<li>این دوره پیش‌نیاز ندارد.</li>";
 
   renderSyllabus();
+  renderSessions();
+  if (location.hash === "#sessions" && courseSessions(C).length) setTimeout(() => document.getElementById("sessions").scrollIntoView({ block: "start" }), 150);
 
   document.getElementById("c-instructors").innerHTML = C.instructorIds.map(id => {
     const i = instructor(id);
@@ -149,12 +151,12 @@ function renderEnroll() {
   document.getElementById("enroll-card").innerHTML = `
     <div class="ec-price"><b class="${!C.price ? "free" : ""}">${coursePrice(C)}</b>${C.oldPrice ? `<s>${fa(C.oldPrice)}</s><span class="ec-off">${fa(off)}٪ تخفیف</span>` : ""}</div>
     <div class="ec-note">${C.price ? "پس از پرداخت، دسترسی دائمی به دوره برای شما فعال می‌شود" : "بدون هزینه؛ فقط ثبت‌نام کنید و شروع کنید"}</div>
-    ${C.seats ? `<div class="ec-seats">⏳ شروع ${C.nextStart} · ظرفیت محدود ${fa(C.seats)} نفر</div>` : ""}
+    ${C.seats ? `<div class="ec-seats">شروع ${C.nextStart} · ظرفیت محدود ${fa(C.seats)} نفر</div>` : ""}
     ${pr.enrolled ? `
       <div class="ec-progress"><div class="bar"><i style="width:${pr.pct}%"></i></div><small>${fa(pr.done)} از ${fa(pr.total)} درس · ${fa(pr.pct)}٪</small></div>
       <a class="btn btn-primary btn-block btn-lg" href="/learn/${C.id}/">${pr.pct === 100 ? "مرور دوره" : pr.pct ? "ادامه یادگیری" : "شروع یادگیری"}</a>`
     : `<button class="btn btn-primary btn-block btn-lg" onclick="enrollCourse(${C.id})">${C.price ? "ثبت‌نام در دوره" : "ثبت‌نام رایگان"}</button>`}
-    <button class="btn btn-outline btn-block" onclick="wish()">${wl ? "💚 در علاقه‌مندی‌ها" : "🤍 افزودن به علاقه‌مندی‌ها"}</button>
+    <button class="btn btn-outline btn-block" onclick="wish()">${wl ? "در علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها"}</button>
     <ul class="ec-list">
       <li>${CHECK} ${fa(C.hours)} ساعت محتوا · ${fa(courseLessons(C).length)} درس</li>
       <li>${CHECK} ${fa(courseCount(C, "lab") + courseCount(C, "project"))} تمرین عملی و پروژه</li>
@@ -164,8 +166,8 @@ function renderEnroll() {
       <li>${CHECK} دسترسی از موبایل و دسکتاپ</li>
     </ul>
     ${paths.length ? `<div class="ec-path">این دوره بخشی از ${paths.map(p => `<a href="/path/${p.id}/">${p.title}</a>`).join(" و ")} است.</div>` : ""}
-    ${C.relatedExamId && AIO_EXAMS.find(e => e.id === C.relatedExamId) ? `<div class="ec-path">🎖️ آزمون مرتبط: <a href="/exam/${C.relatedExamId}/">${esc(AIO_EXAMS.find(e => e.id === C.relatedExamId).title)}</a></div>` : ""}
-    <button class="btn btn-ghost btn-block btn-sm" style="margin-top:10px" onclick="navigator.clipboard&&navigator.clipboard.writeText(location.href);toast('لینک دوره کپی شد ✓')">🔗 اشتراک‌گذاری</button>`;
+    ${C.relatedExamId && AIO_EXAMS.find(e => e.id === C.relatedExamId) ? `<div class="ec-path">آزمون مرتبط: <a href="/exam/${C.relatedExamId}/">${esc(AIO_EXAMS.find(e => e.id === C.relatedExamId).title)}</a></div>` : ""}
+    <button class="btn btn-ghost btn-block btn-sm" style="margin-top:10px" onclick="navigator.clipboard&&navigator.clipboard.writeText(location.href);toast('لینک دوره کپی شد')">اشتراک‌گذاری</button>`;
 }
 function wish() {
   if (!Auth.user) { toast("برای افزودن به علاقه‌مندی‌ها ابتدا وارد شوید"); setTimeout(() => location.href = loginUrl(), 1000); return; }
@@ -177,4 +179,28 @@ async function sendCourseReview(btn) {
   if (!courseStars) { toast("امتیاز ستاره‌ای را انتخاب کنید"); return; }
   const r = await busy(btn, () => API.post("courses/" + C.id + "/review", { stars: courseStars, text: document.getElementById("cr-text").value, role: (ME().resume || {}).title || "" }));
   btn.closest(".panel").innerHTML = `<div class="notice-box ok">${r.approved ? "نظر شما ثبت و منتشر شد ✓" : "نظر شما ثبت شد و پس از بازبینی منتشر می‌شود ✓"}</div>`;
+}
+
+/* نوبت‌های برگزاری — فراگیر در یک نوبت مشخص (شهر/مکان/روز) ثبت‌نام می‌کند؛ رزرو و پرداخت با سرور */
+function renderSessions() {
+  const list = courseSessions(C);
+  document.getElementById("sessions").hidden = !list.length;
+  document.getElementById("tab-sessions").hidden = !list.length;
+  if (!list.length) return;
+  const draft = !!(C.draftStatus && C.draftStatus !== "published");
+  document.getElementById("c-sess-sub").textContent = draft
+    ? "ثبت‌نام در نوبت‌ها پس از بازبینی و انتشار دوره فعال می‌شود."
+    : `${fa(list.length)} نوبت برگزاری · ${courseFormat(C.format).name} — نوبت مناسب خود را انتخاب و ثبت‌نام کنید.`;
+  document.getElementById("c-sessions").innerHTML = sessionsTableHTML(list.map((s, i) => {
+    const full = s.seats && (s.booked || 0) >= s.seats;
+    return { course: C, session: s, index: i,
+      action: draft ? '<span class="chip">پس از انتشار</span>'
+        : MySessions.has(C.id, i) ? '<span class="sx-booked">ثبت‌نام شده</span>'
+        : full ? '<span class="chip">ظرفیت تکمیل</span>'
+        : `<button class="btn btn-sm btn-primary" onclick="bookSession(${i})">ثبت‌نام در این نوبت</button>` };
+  }), { href: "#sessions" });
+}
+async function bookSession(i) {
+  try { await enrollSession(C.id, i); } catch (_) { return; }
+  renderSessions(); renderEnroll();
 }

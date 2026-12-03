@@ -25,7 +25,7 @@ const mock = { close() { try { execSync(`docker exec ${CT} sh -c 'pkill -f "php 
   try {
     const set = obj => wp(`$o = get_option("aio_settings", []); foreach (json_decode('${JSON.stringify(obj).replace(/'/g, "\\'")}', true) as $k => $v) $o[$k] = $v; update_option("aio_settings", $o); do_action("aio_data_changed"); echo 1;`);
     set({
-      exam_valid_options: [{ months: 6, name: "شش ماه" }, { months: 0, name: "دائمی" }], exam_valid_default: 6, exam_badges: ["⭐", "🧪"],
+      exam_valid_options: [{ months: 6, name: "شش ماه" }, { months: 0, name: "دائمی" }], exam_valid_default: 6, exam_badges: ["star", "flask"],
       exam_invite_default: 1, exam_invite_editable: 0, exam_invite_score: 80, exam_min_questions: 4, exam_auto_publish: 1,
       exam_duration_default: 25, exam_pass_default: 65,
       ch_sms: 1, sms_provider: "custom", sms_custom_url: MOCK + "/sms?to={to}&text={text}&key={key}", sms_custom_method: "GET", sms_api_key: "K1",
@@ -33,21 +33,21 @@ const mock = { close() { try { execSync(`docker exec ${CT} sh -c 'pkill -f "php 
       video_hosts: ["aparat.com", "youtube.com"],
     });
 
-    console.log("آزمون و گواهی — فرم کارفرما از تنظیمات");
+    console.log("آزمون و گواهی — فرم آموزشگاه از تنظیمات (۱۴۰۵/۰۹: طراحی آزمون فقط با آموزشگاه)");
     const ce = await newCtx(b); const e = await page(ce);
-    await e.goto(BASE + "/register/?role=employer", { waitUntil: "networkidle" });
-    await e.fill("#name", "آزمایشگاه تنظیمات پویا"); await e.fill("#email", em); await e.fill("#pass", "Test12345!"); await e.fill("#phone", testPhone());
-    await Promise.all([e.waitForURL(/employer/, { timeout: 120000 }), e.click(".auth-form button[type=submit]")]);
-    await e.waitForTimeout(3000); await e.goto(BASE + "/employer/#exambuilder", { waitUntil: "networkidle" }); await e.waitForTimeout(800);
+    await e.goto(BASE + "/register/?role=teacher", { waitUntil: "networkidle" });
+    await e.fill("#name", "آموزشگاه تنظیمات پویا"); await e.fill("#email", em); await e.fill("#pass", "Test12345!"); await e.fill("#phone", testPhone());
+    await Promise.all([e.waitForURL(/teach/, { timeout: 120000 }), e.click(".auth-form button[type=submit]")]);
+    await e.waitForTimeout(3000); await e.goto(BASE + "/teach/#exams", { waitUntil: "networkidle" }); await e.waitForTimeout(800);
     const form = await e.evaluate(() => ({
       valid: [...document.querySelectorAll("#eb-valid option")].map(o => o.textContent), validSel: document.getElementById("eb-valid").value,
-      badges: [...document.querySelectorAll("#eb-badge option")].map(o => o.textContent),
+      badges: [...document.querySelectorAll("#eb-badge option")].map(o => o.value),
       dur: document.getElementById("eb-duration").value, pass: document.getElementById("eb-pass").value,
       inviteShown: getComputedStyle(document.getElementById("eb-invite").closest("label")).display !== "none",
       topShown: getComputedStyle(document.getElementById("eb-top").closest("label")).display !== "none",
     }));
     check(form.valid.join("|") === "شش ماه|دائمی" && form.validSel === "6", "گزینه‌های اعتبار گواهی از تنظیمات: " + form.valid.join("، "));
-    check(form.badges.join("") === "⭐🧪", "نشان‌ها از تنظیمات");
+    check(form.badges.join(",") === "star,flask", "نشان‌ها از تنظیمات: " + form.badges.join(","));
     check(form.dur === "25" && form.pass === "65", "مدت و حد نصاب پیش‌فرض از تنظیمات");
     check(!form.inviteShown && form.topShown, "گزینه‌ی قفل‌شده (دعوت خودکار) از فرم کارفرما پنهان است");
     await e.fill("#eb-title", "آزمون تنظیمات پویا " + stamp);
@@ -60,17 +60,23 @@ const mock = { close() { try { execSync(`docker exec ${CT} sh -c 'pkill -f "php 
     examId = Number(wp(`$p = get_posts(["post_type"=>"aio_exam","post_status"=>"any","title"=>"آزمون تنظیمات پویا ${stamp}","numberposts"=>1,"fields"=>"ids"]); echo $p[0] ?? 0;`));
     const m = JSON.parse(wp(`echo json_encode(["st"=>get_post_status(${examId}),"v"=>aio_meta(${examId},"cert_valid"),"b"=>aio_meta(${examId},"badge"),"i"=>aio_meta(${examId},"auto_invite"),"s"=>aio_meta(${examId},"invite_score")]);`));
     check(m.st === "publish", "با «انتشار بدون بازبینی»، آزمون مستقیم منتشر شد");
-    check(m.v == 6 && m.b === "⭐", "اعتبار ۶ ماه و نشان ⭐ ذخیره شد");
+    check(m.v == 6 && m.b === "star", "اعتبار ۶ ماه و نشان «ممتاز» (star) ذخیره شد");
     check(m.i == 1 && m.s == 80, "گزینه‌ی قفل‌شده مقدار پیش‌فرض مدیر را گرفت (دعوت روشن، نمره ۸۰)");
     const adminOpts = wp(`echo json_encode(aio_exam_valid_options());`);
     check(Object.values(JSON.parse(adminOpts)).includes("شش ماه"), "فیلد «اعتبار گواهی» در پیشخوان هم همین گزینه‌ها را دارد");
 
     console.log("سایت‌های مجاز ویدئو");
-    const vids = await e.evaluate(() => AIO_CFG.videoHosts);
+    /* ثبت مرکز با حساب آزمایشگاه (آموزشگاه مرکز ثبت نمی‌کند) */
+    const cl = await newCtx(b); const lp = await page(cl);
+    await lp.goto(BASE + "/register/?role=lab", { waitUntil: "networkidle" });
+    await lp.fill("#name", "آزمایشگاه تنظیمات پویا"); await lp.fill("#email", "lab" + em); await lp.fill("#pass", "Test12345!"); await lp.fill("#phone", testPhone());
+    await Promise.all([lp.waitForURL(/employer/, { timeout: 120000 }), lp.click(".auth-form button[type=submit]")]);
+    await lp.waitForTimeout(1500);
+    const vids = await lp.evaluate(() => AIO_CFG.videoHosts);
     check(vids.includes("youtube.com"), "فهرست سایت‌های ویدئو به صفحه رسید");
-    const labId = await e.evaluate(async () => (await API.post("employer/lab", { lab: { name: "آزمایشگاه تنظیمات پویا", provinceId: "tehran", city: "تهران", lat: 35.72, lng: 51.41, avgSalary: 22, phone: "02144445555", email: "hr@dyn.example.com" } })).id);
-    const okYt = await e.evaluate(async id => { try { await API.post("employer/org/" + id, { org: { video: "https://www.youtube.com/watch?v=abc" } }); return "ok"; } catch (x) { return x.message; } }, labId);
-    const badV = await e.evaluate(async id => { try { await API.post("employer/org/" + id, { org: { video: "https://vimeo.com/123" } }); return "ok"; } catch (x) { return x.message; } }, labId);
+    const labId = await lp.evaluate(async () => (await API.post("employer/lab", { lab: { name: "آزمایشگاه تنظیمات پویا", provinceId: "tehran", city: "تهران", lat: 35.72, lng: 51.41, avgSalary: 22, phone: "02144445555", email: "hr@dyn.example.com" } })).id);
+    const okYt = await lp.evaluate(async id => { try { await API.post("employer/org/" + id, { org: { video: "https://www.youtube.com/watch?v=abc" } }); return "ok"; } catch (x) { return x.message; } }, labId);
+    const badV = await lp.evaluate(async id => { try { await API.post("employer/org/" + id, { org: { video: "https://vimeo.com/123" } }); return "ok"; } catch (x) { return x.message; } }, labId);
     check(okYt === "ok", "لینک یوتیوب (مجاز در تنظیمات) پذیرفته شد");
     check(badV !== "ok", "لینک سایت غیرمجاز رد شد: " + badV);
 

@@ -38,7 +38,7 @@ function aio_send_alert(int $uid, array $alert, array $jobs): void
     $text = aio_fa($n) . ' آگهی جدید مطابق هشدار «' . $alert['title'] . '» منتشر شد.';
     $link = $n === 1 ? $jobs[0]['url'] : aio_page_url('jobs');
     $channels = (array) ($alert['channels'] ?? []);
-    if (in_array('اعلان سایت', $channels, true) || !$channels) aio_notify($uid, $text, $link, 'هشدار شغلی من', false, '🔔');
+    if (in_array('اعلان سایت', $channels, true) || !$channels) aio_notify($uid, $text, $link, 'هشدار شغلی من', false, '');
     $sms = aio_alert_has($channels, AIO_CH_SMS) && aio_bool(aio_opt('ch_sms', 0));
     $bot = aio_alert_has($channels, AIO_CH_BOT) && aio_bool(aio_opt('ch_bot', 0));
     if ($sms || $bot) aio_push_user($uid, $text . ($n === 1 ? ' ' . $jobs[0]['title'] . ' — ' : ' ') . $link, $sms, $bot);
@@ -76,7 +76,7 @@ add_action('aio_job_published', function ($job_id) {
     if ($lab) {
         foreach (get_users(['meta_key' => 'aio_follows', 'meta_compare' => 'EXISTS', 'fields' => ['ID'], 'number' => 5000]) as $u) {
             if (in_array($lab, array_map('intval', (array) aio_umeta((int) $u->ID, 'follows', [])), true)) {
-                aio_notify((int) $u->ID, get_the_title($lab) . ' آگهی جدید منتشر کرد: ' . $j['title'], $j['url'], get_the_title($lab), false, '🏥');
+                aio_notify((int) $u->ID, get_the_title($lab) . ' آگهی جدید منتشر کرد: ' . $j['title'], $j['url'], get_the_title($lab), false, '');
             }
         }
     }

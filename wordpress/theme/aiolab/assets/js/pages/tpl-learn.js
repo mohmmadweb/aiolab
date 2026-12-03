@@ -71,6 +71,7 @@ function contentHTML(x) {
   if (x.embed) html += `<div class="lesson-video"><iframe src="${esc(x.embed)}" allowfullscreen loading="lazy"></iframe></div>`;
   else if (x.video) html += `<div class="lesson-video"><video src="${esc(x.video)}" controls preload="metadata"></video></div>`;
   else if (x.type === "video") html += `<div class="video-box"><div class="play">▶</div><span>ویدئوی این درس به‌زودی بارگذاری می‌شود</span></div>`;
+  if (x.type === "slides") html += slidesHTML(x);
   if (x.body) html += `<div class="reading-box entry-content">${x.body}</div>`;
   if (x.type === "quiz") html += quizHTML(x);
   if (!html) html = `<div class="reading-box"><p>محتوای این درس به‌زودی بارگذاری می‌شود.</p></div>`;
@@ -80,7 +81,7 @@ function contentHTML(x) {
 function quizHTML(x) {
   if (!x.questions.length) return "";
   return `<div class="quiz-box">
-      <h3>✔ ${esc(x.t)}</h3>
+      <h3>✓ ${esc(x.t)}</h3>
       <p>${fa(x.questions.length)} سؤال · حد نصاب قبولی ۶۰٪ · قابل تکرار${x.quizScore != null ? ` · بهترین نمره‌ی شما: ${fa(x.quizScore)}٪` : ""}</p>
       ${x.questions.map((q, i) => `<div class="qz-q"><b>${fa(i + 1)}. ${esc(q.q)}</b>${q.options.map((o, k) => `<label><input type="radio" name="qz${i}" value="${k}"> ${esc(o)}</label>`).join("")}</div>`).join("")}
       <div id="qz-result"></div>
@@ -97,7 +98,7 @@ async function submitQuiz(btn) {
     lb.style.color = k === r.key[i] ? "var(--teal-700)" : (answers[i] === k ? "#be123c" : ""); lb.style.fontWeight = k === r.key[i] ? "700" : "";
   }));
   document.getElementById("qz-result").innerHTML = `<div class="qz-result ${r.pass ? "ok" : "no"}">${r.pass ? `قبول شدید ✓ نمره ${fa(r.score)}٪` : `نمره ${fa(r.score)}٪ — برای قبولی حداقل ۶۰٪ لازم است؛ دوباره تلاش کنید.`}</div>`;
-  if (r.pass) { toast("آزمون ثبت شد ✓"); if (r.cert) toast("🎓 گواهی دوره صادر و به رزومه شما اضافه شد"); setTimeout(render, 1200); }
+  if (r.pass) { toast("آزمون ثبت شد ✓"); if (r.cert) toast("گواهی دوره صادر و به رزومه شما اضافه شد"); setTimeout(render, 1200); }
 }
 
 async function markCurrent() {
@@ -105,21 +106,44 @@ async function markCurrent() {
   const btn = document.getElementById("btn-done");
   try {
     const r = await busy(btn, () => MyCourses.markDone(C.id, l.key, !was));
-    if (r && r.cert) toast("🎓 گواهی دوره صادر و به رزومه شما اضافه شد");
+    if (r && r.cert) toast("گواهی دوره صادر و به رزومه شما اضافه شد");
     else if (!was) toast("درس تکمیل شد ✓");
   } catch (err) { return; }
-  if (!was && idx < L.length - 1 && courseProgress(C).pct < 100) idx++;
+  if (!was && idx < L.length - 1 && courseProgress(C).pct < 100) { idx++; slideAt = 0; }
   render();
 }
-function move(d) { idx = Math.max(0, Math.min(L.length - 1, idx + d)); render(); window.scrollTo({ top: 0, behavior: "smooth" }); }
-function goTo(key) { idx = L.findIndex(l => l.key === key); render(); }
+function move(d) { idx = Math.max(0, Math.min(L.length - 1, idx + d)); slideAt = 0; render(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+function goTo(key) { idx = L.findIndex(l => l.key === key); slideAt = 0; render(); }
+
+/* اسلاید / پاورپوینت — نمایشگر ساده با ورق‌زدن؛ فایل اصلی (PDF/PPTX) از کتابخانه‌ی رسانه قابل دریافت است */
+let slideAt = 0;
+function slidesHTML(x) {
+  const f = x.file && x.file.url ? x.file : null, pdf = f && /\.pdf($|\?)/i.test(f.url);
+  const deck = (x.slides && x.slides.length) ? x.slides : (pdf ? [] : [{ h: x.t, b: ["فایل ارائه‌ی این درس را از دکمه‌ی زیر دریافت کنید.", "پس از مرور اسلایدها، درس را تکمیل‌شده علامت بزنید."] }]);
+  slideAt = Math.max(0, Math.min(slideAt, deck.length - 1));
+  const sl = deck[slideAt] || {};
+  const stage = deck.length ? `
+    <div class="slide-box">
+      <div class="slide-stage"><h3>${esc(sl.h || "")}</h3><ul>${(sl.b || []).map(b => `<li>${esc(b)}</li>`).join("")}</ul></div>
+      <div class="slide-bar">
+        <button class="btn btn-sm btn-outline" onclick="slideGo(-1)" ${slideAt ? "" : "disabled"}>→ اسلاید قبلی</button>
+        <span class="sb-n">اسلاید ${fa(slideAt + 1)} از ${fa(deck.length)}</span>
+        <span class="slide-dots">${deck.map((_, i) => `<i class="${i === slideAt ? "on" : ""}"></i>`).join("")}</span>
+        <button class="btn btn-sm btn-outline" onclick="slideGo(1)" ${slideAt < deck.length - 1 ? "" : "disabled"}>اسلاید بعدی ←</button>
+      </div>
+    </div>` : "";
+  const viewer = pdf && !deck.length ? `<div class="slide-pdf"><iframe src="${esc(f.url)}#toolbar=1" title="${esc(f.name || x.t)}" loading="lazy"></iframe></div>` : "";
+  const file = f ? `<a class="btn btn-sm btn-outline" href="${esc(f.url)}" download target="_blank" rel="noopener">دانلود <span dir="ltr">${esc(f.name || "فایل ارائه")}</span></a>` : "این درس فایل پیوست ندارد.";
+  return stage + viewer + `<div class="reading-box" style="margin-top:14px"><h3>فایل ارائه</h3><p>${file}</p></div>`;
+}
+function slideGo(d) { slideAt += d; const x = lessonCache[L[idx].key]; if (x) document.getElementById("l-content").innerHTML = contentHTML(x); }
 
 function renderDone(pr) {
   const box = document.getElementById("done-strip");
   if (pr.pct < 100) { box.innerHTML = ""; return; }
   const cert = MyCerts.all().find(c => c.type === "course" && c.refId === C.id);
   box.innerHTML = `<div class="learn-done">
-    <b>🎉 دوره را کامل کردید!</b>
+    <b>دوره را کامل کردید!</b>
     <p>${cert ? `گواهی «${esc(C.title)}» با کد رهگیری <a href="${cert.verify}" dir="ltr"><b>${cert.code}</b></a> صادر شد و روی رزومه شما قرار گرفت.` : (C.cert ? "گواهی در حال صدور است؛ صفحه را تازه کنید." : "این دوره گواهی ندارد، اما پیشرفت شما ذخیره شده است.")}</p>
     <a class="btn btn-primary btn-sm" href="${P.dashboard}#certs">مشاهده گواهی‌ها</a>
     ${C.relatedExamId ? `<a class="btn btn-outline btn-sm" href="/exam/${C.relatedExamId}/">شرکت در آزمون مهارت مرتبط</a>` : ""}

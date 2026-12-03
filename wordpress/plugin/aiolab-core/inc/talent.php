@@ -185,11 +185,15 @@ function aio_job_req(int $id): ?array
     $skills = [];
     foreach ((array) aio_meta($id, 'req_skills', []) as $s) {
         if (empty($s['id'])) continue;
-        $skills[] = ['id' => (string) $s['id'], 'w' => max(1, min(10, (int) ($s['w'] ?? 5))), 'lvl' => max(1, min(5, (int) ($s['lvl'] ?? 3))), 'must' => !empty($s['must'])];
+        $row = ['id' => (string) $s['id'], 'w' => max(1, min(10, (int) ($s['w'] ?? 5))), 'lvl' => max(1, min(5, (int) ($s['lvl'] ?? 3))), 'must' => !empty($s['must'])];
+        if (!empty($s['device'])) $row['device'] = (string) $s['device'];   /* ۱۴۰۵/۰۹ مهارت روی دستگاه */
+        $skills[] = $row;
     }
     $role = (string) aio_meta($id, 'req_role', '');
-    if (!$skills && !$role) return null;
+    $courses = array_values(array_map('intval', (array) aio_meta($id, 'req_courses', [])));   /* ۱۴۰۵/۰۹ گواهی دوره‌ی الزامی */
+    if (!$skills && !$role && !$courses) return null;
     $r = ['role' => $role, 'skills' => $skills];
+    if ($courses) $r['courses'] = $courses;
     if ($v = (int) aio_meta($id, 'req_seniority', 0)) $r['seniority'] = $v;
     if ($v = (float) aio_meta($id, 'req_min_exp', 0)) $r['minExp'] = (int) round($v * 12);
     if ($v = (float) aio_meta($id, 'req_exp_dept', 0)) $r['expDept'] = (int) round($v * 12);
@@ -214,7 +218,10 @@ function aio_job_req(int $id): ?array
 function aio_cv(int $uid): array
 {
     $cv = aio_umeta($uid, 'cv', []);
-    return is_array($cv) ? $cv : [];
+    if (!is_array($cv)) return [];
+    /* ۱۴۰۵/۰۹: گواهی‌های معتبر دوره‌های آکادمی (شناسه‌ی دوره) — برای شرط «گواهی دوره‌ی الزامی» در تطبیق */
+    if ($cv && function_exists('aio_hiring_course_certs')) $cv['courseCerts'] = aio_hiring_course_certs($uid);
+    return $cv;
 }
 
 function aio_valid_ym($s): ?string
@@ -319,11 +326,18 @@ function aio_cv_sanitize(array $in)
     }
     $cv['skills'] = [];
     $seen = [];
-    foreach (array_slice((array) ($in['skills'] ?? []), 0, 100) as $x) {
+    /* ۱۴۰۵/۰۹ مهارت × دستگاه: {id, lvl, device?}؛ device باید از گروه «دستگاه» باشد */
+    $device_ids = function_exists('aio_hiring_device_ids') ? aio_hiring_device_ids() : [];
+    foreach (array_slice((array) ($in['skills'] ?? []), 0, 150) as $x) {
         $id = (string) ($x['id'] ?? '');
-        if (!in_array($id, $skill_ids, true) || isset($seen[$id])) continue;
-        $seen[$id] = 1;
-        $cv['skills'][] = ['id' => $id, 'lvl' => max(1, min(5, (int) ($x['lvl'] ?? 3)))];
+        $dev = (string) ($x['device'] ?? '');
+        if ($dev !== '' && (!in_array($dev, $device_ids, true) || $dev === $id)) $dev = '';
+        $k = $id . '@' . $dev;
+        if (!in_array($id, $skill_ids, true) || isset($seen[$k])) continue;
+        $seen[$k] = 1;
+        $row = ['id' => $id, 'lvl' => max(1, min(5, (int) ($x['lvl'] ?? 3)))];
+        if ($dev !== '') $row['device'] = $dev;
+        $cv['skills'][] = $row;
     }
     $cv['licenses'] = [];
     foreach (array_slice((array) ($in['licenses'] ?? []), 0, 20) as $x) {
@@ -452,9 +466,21 @@ function aio_match_profile(array $c): array
         $d = (int) ($e['degree'] ?? 0);
         $degree = max($degree, (!empty($e['end']) || $d < 3) ? $d : $d - 0.5);
     }
-    $skills = [];
-    foreach ($c['skills'] ?? [] as $s) $skills[$s['id']] = max($skills[$s['id']] ?? 0, (int) $s['lvl']);
+    /* ۱۴۰۵/۰۹ مهارت × دستگاه (همسان با match.js):
+       skills[id] = بیشینه‌ی آن مهارت؛ devSkills[id@d] = همان مهارت روی دستگاه d؛ skills[d] = کار با دستگاه d */
+    $skills = []; $devSkills = [];
+    foreach ($c['skills'] ?? [] as $s) {
+        $lv = (int) $s['lvl'];
+        $skills[$s['id']] = max($skills[$s['id']] ?? 0, $lv);
+        if (!empty($s['device'])) {
+            $k = $s['id'] . '@' . $s['device'];
+            $devSkills[$k] = max($devSkills[$k] ?? 0, $lv);
+            $skills[$s['device']] = max($skills[$s['device']] ?? 0, $lv);
+        }
+    }
     foreach ($exp as $e) foreach ((array) ($e['skills'] ?? []) as $id) if (empty($skills[$id])) $skills[$id] = 2;
+    $courses = [];
+    foreach ((array) ($c['courseCerts'] ?? []) as $cid) $courses[(string) $cid] = true;
     $now = gmdate('Y-m');
     $lic = [];
     foreach ($c['licenses'] ?? [] as $l) $lic[$l['id']] = empty($l['expires']) || $l['expires'] >= $now;
@@ -464,7 +490,22 @@ function aio_match_profile(array $c): array
         'age' => aio_age((string) ($c['birth'] ?? '')), 'expMonths' => aio_merged_months($exp), 'expDept' => $expDept,
         'current' => $current, 'last' => $current ?: $last, 'degree' => (int) floor($degree),
         'fields' => array_values(array_filter(array_column($c['education'] ?? [], 'field'))), 'skills' => $skills, 'licenses' => $lic, 'langs' => $langs,
+        'devSkills' => $devSkills, 'courses' => $courses,
     ];
+}
+
+/** ۱۴۰۵/۰۹ سطح مؤثر برای یک نیاز مهارتی (همسان با haveFor در match.js):
+    بدون دستگاه = بیشینه‌ی مهارت؛ با دستگاه d: همان مهارت روی d = کامل، مهارت + کار با d = min×۰٫۸۵، فقط مهارت = ×۰٫۶، فقط دستگاه = ×۰٫۴ */
+function aio_match_have_for(array $p, array $r): float
+{
+    if (empty($r['device'])) return (float) ($p['skills'][$r['id']] ?? 0);
+    $exact = $p['devSkills'][$r['id'] . '@' . $r['device']] ?? 0;
+    if ($exact) return (float) $exact;
+    $sk = $p['skills'][$r['id']] ?? 0; $dv = $p['skills'][$r['device']] ?? 0;
+    if ($sk && $dv) return min($sk, $dv) * 0.85;
+    if ($sk) return $sk * 0.6;
+    if ($dv) return $dv * 0.4;
+    return 0.0;
 }
 
 /** امتیاز تطبیق یک رزومه با یک پوزیشن — خروجی همان ساختار AioMatch.score (بدون متن‌ها) */
@@ -475,7 +516,7 @@ function aio_match_cv(array $c, array $job): array
     $w = aio_match_weights();
     $sumW = 0; $acc = 0; $blockers = [];
     foreach ((array) ($req['skills'] ?? []) as $r) {
-        $have = $p['skills'][$r['id']] ?? 0;
+        $have = aio_match_have_for($p, $r);   /* ۱۴۰۵/۰۹ مهارت روی دستگاه */
         $cover = $have >= $r['lvl'] ? 1 : $have / max(1, $r['lvl']);
         $sumW += $r['w'];
         $acc += $r['w'] * $cover;
@@ -489,6 +530,8 @@ function aio_match_cv(array $c, array $job): array
     if (!empty($req['degree'])) $add('degree', 'حداقل مدرک', $p['degree'] >= $req['degree'] ? 1 : $p['degree'] / $req['degree'] * 0.8);
     if (!empty($req['fields'])) $add('field', 'رشته تحصیلی', array_intersect($p['fields'], $req['fields']) ? 1 : 0.3);
     foreach ((array) ($req['licenses'] ?? []) as $id) $add('lic-' . $id, 'مدرک: ' . aio_cat_name('aio_license', $id), !empty($p['licenses'][$id]) ? 1 : 0, true);
+    /* ۱۴۰۵/۰۹ گواهی دوره‌ی الزامی آکادمی = شرط سخت (ترتیب افزودن همسان با match.js: بعد از مدارک، پیش از زبان) */
+    foreach ((array) ($req['courses'] ?? []) as $cid) $add('course-' . $cid, 'گواهی دوره: ' . get_the_title((int) $cid), !empty($p['courses'][(string) $cid]) ? 1 : 0, true);
     foreach ((array) ($req['langs'] ?? []) as $l) $add('lang-' . $l['id'], 'زبان', ($p['langs'][$l['id']] ?? 0) / max(1, $l['lvl']));
     if (!empty($req['age']) && $p['age'] !== null) $add('age', 'بازه سنی', ($p['age'] >= $req['age'][0] && $p['age'] <= $req['age'][1]) ? 1 : 0, true);
     if (!empty($req['gender']) && $req['gender'] !== 'فرقی نمی‌کند') $add('gender', 'جنسیت', ($c['gender'] ?? '') === $req['gender'] ? 1 : 0, true);
@@ -523,6 +566,7 @@ function aio_talent_candidate(int $uid): ?array
     return array_merge($cv, [
         'id' => $uid, 'name' => $u->display_name, 'birth' => $birth, 'color' => AIO_DEFAULT_COLORS[$uid % 8],
         'otw' => (bool) aio_umeta($uid, 'otw', 0), 'certs' => array_map(fn($c) => $c['title'], aio_user_valid_certs($uid)),
+        'otwAd' => function_exists('aio_hiring_otw_ad') && aio_umeta($uid, 'otw', 0) ? aio_hiring_otw_ad($uid) : null,   /* ۱۴۰۵/۰۹ */
         'mbti' => (is_array($mbti) && aio_umeta($uid, 'mbti_public', 0)) ? ($mbti['type'] ?? '') : '',
     ]);
 }
@@ -800,11 +844,25 @@ function aio_save_job_req(int $id, array $req): void
 {
     $skill_ids = aio_catalog_ids('aio_skill');
     $skills = [];
-    foreach (array_slice((array) ($req['skills'] ?? []), 0, 25) as $s) {
+    $device_ids = function_exists('aio_hiring_device_ids') ? aio_hiring_device_ids() : [];
+    $seen = [];
+    foreach (array_slice((array) ($req['skills'] ?? []), 0, 40) as $s) {
         if (!in_array($s['id'] ?? '', $skill_ids, true)) continue;
-        $skills[] = ['id' => $s['id'], 'w' => max(1, min(10, (int) ($s['w'] ?? 5))), 'lvl' => max(1, min(5, (int) ($s['lvl'] ?? 3))), 'must' => !empty($s['must']) ? 1 : 0];
+        $dev = (string) ($s['device'] ?? '');
+        if ($dev !== '' && (!in_array($dev, $device_ids, true) || $dev === $s['id'])) $dev = '';
+        if (isset($seen[$s['id'] . '@' . $dev])) continue;
+        $seen[$s['id'] . '@' . $dev] = 1;
+        $row = ['id' => $s['id'], 'w' => max(1, min(10, (int) ($s['w'] ?? 5))), 'lvl' => max(1, min(5, (int) ($s['lvl'] ?? 3))), 'must' => !empty($s['must']) ? 1 : 0];
+        if ($dev !== '') $row['device'] = $dev;   /* ۱۴۰۵/۰۹ مهارت روی دستگاه */
+        $skills[] = $row;
     }
     aio_set_meta($id, 'req_skills', $skills);
+    /* ۱۴۰۵/۰۹ گواهی دوره‌های آکادمی الزامی (فقط دوره‌های منتشرشده) */
+    $courses = [];
+    foreach (array_slice(array_map('intval', (array) ($req['courses'] ?? [])), 0, 10) as $cid) {
+        if ($cid && get_post_type($cid) === 'aio_course' && get_post_status($cid) === 'publish') $courses[] = $cid;
+    }
+    aio_set_meta($id, 'req_courses', array_values(array_unique($courses)));
     aio_set_meta($id, 'req_role', in_array($req['role'] ?? '', aio_catalog_ids('aio_role'), true) ? $req['role'] : '');
     aio_set_meta($id, 'req_seniority', in_array((int) ($req['seniority'] ?? 0), array_column(aio_levels('seniority'), 'v'), true) ? (int) $req['seniority'] : '');
     aio_set_meta($id, 'req_min_exp', round(max(0, min(480, (int) ($req['minExp'] ?? 0))) / 12, 2) ?: '');

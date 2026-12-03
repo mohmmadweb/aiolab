@@ -59,7 +59,7 @@ function aio_admin_column($col, $id): void
         case 'views': echo esc_html(aio_fa((int) aio_meta($id, 'views', 0))); break;
         case 'expires': $e = aio_meta($id, 'expires', ''); echo $e ? esc_html(aio_jdate('Y/m/d', strtotime($e))) : '—'; break;
         case 'rating': $r = aio_rating_of($id); echo esc_html(aio_fa($r['rating']) . ' (' . aio_fa($r['count']) . ')'); break;
-        case 'verified': echo aio_meta($id, 'verified') ? '✔️' : '—'; break;
+        case 'verified': echo aio_meta($id, 'verified') ? '✓' : '—'; break;
         case 'jobs': echo esc_html(aio_fa(count(get_posts(['post_type' => 'aio_job', 'post_status' => 'publish', 'meta_key' => '_aio_lab_id', 'meta_value' => $id, 'fields' => 'ids', 'numberposts' => -1])))); break;
         case 'price': echo esc_html(aio_price_text(aio_meta($id, 'price', in_array(get_post_type($id), ['aio_service', 'aio_product'], true) ? null : 0))); break;
         case 'students': echo esc_html(aio_fa((int) aio_meta($id, 'students_base', 0) + (int) aio_meta($id, 'enrolled', 0))) . ' <small>(واقعی: ' . esc_html(aio_fa((int) aio_meta($id, 'enrolled', 0))) . ')</small>'; break;

@@ -529,7 +529,7 @@ function redrawApps(key) {
 }
 function initJobsUI() {
   const bar = document.getElementById("jb-filters");
-  bar.oninput = bar.onchange = ev => { const t = ev.target; if (t.dataset.jf) { JF[t.dataset.jf] = t.value; renderMyJobs(); } };
+  bar.oninput = bar.onchange = ev => { const t = ev.target; if (!t.dataset.jf || (ev.type === "change" && t.type === "search")) return; JF[t.dataset.jf] = t.value; renderMyJobs(); };
   bar.querySelector("[data-jreset]").onclick = () => { Object.assign(JF, { q: "", status: "", dept: "", sort: "new" }); bar.querySelectorAll("[data-jf]").forEach(el => el.value = JF[el.dataset.jf]); renderMyJobs(); };
   const list = document.getElementById("jobs-list");
   list.onclick = ev => {
@@ -550,7 +550,7 @@ function initJobsUI() {
     const key = card.dataset.job;
     if (t.dataset.af) { AF[key][t.dataset.af] = t.dataset.af === "min" ? +t.value : t.value; AF[key].lim = APP_PAGE;
       if (t.type === "search" && ev.type === "input") { clearTimeout(list._t); list._t = setTimeout(() => { redrawApps(key); const i = document.querySelector(`[data-apps="${key}"] [data-af="q"]`); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); }
-      else if (ev.type === "change") redrawApps(key); }
+      else if (ev.type === "change" && t.type !== "search") redrawApps(key); }
     if (t.dataset.st && ev.type === "change") { setAppStatus(key, t.dataset.st, t.value); redrawApps(key); renderOverviewApplicants(); toast("وضعیت به «" + APP_ST[t.value][0] + "» تغییر کرد"); }
   };
 }

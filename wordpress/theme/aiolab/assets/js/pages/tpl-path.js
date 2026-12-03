@@ -20,7 +20,7 @@ document.addEventListener("DOMContentLoaded", () => {
     <div><b>${fa(hours)} ساعت</b><span>حدود ${fa(weeks)} هفته</span></div>
     <div><b>${PT.cert}</b><span>پس از تکمیل همه دوره‌ها</span></div>`;
   document.getElementById("p-outcomes").innerHTML = PT.outcomes.map(o => `<li>${o}</li>`).join("");
-  document.getElementById("p-role").innerHTML = `🎯 <b>${PT.role}</b> — <a href="${P.jobs}?q=${encodeURIComponent(PT.role.split(" ")[0])}">آگهی‌های مرتبط را ببینید ←</a>`;
+  document.getElementById("p-role").innerHTML = `<b>${PT.role}</b> — <a href="${P.jobs}?q=${encodeURIComponent(PT.role.split(" ")[0])}">آگهی‌های مرتبط را ببینید ←</a>`;
   document.getElementById("p-steps-title").textContent = `${fa(PC.length)} دوره در این مسیر`;
 
   renderSteps();

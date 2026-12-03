@@ -45,3 +45,15 @@ export BASE=https://aiolab.ir PREVIEW=$(python3 ../tools/wp.py php "return wp_ha
 - هیچ متن محتوایی در JS هاردکد نشود؛ یا در برگه (HTML) یا در تنظیمات/انواع محتوا.
 - ورودی کاربران غیرمدیر با `aio_clean_text` پاک‌سازی می‌شود (بدون تگ و کوتیشن) چون قالب‌های JS با `innerHTML` رندر می‌کنند.
 - نام‌های سراسری `P` (نشانی برگه‌ها)، `API`، `ME`، `esc`، `busy`، `L` (لیفلت) در اسکریپت صفحات دوباره تعریف نشوند.
+
+## چهار پرسونا و ساختار تازه (۱۴۰۵/۰۹)
+- **پرسوناها** (`inc/personas.php`): کارجو (`aio_seeker`/`aio_volunteer`)، آزمایشگاه و شرکت (هر دو `aio_employer` با متای `aio_org_kind` = `lab|company`)، آموزشگاه (`aio_teacher` با `aio_acct` = `personal|business`). تأمین‌کننده‌های قدیمی یک‌بار به «کارفرما + شرکت» تبدیل می‌شوند. `aio_persona()` و `aio_persona_home()`؛ در JS: `Auth.persona` و `personaHome()`.
+- **طبقه‌بندی پویا** (`inc/taxonomy.php`): «تنظیمات آیولب ← طبقه‌بندی» (گزینه‌ی `aio_tax`؛ مقدار اولیه `data/taxonomy.json` = پیش‌فرض دمو). خروجی عمومی `AIO_TAX` و در JS همان `Tax` دمو. پیشنهاد برند/دستگاه از شرکت‌ها: `POST /aio/v1/tax/propose` و تأیید زیر همان زبانه.
+- **فایل هر جریان**: `inc/market.php` (بازار شرکت/آزمایشگاه)، `inc/teach.php` و `inc/challenges.php` (آموزشگاه و چالش)، `inc/hiring.php` (استخدام). هسته فقط از طریق این قلاب‌ها گسترش می‌یابد:
+  - `aio_public_data` (داده‌ی `aio-data.js`)، `aio_me` (`$me, $uid`)، `aio_settings_tabs_extra`، `aio_settings_after_form`.
+  - `aio_page_scripts` (`[], $role` — اسکریپت‌های اضافه‌ی هر صفحه پیش از اسکریپت صفحه)، `aio_adapter_scripts` (آداپتورهای سرور بعد از `talent-wp.js` و پیش از اجزای مشترک)، `aio_talent_roles`.
+  - پنل سازمان و داشبورد کارجو: هر جریان بخش خود را با `window.EMP_SECTIONS.push(ctx => …)` و `window.DASH_SECTIONS.push(ctx => …)` ثبت می‌کند.
+  - استایل مخصوص وردپرس هر جریان: `assets/css/wp-*.css` (خودکار بارگذاری می‌شود).
+- **وصله‌های HTML هر جریان**: `tools/patches_<stream>.py` با `EXTRA = {"role": [(old, new)]}` که در `page_patches.py` ادغام می‌شود؛ `build-pages.py` همه‌ی وصله‌های ناموفق را یکجا گزارش می‌کند.
+- **همگام‌سازی**: `aio_sync_pages()` برگه‌های تازه را می‌سازد و منوها را هم (اگر مدیر دستی ویرایش نکرده باشد) با `data/menus.json` به‌روز می‌کند.
+- **وردپرس محلی**: `tools/lphp.sh 'return aio_sync_pages();'` کد PHP را داخل کانتینر محلی (پورت 8841) اجرا می‌کند.

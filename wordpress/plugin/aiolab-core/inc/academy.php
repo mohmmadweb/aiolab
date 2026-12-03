@@ -17,7 +17,7 @@ function aio_enroll(int $uid, int $cid, bool $paid = false): array
         update_user_meta($uid, '_aio_enr_' . $cid, time());
         aio_set_meta($cid, 'enrolled', (int) aio_meta($cid, 'enrolled', 0) + 1);
         do_action('aio_data_changed');
-        aio_notify($uid, 'در دوره «' . get_the_title($cid) . '» ثبت‌نام شدید ✓', aio_single_url('learn', $cid), 'آکادمی آیولب', false, '📘');
+        aio_notify($uid, 'در دوره «' . get_the_title($cid) . '» ثبت‌نام شدید ✓', aio_single_url('learn', $cid), 'آکادمی آیولب', false, '');
     } elseif ($paid && empty($all[$cid]['paid'])) {
         $all[$cid]['paid'] = true;
         aio_set_umeta($uid, 'courses', $all);
@@ -74,7 +74,7 @@ function aio_mark_lesson(int $uid, int $cid, string $key, bool $done = true): ar
     $valid = count(array_intersect($set, array_keys($lessons)));
     $cert = null;
     if ($total && $valid >= $total && aio_meta($cid, 'cert', 1)) {
-        $cert = aio_issue_cert($uid, 'course', $cid, 'گواهی دوره: ' . get_the_title($cid), 100, '🎓');
+        $cert = aio_issue_cert($uid, 'course', $cid, 'گواهی دوره: ' . get_the_title($cid), 100, '');
         aio_check_paths($uid);
     }
     return $all[$cid] + ['certId' => $cert];
@@ -88,7 +88,7 @@ function aio_check_paths(int $uid): void
     foreach (get_posts(['post_type' => 'aio_path', 'post_status' => 'publish', 'numberposts' => -1]) as $p) {
         $ids = array_map('intval', (array) aio_meta($p->ID, 'courses', []));
         if ($ids && !array_diff($ids, $done)) {
-            aio_issue_cert($uid, 'path', $p->ID, (string) aio_meta($p->ID, 'cert', '') ?: ('گواهی مسیر: ' . $p->post_title), 100, '🏆');
+            aio_issue_cert($uid, 'path', $p->ID, (string) aio_meta($p->ID, 'cert', '') ?: ('گواهی مسیر: ' . $p->post_title), 100, '');
         }
     }
 }

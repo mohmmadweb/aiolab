@@ -25,7 +25,7 @@ function aio_default_settings(): array
         /* آزمون و گواهی */
         'exam_valid_options' => [['months' => 12, 'name' => '۱ سال'], ['months' => 24, 'name' => '۲ سال'], ['months' => 36, 'name' => '۳ سال'], ['months' => 0, 'name' => 'بدون انقضا']],
         'exam_valid_default' => 12,
-        'exam_badges' => ['🩸', '🛡️', '🧤', '🧬', '🔬', '🎖️', '🏅'],
+        'exam_badges' => ['drop', 'shield', 'flask', 'dna', 'scope', 'grad', 'star'],
         'exam_pass_default' => 70, 'exam_pass_min' => 30,
         'exam_duration_default' => 20, 'exam_duration_min' => 3, 'exam_duration_max' => 180,
         'exam_min_questions' => 3, 'exam_max_questions' => 100, 'exam_retake_days' => 7,
@@ -43,7 +43,7 @@ function aio_default_settings(): array
 
 function aio_settings_tabs(): array
 {
-    return [
+    $t = [
         'brand' => ['title' => 'برند و فوتر', 'option' => 'aio_settings', 'fields' => [
             'logo'         => ['type' => 'media', 'label' => 'لوگو (اختیاری)', 'desc' => 'اگر خالی باشد لوگوی برداری پیش‌فرض آیولب نمایش داده می‌شود.'],
             'logo_text_1'  => ['type' => 'text', 'label' => 'متن لوگو — بخش اول', 'default' => 'آیو'],
@@ -168,6 +168,10 @@ function aio_settings_tabs(): array
         'tests' => ['title' => 'MBTI و خودارزیابی', 'option' => 'aio_tests', 'fields' => aio_tests_schema()],
         'tools' => ['title' => 'ابزارها', 'option' => null, 'fields' => []],
     ];
+    /* زبانه‌های افزوده (طبقه‌بندی، …) پیش از «ابزارها» */
+    $extra = apply_filters('aio_settings_tabs_extra', []);
+    if ($extra) { $tools = $t['tools']; unset($t['tools']); $t = $t + $extra; $t['tools'] = $tools; }
+    return $t;
 }
 
 function aio_lists_schema(): array
@@ -295,7 +299,9 @@ function aio_settings_page(): void
     }
     echo '</div>';
     submit_button('ذخیره تغییرات');
-    echo '</form></div>';
+    echo '</form>';
+    do_action('aio_settings_after_form', $tab);
+    echo '</div>';
 }
 
 add_action('admin_post_aio_save_settings', function () {
@@ -353,7 +359,7 @@ function aio_settings_tools(): void
     $log = (array) get_option('aio_channel_log', []);
     if ($log) {
         echo '<div class="card" style="max-width:none"><h2>آخرین ارسال‌های پیامک و ربات</h2><table class="widefat striped"><thead><tr><th>زمان</th><th>کانال</th><th>گیرنده</th><th>نتیجه</th><th>پاسخ سرویس</th></tr></thead><tbody>';
-        foreach ($log as $l) echo '<tr><td>' . esc_html($l['t']) . '</td><td>' . esc_html($l['ch']) . '</td><td dir="ltr">' . esc_html($l['to']) . '</td><td>' . ($l['ok'] ? '✅' : '❌') . '</td><td dir="ltr" style="font-size:11px">' . esc_html($l['info']) . '</td></tr>';
+        foreach ($log as $l) echo '<tr><td>' . esc_html($l['t']) . '</td><td>' . esc_html($l['ch']) . '</td><td dir="ltr">' . esc_html($l['to']) . '</td><td>' . ($l['ok'] ? 'موفق' : 'ناموفق') . '</td><td dir="ltr" style="font-size:11px">' . esc_html($l['info']) . '</td></tr>';
         echo '</tbody></table></div>';
     }
     echo '</div>';

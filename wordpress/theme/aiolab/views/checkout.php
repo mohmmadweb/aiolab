@@ -16,7 +16,7 @@ $mine = $o && $o->post_type === 'aio_order' && ((int) $o->post_author === get_cu
     $it = aio_order_item($o);
     $st = $it['status'];
     $back = aio_page_url(in_array(aio_user_role(), ['employer', 'admin'], true) ? 'employer' : (aio_user_role() === 'supplier' ? 'advertise' : 'dashboard'), '#orders');
-    if (!empty($_GET['paid'])) echo '<div class="notice-box ok">✅ پرداخت با موفقیت انجام شد' . ($it['refId'] ? ' — کد پیگیری: <b dir="ltr">' . esc_html($it['refId']) . '</b>' : '') . '</div>';
+    if (!empty($_GET['paid'])) echo '<div class="notice-box ok">پرداخت با موفقیت انجام شد' . ($it['refId'] ? ' — کد پیگیری: <b dir="ltr">' . esc_html($it['refId']) . '</b>' : '') . '</div>';
     if (!empty($_GET['fail'])) echo '<div class="notice-box err">' . esc_html(wp_unslash($_GET['fail'])) . '</div>';
 ?>
   <div class="panel checkout-panel" id="checkout" data-order="<?php echo (int) $oid; ?>">

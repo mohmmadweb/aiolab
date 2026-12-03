@@ -511,7 +511,8 @@ function aio_resolve_markers(string $content): string
 function aio_sync_pages(): array
 {
     $pages = json_decode((string) @file_get_contents(AIO_DIR . 'data/pages.json'), true) ?: [];
-    $out = ['updated' => [], 'skipped' => []];
+    /* برگه‌های تازه (مثل چالش علمی، پنل آموزشگاه، آگهی محصولات) ساخته شوند؛ برگه‌های موجود دست نمی‌خورند */
+    $out = ['created' => aio_import_pages(), 'updated' => [], 'skipped' => [], 'menus' => function_exists('aio_sync_menus') ? aio_sync_menus() : []];
     foreach ($pages as $p) {
         $id = get_posts(['post_type' => 'page', 'post_status' => ['publish', 'private', 'draft'], 'numberposts' => 1, 'fields' => 'ids', 'meta_key' => '_aio_page', 'meta_value' => $p['role']])[0] ?? 0;
         if (!$id) continue;

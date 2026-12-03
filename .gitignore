@@ -18,3 +18,6 @@ Docs/timesheet/
 __pycache__/
 *.pyc
 backups/
+
+# محیط پایتون ابزار انتشار
+.venv/

@@ -100,7 +100,7 @@ function aio_cert_item(WP_Post $c): array
         'id' => $c->ID, 'code' => $code, 'type' => (string) aio_meta($c->ID, 'type', 'exam'), 'refId' => (int) aio_meta($c->ID, 'ref_id', 0),
         'examId' => (int) aio_meta($c->ID, 'ref_id', 0), 'courseId' => (int) aio_meta($c->ID, 'ref_id', 0),
         'title' => $c->post_title, 'score' => (int) aio_meta($c->ID, 'score', 100),
-        'date' => aio_jdate('Y/m/d', get_post_time('U', true, $c)), 'badge' => (string) aio_meta($c->ID, 'badge', '🏅'),
+        'date' => aio_jdate('Y/m/d', get_post_time('U', true, $c)), 'badge' => (string) aio_meta($c->ID, 'badge', 'shield'),
         'verify' => home_url('/verify/' . $code . '/'),
         'expires' => ($exp = (int) aio_meta($c->ID, 'expires', 0)) ? aio_jdate('Y/m/d', $exp) : '', 'expired' => $exp && $exp < time(),
     ];
@@ -112,7 +112,7 @@ function aio_user_valid_certs(int $uid): array
     return array_values(array_filter(aio_user_certs($uid), fn($c) => empty($c['expired'])));
 }
 
-function aio_issue_cert(int $uid, string $type, int $ref_id, string $title, int $score = 100, string $badge = '🏅'): int
+function aio_issue_cert(int $uid, string $type, int $ref_id, string $title, int $score = 100, string $badge = 'shield'): int
 {
     foreach (get_posts(['post_type' => 'aio_cert', 'author' => $uid, 'post_status' => 'publish', 'numberposts' => -1, 'fields' => 'ids']) as $cid) {
         if (aio_meta($cid, 'type') === $type && (int) aio_meta($cid, 'ref_id') === $ref_id) {
@@ -128,7 +128,7 @@ function aio_issue_cert(int $uid, string $type, int $ref_id, string $title, int 
     aio_set_meta($id, 'badge', $badge);
     aio_set_meta($id, 'code', aio_code('AIO-', 8));
     $u = get_userdata($uid);
-    aio_notify($uid, '🎓 گواهی «' . $title . '» صادر و به رزومه شما اضافه شد.', aio_page_url('dashboard', '#certs'));
+    aio_notify($uid, 'گواهی «' . $title . '» صادر و به رزومه شما اضافه شد.', aio_page_url('dashboard', '#certs'));
     return $id;
 }
 
@@ -318,7 +318,7 @@ function aio_build_me(int $uid = 0): ?array
         $me['labDraft'] = aio_umeta($uid, 'lab_draft', null) ?: null;
         $me['products'] = array_map('aio_product_item', get_posts(['post_type' => 'aio_product', 'post_status' => ['publish', 'pending', 'draft'], 'author' => $uid, 'numberposts' => -1]));
     }
-    return $me;
+    return apply_filters('aio_me', $me, $uid);
 }
 
 /** قالب ساده‌شده‌ی دوره برای سازنده دوره (همان ساختار MyCreated دمو) */

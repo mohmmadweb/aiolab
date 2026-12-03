@@ -1,22 +1,32 @@
 /* پنل کارفرما — همه‌ی داده‌ها از AIO_ME و عملیات با API */
+/* [بخش، عنوان، آیکن، فقط برای] — منو بر اساس پرسونا: lab | company (بدون مقدار = هر دو)
+   طراحی آزمون، ساخت دوره و تعریف چالش فقط با پرسونای «آموزشگاه» است (پنل آموزشگاه) */
 const NAV_ITEMS = [
   ["overview", "پیشخوان", "home"],
-  ["addlab", "ثبت سازمان روی نقشه", "pin"],
-  ["orgprofile", "پروفایل و گالری سازمان", "doc"],
-  ["products", "محصولات من", "machine"],
-  ["post", "ثبت آگهی / پوزیشن", "plus"],
-  ["jobs", "آگهی‌های من", "briefcase"],
-  ["applicants", "متقاضیان", "users"],
+  ["addlab", "دفتر اصلی (لوکیشن)", "pin"],
+  ["orgprofile", "پروفایل، نوع و مدارک", "doc"],
+  ["products", "محصولات من", "machine", "company"],
+  ["launch", "معرفی محصول جدید", "star", "company"],
+  ["ads", "آگهی تبلیغاتی محصولات", "star", "company"],
+  ["inquiries", "استعلام‌ها و درخواست‌ها", "comment"],
+  ["market", "یافتن محصول و تعمیرکار", "wrench", "lab"],
+  ["market", "آزمایشگاه‌ها و مشتریان", "users", "company"],
+  ["cards", "کارت‌های ویزیت", "send"],
+  ["post", "ثبت آگهی استخدام", "plus"],
+  ["jobs", "آگهی‌های من و متقاضیان", "briefcase"],
   ["resumes", "بانک رزومه", "search"],
-  ["exambuilder", "طراحی آزمون و گواهی", "shield"],
-  ["training", "دوره‌های آموزشی من", "grad"],
   ["matching", "تطبیق هوشمند", "path"],
+  ["training", "آموزش پرسنل و مدارک الزامی", "grad"],
+  ["sponsor", "اسپانسری چالش علمی", "trophy"],
   ["branding", "برند کارفرمایی", "shield"],
   ["hiring", "خدمات استخدام کامل", "users"],
   ["reports", "گزارش بازار کار", "doc"],
   ["orders", "سفارش‌های من", "bookmark"],
   ["pricing", "تعرفه و اشتراک", "chart"]
 ];
+/* بخش‌های هر جریان (بازار، استخدام، آموزشگاه) در فایل‌های جدا ثبت می‌شوند:
+   window.EMP_SECTIONS.push(ctx => {...}) — ctx = { persona, me, showSec } */
+window.EMP_SECTIONS = window.EMP_SECTIONS || [];
 const E = () => ME() || {};
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -27,19 +37,27 @@ document.addEventListener("DOMContentLoaded", () => {
       <a class="btn btn-primary" href="${P.register}?role=employer">ساخت حساب کارفرما</a> <a class="btn btn-outline" href="${u.role === "supplier" ? P.advertise : P.dashboard}">پنل من</a></div>`;
     return;
   }
+  /* پرسونا: آزمایشگاه یا شرکت — منو، عنوان‌ها و بخش‌ها */
+  const persona = (Auth.persona === "company") ? "company" : "lab";
+  const isCo = persona === "company";
+  const setTxt = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
+  setTxt("ov-title", isCo ? "پنل شرکت" : "پنل آزمایشگاه");
+  setTxt("market-title", isCo ? "آزمایشگاه‌ها و مشتریان" : "یافتن محصول، تعمیرکار و آزمایشگاه‌های هم‌حوزه");
+  document.title = (isCo ? "پنل شرکت" : "پنل آزمایشگاه") + " | آیولب";
   const nav = document.getElementById("dash-nav");
-  nav.querySelectorAll("a").forEach((a, i) => {
-    const [sec, label, icon] = NAV_ITEMS[i];
-    a.innerHTML = ICONS[icon] + " " + label;
-    a.onclick = e => { e.preventDefault(); showSec(sec); history.replaceState(null, "", "#" + sec); };
-  });
+  nav.querySelectorAll("a").forEach(a => a.remove());
+  nav.insertAdjacentHTML("afterbegin", NAV_ITEMS.filter(x => !x[3] || x[3] === persona)
+    .map(([sec, label, icon]) => `<a href="#${sec}" data-sec="${sec}">${ICONS[icon] || ""} ${label}</a>`).join(""));
+  nav.querySelector("a").classList.add("active");
+  nav.querySelectorAll("a").forEach(a => { a.onclick = e => { e.preventDefault(); showSec(a.dataset.sec); history.replaceState(null, "", "#" + a.dataset.sec); }; });
   nav.querySelector("button").innerHTML = ICONS.logout + " خروج از حساب";
 
   initAddLab();
   initTalentTools();
-  initExamBuilder();
   initEmployerServices();
   renderAll();
+  /* بخش‌های جریان‌های تازه */
+  window.EMP_SECTIONS.forEach(f => { try { f({ persona, isCo, me: E(), showSec }); } catch (err) { console.error(err); } });
   if (location.hash) showSec(location.hash.slice(1));
   window.addEventListener("hashchange", () => showSec(location.hash.slice(1) || "overview"));
 });
@@ -49,7 +67,7 @@ function renderAll() {
   document.getElementById("p-avatar").textContent = me.name.charAt(0);
   document.getElementById("p-name").textContent = me.name;
   const verified = (me.labs || []).some(l => l.verified);
-  document.getElementById("p-sub").textContent = verified ? "کارفرمای تأییدشده ✔️" : ((me.labs || []).length ? "کارفرما" : "کارفرما — مرکز خود را ثبت کنید");
+  document.getElementById("p-sub").textContent = verified ? "کارفرمای تأییدشده ✓" : ((me.labs || []).length ? "کارفرما" : "کارفرما — مرکز خود را ثبت کنید");
 
   const jobs = me.jobs || [], apps = me.applicants || [];
   document.getElementById("st-jobs").textContent = fa(jobs.filter(j => j.wpStatus === "publish").length);
@@ -73,12 +91,12 @@ function renderAll() {
   renderJobs();
   fillJobFilter();
   renderApplicants();
-  renderMyExams();
   renderTraining();
   renderEmployerOrders();
 }
 
 function showSec(sec) {
+  if (sec === "applicants") sec = "jobs";   /* ۱۴۰۵/۰۹: متقاضیان زیر هر آگهی در «آگهی‌های من» */
   document.querySelectorAll(".dash-main > section").forEach(s => s.classList.remove("active"));
   const el = document.getElementById("sec-" + sec);
   if (el) el.classList.add("active");
@@ -130,9 +148,13 @@ let picker = null, pinned = null, editingLab = 0;
 function initAddLab() {
   const opt = (id, arr, val, label) => document.getElementById(id).innerHTML =
     arr.map(x => `<option value="${esc(val ? x[val] : x)}">${esc(label ? x[label] : x)}</option>`).join("");
-  opt("lb-vertical", AIO_VERTICALS.filter(v => v.active), "id", "name");
+  /* ترتیب: نوع سازمان (ثابت، همان نوع حساب) ← حوزه فعالیت ← دسته سازمان (وابسته به نوع و حوزه) */
+  const co = Auth.persona === "company";
+  document.querySelectorAll("[name=lb-otype]").forEach(r => { r.checked = r.value === (co ? "company" : "lab"); const l = r.closest("label"); if (l) l.hidden = !r.checked; });
+  document.getElementById("lb-groups").innerHTML = Tax.list("groups").map(g => `<button type="button" class="cp" data-g="${esc(g.id)}">${esc(g.name)}</button>`).join("");
+  document.getElementById("lb-groups").onclick = ev => { const b = ev.target.closest(".cp"); if (b) { b.classList.toggle("on"); fillKind(); } };
+  fillKind();
   opt("lb-sector", AIO_SECTORS, "id", "name");
-  opt("lb-kind", AIO_ORG_KINDS, "id", "name");
   opt("lb-size", AIO_ORG_SIZES);
   bindProvinceCity("lb-prov", "lb-city", () => goToCity(), { mode: "form" });
   document.getElementById("lb-perks").innerHTML = AIO_BENEFITS.map(b => `<button type="button" class="cp" onclick="this.classList.toggle('on')">${esc(b)}</button>`).join("");
@@ -143,8 +165,10 @@ function initAddLab() {
       document.getElementById("coord").innerHTML = `مختصات: <b>${latlng.lat.toFixed(5)}</b> , <b>${latlng.lng.toFixed(5)}</b> ✓`;
     }
   });
-  const ct = E().centerType;
-  if (ct) { const s = document.getElementById("lb-type"); if (![...s.options].some(o => o.value === ct)) s.insertAdjacentHTML("beforeend", `<option>${esc(ct)}</option>`); s.value = ct; }
+  /* نوع انتخاب‌شده هنگام ثبت‌نام (نوع آزمایشگاه یا انواع شرکت) */
+  const ct = E().centerType, cts = E().companyTypes || [];
+  const pre = co ? cts[0] : ct;
+  if (pre) { const s = document.getElementById("lb-kind"); s.dataset.pre = pre; }
   if (!(E().labs || []).length) document.getElementById("lb-name").value = E().name || "";
   restoreLabDraft();
 }
@@ -156,7 +180,7 @@ function renderMyLabs() {
   box.innerHTML = `<h2>مراکز ثبت‌شده‌ی من</h2>` + labs.map(l => `
     <div class="order-item">
       <span class="oi-code" style="background:${l.color};color:#fff">${l.logo ? `<img src="${l.logo}" alt="" style="width:28px;height:28px;border-radius:6px;object-fit:cover">` : esc(l.name.charAt(0))}</span>
-      <div class="oi-body"><b>${esc(l.name)} ${l.verified ? "✔️" : ""}</b><small>${esc(l.type)} · ${esc(l.city)}</small></div>
+      <div class="oi-body"><b>${esc(l.name)} ${l.verified ? "✓" : ""}</b><small>${esc(l.type)} · ${esc(l.city)}</small></div>
       <span class="status ${l.status === "publish" ? "active" : "pending"}">${l.status === "publish" ? "منتشرشده" : "در انتظار تأیید"}</span>
       ${l.status === "publish" ? `<a class="btn btn-sm btn-ghost" href="${l.url}" target="_blank">مشاهده</a>` : ""}
       <label class="btn btn-sm btn-outline" style="cursor:pointer">لوگو<input type="file" accept="image/png,image/jpeg,image/webp" hidden onchange="uploadLogo(${l.id}, this)"></label>
@@ -172,21 +196,37 @@ function editLab(id) {
   document.getElementById("lb-submit").textContent = l ? "ذخیره تغییرات مرکز" : "ثبت مرکز و ارسال برای تأیید";
   document.getElementById("lb-cancel").style.display = l ? "" : "none";
   document.getElementById("lb-draft").style.display = l ? "none" : "";
-  if (!l) { ["lb-name", "lb-address", "lb-about", "lb-salary", "lb-phone", "lb-email", "lb-website", "lb-staff", "lb-founded"].forEach(k => set(k, "")); clearPin(); document.querySelectorAll("#lb-perks .cp").forEach(b => b.classList.remove("on")); restoreLabDraft(); return; }
+  if (!l) { ["lb-name", "lb-address", "lb-about", "lb-salary", "lb-phone", "lb-email", "lb-website", "lb-staff"].forEach(k => set(k, "")); clearPin(); document.querySelectorAll("#lb-perks .cp, #lb-groups .cp").forEach(b => b.classList.remove("on")); fillKind(); restoreLabDraft(); return; }
   fillLab(l);
   document.getElementById("lb-name").scrollIntoView({ behavior: "smooth", block: "center" });
 }
 function fillLab(l) {
   const set = (k, v) => { const el = document.getElementById(k); if (el) el.value = v == null ? "" : v; };
   set("lb-name", l.name); set("lb-address", l.address); set("lb-about", l.about); set("lb-salary", l.avgSalary || "");
-  set("lb-phone", l.phone); set("lb-email", l.email); set("lb-website", l.website); set("lb-staff", l.staff || ""); set("lb-founded", l.founded || "");
-  set("lb-sector", l.sector); set("lb-kind", l.orgKind); set("lb-size", l.size);
-  document.querySelectorAll("[name=lb-otype]").forEach(r => r.checked = r.value === (l.orgType || "lab"));
-  const t = document.getElementById("lb-type"); if (l.type) { if (![...t.options].some(o => o.value === l.type)) t.insertAdjacentHTML("beforeend", `<option>${esc(l.type)}</option>`); t.value = l.type; }
+  set("lb-phone", l.phone); set("lb-email", l.email); set("lb-website", l.website); set("lb-staff", l.staff || "");
+  set("lb-sector", l.sector); set("lb-size", l.size);
+  document.querySelectorAll("#lb-groups .cp").forEach(b => b.classList.toggle("on", (l.groups || []).includes(b.dataset.g)));
+  const ks = document.getElementById("lb-kind"); ks.value = ""; ks.dataset.pre = Auth.persona === "company" ? ((l.companyTypes || [])[0] || "") : (l.labType || "");
+  fillKind();
   set("lb-prov", l.provinceId); document.getElementById("lb-prov").dispatchEvent(new Event("change")); set("lb-city", l.city);
   document.querySelectorAll("#lb-perks .cp").forEach(b => b.classList.toggle("on", (l.perks || []).includes(b.textContent)));
   if (picker && l.lat) picker.setPin(l.lat, l.lng);
   previewSalary();
+}
+
+/* دسته سازمان وابسته به نوع سازمان و حوزه‌های فعالیت */
+const KIND_BY_GROUP = { genetics: "genetics", pathology: "pathology" };
+function fillKind() {
+  const co = Auth.persona === "company";
+  const groups = [...document.querySelectorAll("#lb-groups .cp.on")].map(b => b.dataset.g);
+  let list = Tax.list(co ? "companyTypes" : "labTypes").slice();
+  const hint = !co && groups.length && groups.every(g => KIND_BY_GROUP[g] && KIND_BY_GROUP[g] === KIND_BY_GROUP[groups[0]]) ? KIND_BY_GROUP[groups[0]] : "";
+  if (hint) list.sort((a, b) => (b.id === hint) - (a.id === hint));
+  const sel = document.getElementById("lb-kind"), prev = sel.value || sel.dataset.pre || "";
+  sel.innerHTML = `<option value="">${groups.length ? "انتخاب کنید" : "اول حوزه‌ی فعالیت را انتخاب کنید"}</option>` + list.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("");
+  sel.disabled = !groups.length;
+  sel.value = list.some(t => t.id === prev) ? prev : (hint || "");
+  const h = document.getElementById("lb-kind-hint"); if (h) h.textContent = co ? "(نوع شرکت)" : "(نوع آزمایشگاه)";
 }
 
 function goToCity() {
@@ -201,7 +241,11 @@ function locateMe() {
 }
 function clearPin() { if (picker) picker.clear(); pinned = null; document.getElementById("coord").textContent = "مختصات: هنوز انتخاب نشده"; }
 function previewSalary() {
-  const v = parseFloat(document.getElementById("lb-salary").value);
+  const inp = document.getElementById("lb-salary");
+  let v = parseFloat(inp.value);
+  /* حقوق منفی یا غیرواقعی پذیرفته نمی‌شود */
+  if (v < 0) { inp.value = ""; v = NaN; toast("میانگین حقوق نمی‌تواند منفی باشد"); }
+  if (v > 500) { inp.value = 500; v = 500; }
   const box = document.getElementById("salary-preview");
   if (!v) { document.getElementById("sp-val").textContent = "—"; document.getElementById("sp-cmp").textContent = ""; box.classList.remove("on"); return; }
   box.classList.add("on");
@@ -217,8 +261,13 @@ function previewSalary() {
 
 function labForm() {
   const v = id => document.getElementById(id).value.trim();
-  return { name: v("lb-name"), orgType: (document.querySelector("[name=lb-otype]:checked") || {}).value || "lab", type: v("lb-type"), sector: v("lb-sector"), orgKind: v("lb-kind"), size: v("lb-size"),
-    founded: v("lb-founded"), staff: v("lb-staff"), provinceId: v("lb-prov"), city: v("lb-city"), address: v("lb-address"),
+  const co = Auth.persona === "company", kind = v("lb-kind"), kt = Tax.find(co ? "companyTypes" : "labTypes", kind);
+  const groups = [...document.querySelectorAll("#lb-groups .cp.on")].map(b => b.dataset.g);
+  /* دسته‌ی قدیمی (orgKind) برای فیلترهای موجود از نوع تازه ساخته می‌شود */
+  const orgKind = co ? (["manufacturer", "importer", "distributor"].includes(kind) ? kind : "distributor") : (["research", "university"].includes(kind) ? "research" : "clinical");
+  return { name: v("lb-name"), orgType: co ? "company" : "lab", type: kt ? kt.name : "", sector: v("lb-sector"), orgKind, size: v("lb-size"),
+    groups, labType: co ? "" : kind, companyTypes: co && kind ? [kind] : [],
+    staff: v("lb-staff"), provinceId: v("lb-prov"), city: v("lb-city"), address: v("lb-address"),
     phone: v("lb-phone"), email: v("lb-email"), website: v("lb-website"), about: v("lb-about"), avgSalary: v("lb-salary"),
     lat: pinned ? pinned.lat : 0, lng: pinned ? pinned.lng : 0, perks: [...document.querySelectorAll("#lb-perks .cp.on")].map(b => b.textContent) };
 }
@@ -246,7 +295,10 @@ async function submitLab(btn) {
   if (!v("lb-name")) { toast("نام مرکز را وارد کنید"); focusField("lb-name"); return; }
   if (!v("lb-prov")) { toast("استان مرکز را انتخاب کنید"); focusField("lb-prov"); return; }
   if (!v("lb-city")) { toast("شهر مرکز را انتخاب کنید"); focusField("lb-city"); return; }
-  if (!(parseFloat(v("lb-salary")) > 0)) { toast("میانگین حقوق پرداختی را وارد کنید"); focusField("lb-salary"); return; }
+  if (!document.querySelector("#lb-groups .cp.on")) { toast("حوزه‌ی فعالیت را انتخاب کنید"); focusField("lb-groups"); return; }
+  if (!v("lb-kind")) { toast("دسته‌ی سازمان را انتخاب کنید"); focusField("lb-kind"); return; }
+  const sal = parseFloat(v("lb-salary"));
+  if (!(sal > 0) || sal > 500) { toast("میانگین حقوق را درست وارد کنید (عدد مثبت، میلیون تومان)"); focusField("lb-salary"); return; }
   if (!/^0\d{9,10}$/.test(v("lb-phone").replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[\s-]/g, ""))) { toast("تلفن سازمان را با پیش‌شماره وارد کنید"); focusField("lb-phone"); return; }
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v("lb-email"))) { toast("ایمیل سازمان را وارد کنید"); focusField("lb-email"); return; }
   if (!pinned) { toast("لطفاً موقعیت مرکز را روی نقشه پین کنید"); focusField("pick-map"); return; }
@@ -277,21 +329,7 @@ function editJob(id) {
   posForm.load(id);
 }
 
-function renderJobs() {
-  const jobs = E().jobs || [];
-  document.getElementById("jobs-body").innerHTML = jobs.length ? jobs.map(j => `
-    <tr>
-      <td><b>${j.wpStatus === "publish" ? `<a href="${j.url}" target="_blank">${esc(j.title)}</a>` : esc(j.title)}</b><div class="muted" style="font-size:12px">${esc(j.city)}</div></td><td>${esc(j.plan)}</td>
-      <td>${fa(j.views)}</td><td>${j.applicants ? `<a href="#applicants" onclick="AppUI.setJob(${j.id});renderApplicants();showSec('applicants')">${fa(j.applicants)}</a>` : "۰"}</td>
-      <td>${j.internal ? "—" : j.expire}</td><td><span class="status ${j.status}">${j.statusText}</span>${j.internal && j.clientName ? `<div class="muted" style="font-size:12px">${esc(j.clientName)}</div>` : ""}</td>
-      <td style="white-space:nowrap">
-        ${j.req ? `<a class="btn btn-sm btn-outline" href="${P.talent}?job=${j.id}">نیروهای پیشنهادی</a>` : ""}
-        <button class="btn btn-sm btn-ghost" onclick="editJob(${j.id})">ویرایش</button>
-        ${j.wpStatus === "publish" || j.wpStatus === "aio_internal" ? `<button class="btn btn-sm btn-ghost danger" onclick="jobAction(${j.id},'close',this)">بستن</button>`
-          : (j.wpStatus === "aio_expired" || j.wpStatus === "private") ? `<button class="btn btn-sm btn-outline" onclick="jobAction(${j.id},'renew',this)">تمدید</button>` : ""}
-      </td>
-    </tr>`).join("") : `<tr><td colspan="7"><div class="empty-inline">هنوز آگهی ثبت نکرده‌اید. <a href="#post" onclick="showSec('post')">ثبت اولین آگهی</a></div></td></tr>`;
-}
+function renderJobs() { HiringEmp.renderJobs(); }   /* ۱۴۰۵/۰۹: آگهی‌های من + متقاضیان هر آگهی (hiring-employer.js) */
 async function jobAction(id, action, btn) {
   if (action === "close" && !confirm("این آگهی بسته شود؟ دیگر در سایت نمایش داده نمی‌شود.")) return;
   await busy(btn, () => API.post("employer/job/" + id + "/status", { action }));
@@ -300,19 +338,8 @@ async function jobAction(id, action, btn) {
 }
 
 /* ================== متقاضیان (فرایند کامل در applications.js) ================== */
-function fillJobFilter() {}
-function renderApplicants() {
-  AppUI.employer(document.getElementById("ats"));
-  const all = E().applicants || [];
-  const fresh = [...all].sort((x, y) => (AppUI.needs(y, "employer") ? 1 : 0) - (AppUI.needs(x, "employer") ? 1 : 0) || y.ts - x.ts).slice(0, 5);
-  document.getElementById("applicants-mini").innerHTML = fresh.length ? fresh.map(a => `
-    <tr class="clickable" style="cursor:pointer" onclick="AppUI.open(${a.id}, 'employer', () => API.get('me').then(renderAll))">
-      <td><b>${esc(a.name)}</b>${a.unread ? `<span class="badge-dot">${fa(a.unread)}</span>` : ""}<div style="font-size:12px;color:var(--navy-400)">${esc(a.job)}</div></td>
-      <td>${esc(a.city || "—")}</td><td>${TUI.fitBadge({ score: a.match, fit: a.fit || "low" })}</td>
-      <td><span class="status ${a.status}">${esc(a.statusText)}</span>${AppUI.needs(a, "employer") ? `<span class="need-act">${esc(AppUI.needs(a, "employer"))}</span>` : ""}</td>
-      <td><button class="btn btn-sm btn-outline">مشاهده</button></td></tr>`).join("")
-    : `<tr><td colspan="5"><div class="empty-inline">متقاضی جدیدی ندارید.</div></td></tr>`;
-}
+function fillJobFilter() {}   /* فیلترها در hiring-employer.js */
+function renderApplicants() { HiringEmp.renderOverview(); }   /* ۱۴۰۵/۰۹: پیشخوان + نمای قیف کامل (hiring-employer.js) */
 async function setAppStatus(id, status, el) {
   try { await busy(el, () => API.post("applications/" + id + "/action", { status })); toast("وضعیت درخواست به‌روز و به متقاضی اطلاع داده شد ✓"); renderAll(); }
   catch (e) { renderApplicants(); }
@@ -336,100 +363,8 @@ async function viewResume(uid, appId) {
   } catch (e) { if (e.data && e.data.needPlan) setTimeout(() => showSec("pricing"), 1200); }
 }
 
-/* ================== طراحی آزمون ================== */
-let ebQs = [];
-function initExamBuilder() {
-  document.getElementById("eb-dept").innerHTML = AIO_DEPARTMENTS.map(d => `<option value="${d.id}">${d.name}</option>`).join("");
-  document.getElementById("eb-level").innerHTML = AIO_EXAM_LEVELS.map(l => `<option>${l}</option>`).join("");
-  /* گزینه‌ها، پیش‌فرض‌ها و محدوده‌ها از «تنظیمات آیولب ← آزمون و گواهی» */
-  const X = AIO_CFG_.exam, $ = id => document.getElementById(id);
-  if (X) {
-    $("eb-valid").innerHTML = X.valid.map(v => `<option value="${v.months}" ${v.months === X.validDefault ? "selected" : ""}>${esc(v.name)}</option>`).join("");
-    $("eb-badge").innerHTML = X.badges.map(b => `<option>${esc(b)}</option>`).join("");
-    Object.assign($("eb-duration"), { value: X.duration.def, min: X.duration.min, max: X.duration.max });
-    Object.assign($("eb-pass"), { value: X.pass.def, min: X.pass.min, max: 100 });
-    for (const [id, k] of [["eb-autocert", "autoCert"], ["eb-top", "top"], ["eb-invite", "invite"]]) {
-      $(id).checked = X[k].def;
-      $(id).closest("label").style.display = X[k].edit ? "" : "none";
-    }
-    Object.assign($("eb-invite-score"), { value: X.invite.score, min: X.invite.min, max: 100 });
-    const note = $("eb-invite-note"); if (note) note.style.display = X.invite.edit ? "" : "none";
-  }
-  addQuestion();
-}
-function renderMyExams() {
-  const list = E().myExams || [];
-  document.getElementById("eb-mine").innerHTML = list.length ? list.map(e => `
-    <tr><td><b>${e.badge} ${e.status === "publish" ? `<a href="${e.url}" target="_blank">${esc(e.title)}</a>` : esc(e.title)}</b></td><td>${esc(e.level)}</td>
-      <td>${fa(e.qCount)}</td><td>${fa(e.takers)}</td><td>${fa(e.certIssued)}</td>
-      <td><span class="status ${e.status === "publish" ? "active" : "pending"}">${e.status === "publish" ? "منتشرشده" : "در انتظار بازبینی"}</span></td></tr>`).join("")
-    : `<tr><td colspan="6"><div class="empty-inline">هنوز آزمونی طراحی نکرده‌اید.</div></td></tr>`;
-}
-function addQuestion() { ebQs.push({ q: "", options: ["", "", "", ""], answer: 0 }); renderQuestions(); }
-function removeQuestion(i) { ebQs.splice(i, 1); renderQuestions(); }
-function renderQuestions() {
-  document.getElementById("eb-count").textContent = fa(ebQs.length) + " سؤال";
-  document.getElementById("eb-questions").innerHTML = ebQs.map((q, i) => `
-    <div class="eb-q">
-      <div class="ebq-head"><b>سؤال ${fa(i + 1)}</b><button class="btn btn-sm btn-ghost danger" onclick="removeQuestion(${i})">حذف</button></div>
-      <input type="text" class="ebq-text" placeholder="متن سؤال…" value="${esc(q.q)}" oninput="ebQs[${i}].q=this.value">
-      <div class="ebq-opts">${q.options.map((o, k) => `
-        <label class="ebq-opt"><input type="radio" name="ans-${i}" ${q.answer === k ? "checked" : ""} onchange="ebQs[${i}].answer=${k}">
-          <input type="text" placeholder="گزینه ${fa(k + 1)}" value="${esc(o)}" oninput="ebQs[${i}].options[${k}]=this.value"></label>`).join("")}</div>
-      <small class="ebq-hint">گزینه‌ای که رادیوی آن انتخاب شده، پاسخ صحیح است.</small>
-    </div>`).join("");
-}
-function previewExam() {
-  const filled = ebQs.filter(q => q.q.trim());
-  if (!filled.length) { toast("حداقل یک سؤال بنویسید"); return; }
-  aioModal(`<h2>${esc(document.getElementById("eb-title").value || "پیش‌نمایش آزمون")}</h2>
-    <p class="muted">${fa(filled.length)} سؤال · ${fa(document.getElementById("eb-duration").value)} دقیقه · حد نصاب ${fa(document.getElementById("eb-pass").value)}٪</p>
-    ${filled.map((q, i) => `<div class="qz-q"><b>${fa(i + 1)}. ${esc(q.q)}</b>${q.options.filter(o => o.trim()).map((o, k) => `<label><input type="radio" disabled ${k === q.answer ? "checked" : ""}> ${esc(o)}</label>`).join("")}</div>`).join("")}`);
-}
-async function submitExam(btn) {
-  const title = document.getElementById("eb-title").value.trim();
-  const filled = ebQs.filter(q => q.q.trim() && q.options.filter(o => o.trim()).length >= 2);
-  if (!title) { toast("عنوان آزمون را وارد کنید"); focusField("eb-title"); return; }
-  const qmin = (AIO_CFG_.exam && AIO_CFG_.exam.questions.min) || 3, qmax = (AIO_CFG_.exam && AIO_CFG_.exam.questions.max) || 100;
-  if (filled.length < qmin) { toast(`حداقل ${fa(qmin)} سؤال کامل لازم است (متن سؤال + حداقل ۲ گزینه)`); return; }
-  if (filled.length > qmax) { toast(`حداکثر ${fa(qmax)} سؤال مجاز است`); return; }
-  const questions = filled.map(q => {
-    const opts = q.options.map((o, k) => [o.trim(), k]).filter(([o]) => o);
-    return { q: q.q.trim(), options: opts.map(x => x[0]), answer: Math.max(0, opts.findIndex(x => x[1] === q.answer)) };
-  });
-  const r = await busy(btn, () => API.post("employer/exam", { exam: { title, dept: document.getElementById("eb-dept").value, level: document.getElementById("eb-level").value,
-    duration: Number(document.getElementById("eb-duration").value), passScore: Number(document.getElementById("eb-pass").value),
-    desc: document.getElementById("eb-desc").value, badge: document.getElementById("eb-badge").value, questions,
-    certValid: Number(document.getElementById("eb-valid").value), autoCert: document.getElementById("eb-autocert").checked,
-    holdersTop: document.getElementById("eb-top").checked, autoInvite: document.getElementById("eb-invite").checked, inviteScore: Number(document.getElementById("eb-invite-score").value) } }));
-  toast(r.status === "publish" ? `آزمون «${title}» با ${fa(filled.length)} سؤال منتشر شد ✓` : `آزمون «${title}» با ${fa(filled.length)} سؤال برای بازبینی ارسال شد ✓`);
-  document.getElementById("eb-title").value = ""; document.getElementById("eb-desc").value = "";
-  ebQs = []; addQuestion(); renderMyExams();
-}
-
 /* ================== دوره‌های آموزشی من ================== */
-function renderTraining() {
-  const list = MyCreated.all();
-  const st = { draft: "پیش‌نویس", pending: "در انتظار بازبینی", published: "منتشرشده" };
-  const n = k => list.filter(c => c.status === k).length;
-  document.getElementById("training-stats").innerHTML = `
-    <div class="dash-stat"><b>${fa(list.length)}</b><span>دوره ساخته‌شده</span></div>
-    <div class="dash-stat"><b>${fa(n("pending"))}</b><span>در انتظار بازبینی</span></div>
-    <div class="dash-stat"><b>${fa(n("published"))}</b><span>منتشرشده</span></div>
-    <div class="dash-stat"><b>${fa(n("draft"))}</b><span>پیش‌نویس</span></div>`;
-  document.getElementById("my-created").innerHTML = list.length ? list.map(c => {
-    const d = draftAsCourse(JSON.parse(JSON.stringify(c))), lessons = d.syllabus.flatMap(m => m.lessons || []);
-    return `<div class="created-row">
-      <div><b>${esc(c.title || "بدون عنوان")} <span class="status-pill ${c.status}">${st[c.status]}</span></b>
-        <small>${esc(courseCat(d.cat).name || "")} · ${esc(d.level)} · ${fa(d.syllabus.length)} ماژول · ${fa(lessons.length)} درس · ${fa(d.hours)} ساعت · ${coursePrice(d)}</small></div>
-      <div class="cr-act">
-        <a class="btn btn-sm btn-outline" href="${c.url}${c.status === "published" ? "" : "?preview=1"}">${c.status === "published" ? "مشاهده" : "پیش‌نمایش"}</a>
-        ${c.status === "published" ? "" : `<a class="btn btn-sm btn-primary" href="${P["course-builder"]}?id=${c.id}">ویرایش</a>
-        <button class="btn btn-sm btn-ghost" onclick="deleteCreated(${c.id}, this)">حذف</button>`}
-      </div></div>`;
-  }).join("") : `<div class="empty-inline">هنوز دوره‌ای نساخته‌اید. با «ساخت دوره جدید» در پنج گام دوره‌تان را بسازید.</div>`;
-  document.getElementById("training-rec").innerHTML = sortCourses(AIO_COURSES.filter(c => ["qc", "safety", "management"].includes(c.cat)), "rating").slice(0, 3).map(c => courseCardHTML(c, { compact: true })).join("");
-}
+function renderTraining() { HiringEmp.renderTraining(); }   /* ۱۴۰۵/۰۹: آموزش پرسنل و مدارک الزامی (hiring-employer.js) */
 async function deleteCreated(id, btn) {
   if (!confirm("این دوره حذف شود؟")) return;
   await busy(btn, () => MyCreated.remove(id));

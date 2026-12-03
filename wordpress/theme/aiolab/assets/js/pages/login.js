@@ -1,14 +1,15 @@
 /* ورود با ایمیل (یا نام کاربری/موبایل) و رمز عبور */
 let role = "seeker";
+const ROLE_ALIAS = { employer: "lab", supplier: "company", volunteer: "seeker" };
 document.addEventListener("DOMContentLoaded", () => {
-  if (Auth.user) { location.href = qs("redirect") || (Auth.user.role === "employer" ? P.employer : Auth.user.role === "supplier" ? P.advertise : P.dashboard); return; }
+  if (Auth.user) { location.href = qs("redirect") || personaHome().href; return; }
   const r = qs("role");
-  if (r === "employer" || r === "supplier") setRole(r);
+  setRole(ROLE_ALIAS[r] || (["lab", "company", "teacher"].includes(r) ? r : "seeker"));
 });
 
 function setRole(r) {
   role = r;
-  ["seeker", "employer", "supplier"].forEach(x => document.getElementById("rb-" + x).classList.toggle("active", x === r));
+  ["seeker", "lab", "company", "teacher"].forEach(x => { const b = document.getElementById("rb-" + x); if (b) b.classList.toggle("active", x === r); });
   const red = qs("redirect");
   document.getElementById("reg-link").href = P.register + "?" + new URLSearchParams(Object.assign(r === "seeker" ? {} : { role: r }, red ? { redirect: red } : {})).toString();
 }

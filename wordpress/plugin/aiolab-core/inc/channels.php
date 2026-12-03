@@ -217,8 +217,8 @@ add_action('rest_api_init', function () {
             if ($u && $ts > time() - 30 * MINUTE_IN_SECONDS) {
                 update_user_meta($u->ID, 'aio_bot_chat', $chat);
                 delete_user_meta($u->ID, 'aio_bot_code');
-                aio_bot_send($chat, '✅ حساب «' . $u->display_name . '» در ' . aio_opt('from_name', 'آیولب') . ' به این ربات وصل شد. هشدارهای شغلی و رویدادهای مهم این‌جا ارسال می‌شود.');
-                aio_notify($u->ID, '🤖 حساب شما به ' . aio_opt('bot_label', 'ربات') . ' وصل شد.', aio_page_url('dashboard', '#alerts'));
+                aio_bot_send($chat, 'حساب «' . $u->display_name . '» در ' . aio_opt('from_name', 'آیولب') . ' به این ربات وصل شد. هشدارهای شغلی و رویدادهای مهم این‌جا ارسال می‌شود.');
+                aio_notify($u->ID, 'حساب شما به ' . aio_opt('bot_label', 'ربات') . ' وصل شد.', aio_page_url('dashboard', '#alerts'));
                 return new WP_REST_Response(['ok' => true]);
             }
             aio_bot_send($chat, 'کد نامعتبر یا منقضی است. از داشبورد آیولب ← هشدار شغلی، کد تازه بگیرید.');

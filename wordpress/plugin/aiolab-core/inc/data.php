@@ -43,7 +43,7 @@ function aio_data(): array
     $ver = aio_data_version();
     $c = get_transient('aio_data_cache');
     if (is_array($c) && ($c['_v'] ?? '') === $ver) return $c;
-    $c = aio_build_data();
+    $c = apply_filters('aio_public_data', aio_build_data());
     $c['_v'] = $ver;
     set_transient('aio_data_cache', $c, DAY_IN_SECONDS);
     return $c;
@@ -188,7 +188,7 @@ function aio_exam_item(WP_Post $p, bool $with_answers = false): array
         'authorLabId' => (int) aio_meta($id, 'author_lab', 0), 'level' => (string) aio_meta($id, 'level', ''),
         'duration' => (int) aio_meta($id, 'duration', 15), 'passScore' => (int) aio_meta($id, 'pass_score', 60),
         'retakeDays' => (int) aio_meta($id, 'retake_days', 7), 'price' => (int) aio_meta($id, 'price', 0),
-        'badge' => (string) aio_meta($id, 'badge', '🏅'), 'color' => aio_hex(aio_meta($id, 'color', '')), 'bg' => aio_hex(aio_meta($id, 'bg', ''), '#ccfbf1'),
+        'badge' => (string) aio_meta($id, 'badge', ''), 'color' => aio_hex(aio_meta($id, 'color', '')), 'bg' => aio_hex(aio_meta($id, 'bg', ''), '#ccfbf1'),
         'takers' => (int) aio_meta($id, 'takers_base', 0) + (int) aio_meta($id, 'takers', 0),
         'certIssued' => (int) aio_meta($id, 'certs_base', 0) + (int) aio_meta($id, 'passes', 0),
         'desc' => wp_strip_all_tags($p->post_content), 'qCount' => count($qs),

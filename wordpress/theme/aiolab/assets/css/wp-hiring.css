@@ -1,0 +1,13 @@
+/* آیولب (وردپرس) — استخدام ۱۴۰۵/۰۹: نمای قیف کامل و ستون‌های ردیف متقاضی روی داده‌ی واقعی */
+.ats-all { margin-top: 18px; }
+.ats-all > summary { cursor: pointer; list-style: none; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.ats-all > summary::-webkit-details-marker { display: none; }
+.ats-all > summary::before { content: "+"; font-weight: 800; color: var(--teal-700); width: 14px; }
+.ats-all[open] > summary::before { content: "−"; }
+.ats-all[open] > summary { margin-bottom: 12px; }
+.app-row .app-score-wrap { flex: none; }
+.app-row .app-st { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; flex: none; }
+.app-row .badge-dot { vertical-align: middle; }
+@media (max-width: 720px) {
+  .app-row .app-st { flex-direction: row; flex-wrap: wrap; }
+}

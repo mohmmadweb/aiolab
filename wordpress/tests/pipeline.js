@@ -3,6 +3,8 @@
    ← درخواست تغییر زمان ← زمان جدید ← تأیید ← گفتگو ← پیشنهاد همکاری ← پذیرش ← استخدام
    + دعوت مستقیم از مرکز تطبیق ← پاسخ کارجو ← رد با دلیل   + انصراف کارجو   + پنجره‌ها وسط صفحه */
 const { testPhone, browser, page, check, done, BASE, newCtx, wp } = require("./lib");
+/* ۱۴۰۵/۰۹: #applicants به «آگهی‌های من و متقاضیان» می‌رود؛ قیف کامل (#ats) در جزئیات «نمای قیف کامل» است */
+const openAts = async pg => { await pg.waitForFunction(() => typeof AppUI !== "undefined" && document.getElementById("ats-all")); await pg.evaluate(() => { const d = document.getElementById("ats-all"); d.open = true; AppUI.employer(document.getElementById("ats")); }); await pg.waitForSelector("#ats tr[data-app]", { timeout: 15000 }).catch(() => {}); };
 (async () => {
   const b = await browser();
   const stamp = Date.now();
@@ -63,7 +65,7 @@ const { testPhone, browser, page, check, done, BASE, newCtx, wp } = require("./l
   check(!!appId, "درخواست ثبت شد");
 
   /* ---------- کارفرما: داشبورد متقاضیان ---------- */
-  await e.goto(BASE + "/employer/?r=2#applicants", { waitUntil: "networkidle" });
+  await e.goto(BASE + "/employer/?r=2#applicants", { waitUntil: "networkidle" }); await openAts(e);
   check(await e.locator("#ats .ats-kpis").count() === 1 && await e.locator("#ats .ats-bars").count() === 2, "داشبورد متقاضیان: KPI، روند روزانه و توزیع تطبیق");
   check(await e.locator("#ats tr[data-app]").count() === 1 && /بررسی نشده/.test(await e.locator("#ats tr[data-app]").innerText()), "ردیف متقاضی با برچسب «بررسی نشده»");
   lastOpen = () => e.click("#ats tr[data-app]"); await lastOpen();
@@ -100,7 +102,7 @@ const { testPhone, browser, page, check, done, BASE, newCtx, wp } = require("./l
   await s.keyboard.press("Escape");
 
   /* ---------- کارفرما: زمان جدید، پاسخ پیام، پیشنهاد ---------- */
-  await e.goto(BASE + "/employer/?r=3#applicants", { waitUntil: "networkidle" });
+  await e.goto(BASE + "/employer/?r=3#applicants", { waitUntil: "networkidle" }); await openAts(e);
   const rowTxt = await e.locator("#ats tr[data-app]").innerText();
   check(/درخواست تغییر زمان/.test(rowTxt) && await e.locator("#ats tr[data-app] .badge-dot").count() === 1, "کارفرما «درخواست تغییر زمان» و پیام خوانده‌نشده را می‌بیند");
   lastOpen = () => e.click("#ats tr[data-app]"); await lastOpen();
@@ -122,7 +124,7 @@ const { testPhone, browser, page, check, done, BASE, newCtx, wp } = require("./l
   await s.click('#app-modal [data-act="interview:confirm"]'); await s.waitForTimeout(1500);
   check(/تأیید شد/.test(await s.locator("#app-modal").innerText()), "کارجو زمان جدید را تأیید کرد");
   await s.keyboard.press("Escape");
-  await e.goto(BASE + "/employer/?r=4#applicants", { waitUntil: "networkidle" });
+  await e.goto(BASE + "/employer/?r=4#applicants", { waitUntil: "networkidle" }); await openAts(e);
   lastOpen = () => e.click("#ats tr[data-app]"); await lastOpen(); await modalReady(e);
   await e.click('#app-modal [data-tab="status"]').catch(() => {});
   await e.click('#app-modal [data-act="offer"]');
@@ -137,7 +139,7 @@ const { testPhone, browser, page, check, done, BASE, newCtx, wp } = require("./l
   await s.click('#app-modal [data-act="offer:confirm"]'); await s.waitForTimeout(1500);
   check(/تأیید شد/.test(await s.locator("#app-modal .app-card.amber").innerText()), "کارجو پیشنهاد را پذیرفت");
   await s.keyboard.press("Escape");
-  await e.goto(BASE + "/employer/?r=5#applicants", { waitUntil: "networkidle" });
+  await e.goto(BASE + "/employer/?r=5#applicants", { waitUntil: "networkidle" }); await openAts(e);
   lastOpen = () => e.click("#ats tr[data-app]"); await lastOpen(); await modalReady(e);
   await e.click('#app-modal [data-tab="status"]').catch(() => {});
   await e.click('#app-modal [data-act="accepted"]'); await e.waitForTimeout(1500);
@@ -170,7 +172,7 @@ const { testPhone, browser, page, check, done, BASE, newCtx, wp } = require("./l
   check(/فهرست کوتاه/.test(await s.locator("#app-modal .cd-head").innerText()), "پاسخ مثبت ← فهرست کوتاه");
   await s.keyboard.press("Escape");
   const inv = await e.evaluate(async () => { await API.get("me"); return AIO_ME.applicants.find(a => a.channel === "invite"); });
-  await e.goto(BASE + "/employer/?r=6#applicants", { waitUntil: "networkidle" });
+  await e.goto(BASE + "/employer/?r=6#applicants", { waitUntil: "networkidle" }); await openAts(e);
   lastOpen = () => e.evaluate(id => AppUI.open(id, "employer"), inv.id); await lastOpen(); await modalReady(e);
   await e.click('#app-modal [data-act="reject"]');
   await e.selectOption('#app-modal [data-f="reason"]', { index: 3 });

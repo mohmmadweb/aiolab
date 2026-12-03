@@ -10,6 +10,15 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("f-kind").insertAdjacentHTML("beforeend",
     AIO_ORG_KINDS.filter(s => !KINDS_OF[ORG_TYPE] || KINDS_OF[ORG_TYPE].includes(s.id)).map(s => `<option value="${s.id}">${s.name}</option>`).join(""));
 
+  /* فیلترهای پویا: نوع شرکت/مرکز، حوزه و برند نمایندگی — از طبقه‌بندی پیشخوان (AIO_TAX) */
+  const T = typeof Tax !== "undefined" ? Tax : { list: () => [] };
+  const addOpts = (id, list) => { const el = document.getElementById(id); if (el) el.insertAdjacentHTML("beforeend", list.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("")); };
+  addOpts("f-type", T.list(ORG_TYPE === "company" ? "companyTypes" : "labTypes"));
+  addOpts("f-group", T.list("groups"));
+  addOpts("f-brand", T.list("brands"));
+  const Q = new URLSearchParams(location.search);
+  ["type", "group", "brand"].forEach(k => { const el = document.getElementById("f-" + k); if (el && Q.get(k)) el.value = Q.get(k); });
+
   document.querySelectorAll(".lab-filters input, .lab-filters select")
     .forEach(el => el.addEventListener("input", render));
 
@@ -24,6 +33,9 @@ function currentFilters() {
     city: document.getElementById("f-city").value,
     sector: document.getElementById("f-sector").value,
     kind: document.getElementById("f-kind").value,
+    type: (document.getElementById("f-type") || {}).value || "",
+    group: (document.getElementById("f-group") || {}).value || "",
+    brand: (document.getElementById("f-brand") || {}).value || "",
     verified: document.getElementById("f-verified").checked,
     sort: document.getElementById("f-sort").value
   };
@@ -37,6 +49,9 @@ function render() {
     (!f.city || l.city === f.city) &&
     (!f.sector || l.sector === f.sector) &&
     (!f.kind || l.orgKind === f.kind) &&
+    (!f.type || (ORG_TYPE === "company" ? orgCompanyTypes(l).includes(f.type) : l.labType === f.type)) &&
+    (!f.group || (l.groups || []).includes(f.group)) &&
+    (!f.brand || (l.represents || []).includes(f.brand)) &&
     (!f.verified || l.verified));
 
   const jobsOf = l => AIO_JOBS.filter(j => j.labId === l.id).length;
@@ -49,14 +64,14 @@ function render() {
   document.getElementById("lab-count").textContent = fa(list.length);
   const prods = id => aioProducts().filter(p => p.orgId === id).length;
   document.getElementById("lab-grid").innerHTML = list.map(l => labCardHTML(l).replace('<span class="open-jobs">',
-    `${(l.accreditations || []).length ? `<div class="org-badges">${l.accreditations.slice(0, 2).map(a => `<span>${esc(a)}</span>`).join("")}</div>` : ""}${prods(l.id) ? `<span class="chip" style="margin-top:6px">${fa(prods(l.id))} محصول</span>` : ""}<span class="open-jobs">`)).join("");
+    `${(l.accreditations || []).length ? `<div class="org-badges">${l.accreditations.slice(0, 2).map(a => `<span>${esc(a)}</span>`).join("")}</div>` : ""}${ORG_TYPE === "company" && orgCompanyTypes(l).length && typeof Tax !== "undefined" ? `<div class="job-meta" style="margin-top:6px">${orgCompanyTypes(l).map(t => `<span class="chip teal">${esc(Tax.name("companyTypes", t).split(" (")[0].split(" — ")[0])}</span>`).join("")}</div>` : ""}${prods(l.id) ? `<span class="chip" style="margin-top:6px">${fa(prods(l.id))} محصول</span>` : ""}<span class="open-jobs">`)).join("");
   document.getElementById("empty").style.display = list.length ? "none" : "block";
 
   document.getElementById("map-side").innerHTML = list.map(l => `
     <button class="ms-item" onclick="focusLab(${l.id})">
       <span class="ms-dot" style="background:${l.color}"></span>
       <div class="ms-body">
-        <b>${l.name} ${l.verified ? "✔️" : ""}</b>
+        <b>${esc(l.name)} ${l.verified ? "✓" : ""}</b>
         <span>${esc(l.city)} · ${esc(l.tagline || sectorName(l.sector))}</span>
         <div class="ms-meta">
           ${starsHTML(l.rating)} <b>${fa(l.rating)}</b>
@@ -90,6 +105,7 @@ function resetLabFilters() {
   document.getElementById("f-prov").value = "";
   document.getElementById("f-sector").value = "";
   document.getElementById("f-kind").value = "";
+  ["f-type", "f-group", "f-brand"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
   document.getElementById("f-verified").checked = false;
   bindProvinceCity("f-prov", "f-city", render);
   render();

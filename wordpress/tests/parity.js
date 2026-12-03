@@ -11,4 +11,25 @@ vm.runInContext(fs.readFileSync(path.join(__dirname, "../../assets/js/match.js")
 let n = 0; const bad = [];
 out.c.forEach(c => out.p.forEach(j => { const k = c.id + ":" + j.id, js = ctx.AioMatch.score(c, j).score; n++; if (js !== out.s[k]) bad.push(`${k} js=${js} php=${out.s[k]}`); }));
 check(n > 0 && !bad.length, `موتور PHP و JS روی ${out.c.length} رزومه × ${out.p.length} پوزیشن (${n} زوج) یکسان است` + (bad.length ? " — " + bad.slice(0, 5).join(", ") : ""));
+
+/* ۱۴۰۵/۰۹ مهارت روی دستگاه (haveFor) و گواهی دوره‌ی الزامی — موارد ساختگی که هر چهار حالت و شرط دوره را پوشش می‌دهند */
+const syn = JSON.parse(wp(`$dev = aio_hiring_device_ids(); $sk = array_values(array_diff(array_column(aio_catalog("aio_skill"), "id"), $dev));
+$d1 = $dev[0]; $d2 = $dev[1]; $s1 = $sk[0]; $s2 = $sk[1];
+$base = ["gender"=>"آقا","birth"=>"1994-05-15","provinceId"=>"tehran","city"=>"تهران","targetRoles"=>[],"experience"=>[],"education"=>[],"licenses"=>[],"langs"=>[]];
+$c = [
+  $base + ["id"=>9001,"skills"=>[["id"=>$s1,"lvl"=>4,"device"=>$d1]],"courseCerts"=>[11]],
+  $base + ["id"=>9002,"skills"=>[["id"=>$s1,"lvl"=>5,"device"=>$d2],["id"=>$d1,"lvl"=>3]]],
+  $base + ["id"=>9003,"skills"=>[["id"=>$s1,"lvl"=>4]],"courseCerts"=>[11,12]],
+  $base + ["id"=>9004,"skills"=>[["id"=>$d1,"lvl"=>5],["id"=>$s2,"lvl"=>2,"device"=>$d1]]],
+];
+$j = [
+  ["id"=>8001,"provinceId"=>"tehran","city"=>"تهران","req"=>["skills"=>[["id"=>$s1,"w"=>8,"lvl"=>4,"must"=>true,"device"=>$d1],["id"=>$s2,"w"=>3,"lvl"=>2]]]],
+  ["id"=>8002,"provinceId"=>"tehran","city"=>"تهران","req"=>["skills"=>[["id"=>$s1,"w"=>5,"lvl"=>3]],"courses"=>[11]]],
+  ["id"=>8003,"provinceId"=>"tehran","city"=>"تهران","req"=>["skills"=>[["id"=>$s2,"w"=>5,"lvl"=>3,"device"=>$d1]],"courses"=>[12]]],
+];
+$s = []; foreach ($c as $x) foreach ($j as $y) $s[$x["id"].":".$y["id"]] = aio_match_cv($x, $y)["score"];
+echo json_encode(["c"=>$c, "p"=>$j, "s"=>$s], JSON_UNESCAPED_UNICODE);`));
+let sn = 0; const sbad = []; const seen = new Set();
+syn.c.forEach(c => syn.p.forEach(j => { const k = c.id + ":" + j.id, js = ctx.AioMatch.score(c, j).score; sn++; seen.add(js); if (js !== syn.s[k]) sbad.push(`${k} js=${js} php=${syn.s[k]}`); }));
+check(sn === 12 && !sbad.length && seen.size >= 4, `مهارت روی دستگاه و گواهی دوره‌ی الزامی: PHP و JS روی ${sn} زوج ساختگی یکسان است (امتیازها: ${[...seen].join("، ")})` + (sbad.length ? " — " + sbad.join(", ") : ""));
 done();

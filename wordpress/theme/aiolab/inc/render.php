@@ -48,7 +48,17 @@ function aio_is_current_url(string $url): bool
 
 function aio_dash_url(string $role): string
 {
-    return $role === 'employer' || $role === 'admin' ? aio_page_url('employer') : ($role === 'supplier' ? aio_page_url('advertise') : aio_page_url('dashboard'));
+    return function_exists('aio_persona_home') ? aio_persona_home($role) : aio_page_url('dashboard');
+}
+
+/** پنل، عنوان و صندوق هر پرسونا (هم‌راستا با personaHome در app.js) */
+function aio_persona_links($u): array
+{
+    $p = function_exists('aio_persona') ? aio_persona($u) : 'seeker';
+    if ($p === 'company') return [aio_page_url('employer'), 'پنل شرکت', aio_page_url('employer', '#inquiries'), 'استعلام‌های آزمایشگاه‌ها'];
+    if ($p === 'lab' || $p === 'admin') return [aio_page_url('employer'), $p === 'admin' ? 'پنل سازمان' : 'پنل آزمایشگاه', aio_page_url('employer', '#jobs'), 'آگهی‌ها و متقاضیان'];
+    if ($p === 'teacher') return [aio_page_url('teach'), 'پنل آموزشگاه', aio_page_url('teach', '#students'), 'دانشجویان'];
+    return [aio_page_url('dashboard'), 'داشبورد من', aio_page_url('dashboard', '#notifications'), 'اعلان‌ها'];
 }
 
 function aio_render_header(): void
@@ -77,7 +87,7 @@ function aio_render_header(): void
 
     $notices = $logged ? array_slice((array) aio_umeta($u->ID, 'notices', []), 0, 6) : [];
     $unread = $logged ? count(array_filter((array) aio_umeta($u->ID, 'notices', []), fn($n) => !empty($n['unread']))) : 0;
-    $all_link = $role === 'employer' ? aio_page_url('employer', '#applicants') : aio_page_url('dashboard', '#notifications');
+    [$dash, $dash_label, $all_link, $inbox_label] = $logged ? aio_persona_links($u) : [aio_page_url('dashboard'), 'داشبورد من', aio_page_url('dashboard', '#notifications'), 'اعلان‌ها'];
     $msg = '<div class="msg-wrap"><button class="icon-btn" title="پیام‌ها" onclick="toggleMsgs(event)">' . aio_icon('comment')
         . ($unread ? '<span class="badge-count">' . esc_html(aio_fa($unread)) . '</span>' : '') . '</button>'
         . '<div class="msg-menu" id="msg-menu"><div class="msg-head">پیام‌ها <a href="' . esc_url($all_link) . '">مشاهده همه</a></div>';
@@ -87,21 +97,21 @@ function aio_render_header(): void
     if ($logged && !$notices) $msg .= '<div class="msg-item"><p>پیامی ندارید.</p></div>';
     $msg .= '</div></div>';
 
-    $dash = aio_dash_url($role);
-    $dash_label = in_array($role, ['employer', 'admin'], true) ? 'پنل کارفرما' : ($role === 'supplier' ? 'پنل تأمین‌کننده' : 'داشبورد من');
     if ($logged) {
         $name = $u->display_name;
         $actions = $msg . '<div class="user-chip"><button onclick="this.nextElementSibling.classList.toggle(\'open\')"><span class="avatar">' . esc_html(mb_substr($name, 0, 1)) . '</span>' . esc_html($name) . '</button>'
             . '<div class="user-menu"><a href="' . esc_url($dash) . '">' . esc_html($dash_label) . '</a>'
-            . '<a href="' . esc_url($role === 'employer' ? aio_page_url('employer', '#applicants') : ($role === 'supplier' ? aio_page_url('advertise') : aio_page_url('dashboard', '#notifications'))) . '">' . ($role === 'employer' ? 'متقاضیان جدید' : 'اعلان‌ها') . '</a>'
+            . '<a href="' . esc_url($all_link) . '">' . esc_html($inbox_label) . '</a>'
             . (current_user_can('edit_posts') ? '<a href="' . esc_url(admin_url()) . '">پیشخوان مدیریت</a>' : '')
             . '<button class="danger" onclick="Auth.logout()">خروج از حساب</button></div></div>';
         $mobile = '<div class="nav-cta"><a href="' . esc_url($dash) . '" class="btn btn-primary btn-block">' . esc_html($dash_label) . '</a></div>';
     } else {
-        $actions = '<a href="' . esc_url(aio_page_url('login')) . '" class="btn btn-ghost hdr-login">ورود کارجو</a>'
-            . '<a href="' . esc_url(aio_page_url('login', '?role=employer')) . '" class="btn btn-primary hdr-emp">ثبت آگهی استخدام</a>' . $msg;
-        $mobile = '<div class="nav-cta"><a href="' . esc_url(aio_page_url('login')) . '" class="btn btn-outline btn-block">ورود / ثبت‌نام کارجو</a>'
-            . '<a href="' . esc_url(aio_page_url('login', '?role=employer')) . '" class="btn btn-primary btn-block">ورود آزمایشگاه | ثبت آگهی</a></div>';
+        $actions = '<a href="' . esc_url(aio_page_url('login')) . '" class="btn btn-ghost hdr-login">ورود / ثبت‌نام</a>'
+            . '<a href="' . esc_url(aio_page_url('login', '?role=lab')) . '" class="btn btn-primary hdr-emp">ثبت آگهی استخدام</a>' . $msg;
+        $mobile = '<div class="nav-cta"><a href="' . esc_url(aio_page_url('login')) . '" class="btn btn-outline btn-block">ورود / ثبت‌نام</a>'
+            . '<a href="' . esc_url(aio_page_url('register', '?role=lab')) . '" class="btn btn-primary btn-block">ثبت آزمایشگاه</a>'
+            . '<a href="' . esc_url(aio_page_url('register', '?role=company')) . '" class="btn btn-outline btn-block">ثبت شرکت</a>'
+            . '<a href="' . esc_url(aio_page_url('register', '?role=teacher')) . '" class="btn btn-outline btn-block">ثبت مدرس / آموزشگاه</a></div>';
     }
 
     $verticals = '';
@@ -159,7 +169,7 @@ function aio_render_footer(): void
         . ($social ? '<div class="footer-social">' . $social . '</div>' : '') . '</div>'
         . $cols
         . (aio_opt('show_trust', 0) ? '<div class="footer-trust"><h4>اپلیکیشن و نمادها</h4><div class="app-badges">'
-        . $app(aio_opt('app_android_url', ''), '📱', 'اپلیکیشن اندروید', 'دریافت از کافه‌بازار') . $app(aio_opt('app_ios_url', ''), '🍏', 'نسخه iOS', 'نصب مستقیم (PWA)')
+        . $app(aio_opt('app_android_url', ''), '', 'اپلیکیشن اندروید', 'دریافت از کافه‌بازار') . $app(aio_opt('app_ios_url', ''), '', 'نسخه iOS', 'نصب مستقیم (PWA)')
         . '</div><div class="trust-badges">' . $trust . '</div></div>' : '') . '</div>'
         . '<div class="footer-bottom"><span>' . esc_html(aio_opt('copyright', '')) . '</span>' . (aio_opt('footer_note', '') ? '<span>' . esc_html(aio_opt('footer_note', '')) . '</span>' : '') . '</div>'
         . '</div></footer>';

@@ -7,10 +7,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const passed = MyCerts.all().find(c => c.type === "exam" && c.refId === e.id);
     return `<div class="exam-card" style="--ec:${e.color};--ebg:${e.bg}">
       <div class="ex-top">
-        <div class="ex-badge">${e.badge}</div>
+        <div class="ex-badge">${badgeHTML(e.badge)}</div>
         <div>
           <h3>${e.title}</h3>
-          <div class="ex-by">طراح: ${l.name} ${l.verified ? "✔️" : ""}</div>
+          <div class="ex-by">طراح: ${esc(e.by || l.name)} ${!e.by && l.verified ? "✓" : ""}</div>
         </div>
         ${passed ? '<span class="ex-passed">قبول شده ✓</span>' : ""}
       </div>
@@ -22,8 +22,8 @@ document.addEventListener("DOMContentLoaded", () => {
         <span class="ex-level">${e.level}</span>
       </div>
       <div class="ex-stats">
-        <span>👥 ${fa(e.takers)} شرکت‌کننده</span>
-        <span>🎖️ ${fa(e.certIssued)} گواهی صادرشده</span>
+        <span>${fa(e.takers)} شرکت‌کننده</span>
+        <span>${fa(e.certIssued)} گواهی صادرشده</span>
       </div>
       <a class="btn btn-primary btn-block" href="${e.url}">${passed ? "شرکت مجدد" : "شروع آزمون"}</a>
     </div>`;
@@ -34,7 +34,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("my-certs-sec").style.display = "";
     document.getElementById("my-certs").innerHTML = certs.map(c => `
       <div class="cert-card">
-        <div class="cc-badge">${c.badge || "🎖️"}</div>
+        <div class="cc-badge">${badgeHTML(c.badge)}</div>
         <b>${c.title}</b>
         <span class="cc-score">نمره: ${fa(c.score)}٪</span>
         <span class="cc-code">کد رهگیری: <a href="${c.verify}" dir="ltr">${c.code}</a></span>
