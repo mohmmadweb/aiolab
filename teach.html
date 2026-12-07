@@ -16,7 +16,7 @@
 <meta property="og:url" content="https://demo.aiolab.ir/teach.html">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='4' y='4' width='40' height='40' rx='12' fill='%230d9488'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-<link rel="stylesheet" href="assets/css/style.css?v=20261203a">
+<link rel="stylesheet" href="assets/css/style.css?v=20261207a">
 <style>body{background:var(--navy-50)}</style>
 </head>
 <body data-page="teach.html">
@@ -234,7 +234,7 @@
 <script src="assets/js/talent-ui.js?v=20261123b"></script>
 <script src="assets/js/i18n.js?v=20261123b"></script>
 <script src="assets/js/app.js?v=20261123b"></script>
-<script src="assets/js/academy-extra.js?v=20261123b"></script>
+<script src="assets/js/academy-extra.js?v=20261207a"></script>
 <script src="assets/js/challenges.js?v=20261123b"></script>
 <script>
 const NAV_ITEMS = [
@@ -262,7 +262,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("gate-back").href = U.role === "employer" ? "employer.html" : "dashboard.html";
     return;
   }
-  P = Object.assign(defaultProfile(), TeacherProfile.get() || {});
+  P = Object.assign(defaultProfile(), TeacherProfile.get() || {}); normProfile();
   const nav = document.getElementById("dash-nav");
   nav.querySelectorAll("a").forEach((a, i) => {
     const [sec, label, icon] = NAV_ITEMS[i];
@@ -280,9 +280,15 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 function acct() { return Auth.user && Auth.user.acct === "business" ? "business" : "personal"; }
+/* نام حساب فقط برای همان نوع حساب پیش‌فرض است: مدرس ← نام شخص؛ آموزشگاه ← نام مرکز (نام شخص جای نام آموزشگاه نمی‌نشیند) */
 function defaultProfile() {
-  return { name: Auth.user.name, title: "", bio: "", cats: [], city: "", years: "", history: "", linkedin: "", photo: "",
-           centerName: Auth.user.name, kind: BIZ_KINDS[0], licenses: "", address: "", phone: "", website: "", staff: [] };
+  const biz = acct() === "business";
+  return { name: biz ? "" : Auth.user.name, title: "", bio: "", cats: [], city: "", years: "", history: "", linkedin: "", photo: "",
+           centerName: biz ? Auth.user.name : "", kind: BIZ_KINDS[0], licenses: [], address: "", phone: "", website: "", staff: [] };
+}
+function normProfile() {
+  P.licenses = TeachLic.norm(P.licenses);
+  if (P.centerName && P.name && P.centerName.trim() === P.name.trim()) P.centerName = "";
 }
 function go(ev, sec) { if (ev) ev.preventDefault(); showSec(sec); history.replaceState(null, "", "#" + sec); }
 function showSec(sec) {
@@ -296,7 +302,7 @@ function renderAll() { renderSide(); renderOverview(); renderProfile(); renderCo
 /* ---------- دوره‌های من (پیش‌نویس‌ها) ---------- */
 const myDrafts = () => MyCreated.all();
 const myCourses = () => myDrafts().map(d => draftAsCourse(JSON.parse(JSON.stringify(d))));
-const displayName = () => acct() === "business" ? (P.centerName || U.name) : (P.name || U.name);
+const displayName = () => TeachLic.name(P, acct() === "business", U.name) || "آموزشگاه شما";
 
 function renderSide() {
   const av = document.getElementById("p-avatar");
@@ -307,14 +313,16 @@ function renderSide() {
 }
 
 function profilePct() {
-  const f = acct() === "business" ? [P.centerName, P.kind, P.city, P.address, P.phone, P.licenses, P.cats.length, P.staff.length, P.bio]
-                                   : [P.name, P.title, P.bio, P.cats.length, P.city, P.years, P.linkedin, P.photo];
+  const lic = TeachLic.clean(P.licenses).length;
+  const f = acct() === "business" ? [P.centerName, P.kind, P.city, P.address, P.phone, lic, P.cats.length, P.staff.length, P.bio]
+                                   : [P.name, P.title, P.bio, P.cats.length, P.city, P.years, P.linkedin, P.photo, lic];
   return Math.round(f.filter(Boolean).length / f.length * 100);
 }
 
 function renderOverview() {
   const list = myDrafts(), sess = upcomingSessions(0, myCourses()), stu = sampleStudents(), earn = sampleEarnings();
-  document.getElementById("ov-title").textContent = (acct() === "business" ? "پنل آموزشگاه — " : "پنل مدرس — ") + displayName();
+  const nm = TeachLic.name(P, acct() === "business", U.name);
+  document.getElementById("ov-title").textContent = (acct() === "business" ? "پنل آموزشگاه" : "پنل مدرس") + (nm ? " — " + nm : "");
   document.getElementById("ov-stats").innerHTML = `
     <div class="dash-stat"><b>${fa(list.length)}</b><span>دوره ساخته‌شده</span></div>
     <div class="dash-stat"><b>${fa(stu.length)}</b><span>دانشجو (نمونه)</span></div>
@@ -363,10 +371,9 @@ function renderProfile() {
       </div></div>`;
   const business = `
       <div class="panel"><div class="form-grid">${acctSel}
-        <div class="form-field"><label>نام مرکز *</label><input type="text" data-p="centerName" maxlength="90" value="${e(P.centerName)}"></div>
+        <div class="form-field"><label>نام آموزشگاه / مرکز *</label><input type="text" data-p="centerName" maxlength="90" value="${e(P.centerName)}" placeholder="مثلاً: آموزشگاه علوم آزمایشگاهی پویا"></div>
         <div class="form-field"><label>نوع مرکز *</label><select data-p="kind">${BIZ_KINDS.map(k => `<option ${P.kind === k ? "selected" : ""}>${k}</option>`).join("")}</select></div>
         <div class="form-field full"><label>معرفی مرکز</label><textarea rows="3" maxlength="800" data-p="bio">${e(P.bio)}</textarea></div>
-        <div class="form-field full"><label>مجوزها و اعتبارنامه‌ها</label><input type="text" data-p="licenses" maxlength="200" value="${e(P.licenses)}" placeholder="مثلاً: مجوز آموزش آزاد فنی‌وحرفه‌ای، عضو انجمن علوم آزمایشگاهی"></div>
         <div class="form-field full"><label>حوزه‌های آموزشی</label>${catPick}</div>
         <div class="form-field"><label>شهر *</label>${city}</div>
         <div class="form-field"><label>تلفن *</label><input type="tel" dir="ltr" maxlength="20" data-p="phone" value="${e(P.phone)}" placeholder="02122220000"></div>
@@ -379,21 +386,26 @@ function renderProfile() {
           || '<p style="font-size:12.5px;color:var(--navy-400)">هنوز مدرسی اضافه نشده است.</p>'}</div>
         <button type="button" class="btn btn-sm btn-outline" style="margin-top:10px" onclick="P.staff.push({name:'',title:''});renderProfile()">+ مدرس</button>
       </div>`;
-  document.getElementById("pf-form").innerHTML = (biz ? business : personal) + `
-    <div class="panel"><h2>پیش‌نمایش در آکادمی</h2><div class="instr-grid" style="max-width:320px">${previewCard()}</div></div>
+  document.getElementById("pf-form").innerHTML = (biz ? business : personal) + TeachLic.panel(P.licenses, "P") + `
+    <div class="panel"><h2>پیش‌نمایش در آکادمی</h2><p style="margin-bottom:10px">با هر تغییر در فرم، همین‌جا به‌روز می‌شود.</p><div class="instr-grid" id="pf-preview" style="max-width:320px">${previewCard()}</div></div>
     <div style="display:flex;justify-content:flex-end"><button type="button" class="btn btn-primary btn-lg" onclick="saveProfile()">ذخیره پروفایل</button></div>`;
   document.querySelectorAll("#pf-form [data-p]").forEach(el => el.addEventListener("input", () => { P[el.dataset.p] = el.value; }));
   document.querySelectorAll("#pf-form select[data-p]").forEach(el => el.addEventListener("change", () => { P[el.dataset.p] = el.value; }));
+  /* پیش‌نمایش زنده: هر ورودی فرم (پس از نشستن مقدار روی P) */
+  const f = document.getElementById("pf-form");
+  f.oninput = f.onchange = refreshPreview;
 }
+function refreshPreview() { const el = document.getElementById("pf-preview"); if (el) el.innerHTML = previewCard(); }
 function previewCard() {
   const biz = acct() === "business", n = displayName();
   return `<div class="instr-card">
     <div class="avatar" style="background:${P.photo && !biz ? `url(${P.photo}) center/cover` : "var(--teal-600)"}">${P.photo && !biz ? "" : e(n.replace("دکتر ", "").charAt(0))}</div>
     <b>${e(n)}</b><span>${e(biz ? P.kind : (P.title || "عنوان تخصصی"))}</span><span>${e(P.city || "")}</span>
-    <div class="im"><span>${fa(myDrafts().length)} دوره</span><span>${P.cats.map(c => courseCat(c).name).slice(0, 2).join("، ") || "حوزه‌ها"}</span></div></div>`;
+    <div class="im"><span>${fa(myDrafts().length)} دوره</span><span>${P.cats.map(c => courseCat(c).name).slice(0, 2).join("، ") || "حوزه‌ها"}</span></div>
+    ${TeachLic.clean(P.licenses).length ? `<div class="lic-n">${fa(TeachLic.clean(P.licenses).length)} مجوز ثبت‌شده</div>` : ""}</div>`;
 }
-function toggleCat(id, b) { P.cats = P.cats.includes(id) ? P.cats.filter(x => x !== id) : [...P.cats, id]; b.classList.toggle("on"); }
-function switchAcct(k) { Auth.login(U.name, "teacher", Object.assign({}, Auth.user, { acct: k })); U = Auth.user; renderAll(); toast("نوع حساب: " + ACCTS[k]); }
+function toggleCat(id, b) { P.cats = P.cats.includes(id) ? P.cats.filter(x => x !== id) : [...P.cats, id]; b.classList.toggle("on"); refreshPreview(); }
+function switchAcct(k) { Auth.login(U.name, "teacher", Object.assign({}, Auth.user, { acct: k })); U = Auth.user; normProfile(); renderAll(); toast("نوع حساب: " + ACCTS[k]); }
 function pickPhoto(input) {
   const f = input.files && input.files[0]; if (!f) return;
   if (!/^image\//.test(f.type)) return toast("فقط تصویر");
@@ -415,6 +427,8 @@ function saveProfile() {
     P.staff = P.staff.filter(s => (s.name || "").trim());
   } else if (!(P.name || "").trim() || !(P.title || "").trim() || !(P.bio || "").trim()) return toast("نام، عنوان تخصصی و بیوگرافی لازم است");
   if ([P.linkedin, P.website].some(u => u && !/^https:\/\/[^\s<>"']+$/.test(u))) return toast("لینک‌ها باید با https:// شروع شوند");
+  if (TeachLic.norm(P.licenses).some(o => !o.title.trim() && (o.issuer.trim() || o.number.trim() || o.expires.trim()))) return toast("عنوان هر مجوز لازم است");
+  P.licenses = TeachLic.clean(P.licenses);
   try { TeacherProfile.set(P); } catch (_) { return toast("حافظه‌ی مرورگر پر است؛ عکس کوچک‌تری انتخاب کنید"); }
   renderAll(); toast("پروفایل ذخیره شد ✓");
 }
@@ -513,7 +527,7 @@ function initExamBuilder() {
   document.getElementById("eb-level").innerHTML = AIO_EXAM_LEVELS.map(l => `<option>${l}</option>`).join("");
   document.getElementById("eb-mine").innerHTML = AIO_EXAMS.map(e => `
     <tr>
-      <td><b>${e.title}</b></td><td>${e.level}</td>
+      <td><b><a href="exam.html?id=${e.id}">${e.title}</a></b></td><td>${e.level}</td>
       <td>${fa(e.questions.length)}</td><td>${fa(e.takers)}</td><td>${fa(e.certIssued)}</td>
       <td><span class="status active">منتشرشده</span></td>
     </tr>`).join("");

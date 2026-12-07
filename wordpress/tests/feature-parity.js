@@ -73,7 +73,7 @@ function collect(scope) {
       try {
         await p.goto(url, { waitUntil: "networkidle", timeout: 60000 });
         await p.waitForTimeout(800);
-        if (scope) { await p.evaluate(s => { const a = document.querySelector(`[data-sec="${s.slice(5)}"]`); if (a) a.click(); }, scope); await p.waitForTimeout(600); }
+        if (scope) { await p.evaluate(s => { const a = document.querySelector(`[data-sec="${s.slice(5)}"]`); if (a) a.click(); else location.hash = s.slice(5); }, scope); await p.waitForTimeout(600); }
         res[side] = await p.evaluate(collect, scope || null);
       } catch (e) { res[side] = ["FATAL:" + e.message.slice(0, 100)]; }
       await p.close();

@@ -167,7 +167,7 @@ const on = n => PART === "all" || PART === n;
      دستگاه از «+ افزودن دستگاه»، مهارت‌های دیگر زیر «مهارت‌های بدون دستگاه خاص» */
   const pk = async (label, q) => { await e.click(`#pos-form .form-field:has(> label:text-is("${label}")) [data-open]`); if (q) await e.fill(".tp-pop .tp-search", q); await e.click(".tp-pop .tp-opt >> nth=0"); await e.keyboard.press("Escape"); await e.waitForTimeout(150); };
   const confirmSubmit = async () => { await e.click("#pos-form [data-submit]"); await e.waitForTimeout(800); await e.click("[data-ok] >> visible=true"); await e.waitForTimeout(2000); };
-  await e.click("#dash-nav a[data-sec=post]");
+  await e.evaluate(() => { location.hash = "post"; }); await e.waitForTimeout(300);
   check(await e.locator("#pos-form [name=pf-vis]").count() === 0, "گزینه‌ی پوزیشن داخلی در فرم نیست");
   await pk("عنوان شغلی استاندارد *", "هماتولوژی");
   await e.fill("#pos-form [data-d=title]", "کارشناس هماتولوژی تست تطبیق");
@@ -182,7 +182,7 @@ const on = n => PART === "all" || PART === n;
   const pos = await e.evaluate(() => AIO_ME.jobs.find(j => j.title === "کارشناس هماتولوژی تست تطبیق"));
   check(pos && !pos.internal && pos.req.skills[0].must && pos.req.minExp === 24, "آگهی با نیازمندی ساخت‌یافته (دستگاه الزامی) پس از پیش‌نمایش ثبت شد");
   /* آگهی دوم */
-  await e.click("#dash-nav a[data-sec=post]");
+  await e.evaluate(() => { location.hash = "post"; }); await e.waitForTimeout(300);
   await pk("عنوان شغلی استاندارد *", "فروش");
   await pk("استان *", "تهران"); await pk("شهر *", "تهران");
   await e.click("#pos-form .sd-plain .tp-add"); await e.fill(".tp-pop .tp-search", "فروش"); await e.click(".tp-pop .tp-opt >> nth=0"); await e.keyboard.press("Escape");

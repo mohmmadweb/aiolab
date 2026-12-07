@@ -94,3 +94,30 @@ const TeacherProfile = {
   get: () => ACAD.profileGet(),
   set: p => ACAD.profileSet(p)
 };
+
+/* ---------- پروفایل مدرس / آموزشگاه: مجوزها (فهرست چندتایی، جدا از حوزه‌ها) ----------
+   ref = نام متغیر سراسری پروفایل در صفحه (دمو: P، سایت اصلی: PR)؛ بعد از هر تغییر ساختاری renderProfile() صدا زده می‌شود */
+const TeachLic = (() => {
+  const x = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const blank = () => ({ title: "", issuer: "", number: "", expires: "" });
+  /* داده‌ی قدیمی یک متن بود («مجوز الف، مجوز ب») → فهرست */
+  const norm = v => Array.isArray(v)
+    ? v.filter(o => o && typeof o === "object").map(o => ({ title: String(o.title || ""), issuer: String(o.issuer || ""), number: String(o.number || ""), expires: String(o.expires || "") }))
+    : String(v || "").split(/[،,\n]+/).map(t => t.trim()).filter(Boolean).map(t => Object.assign(blank(), { title: t }));
+  const clean = v => norm(v).map(o => ({ title: o.title.trim(), issuer: o.issuer.trim(), number: o.number.trim(), expires: o.expires.trim() })).filter(o => o.title);
+  function panel(list, ref) {
+    const rows = norm(list).map((o, i) => `<div class="lic-row">
+        <input aria-label="عنوان مجوز" placeholder="عنوان مجوز / اعتبارنامه *" maxlength="120" value="${x(o.title)}" oninput="${ref}.licenses[${i}].title=this.value">
+        <input aria-label="مرجع صادرکننده" placeholder="مرجع صادرکننده" maxlength="90" value="${x(o.issuer)}" oninput="${ref}.licenses[${i}].issuer=this.value">
+        <input aria-label="شماره مجوز" placeholder="شماره مجوز" dir="ltr" maxlength="40" value="${x(o.number)}" oninput="${ref}.licenses[${i}].number=this.value">
+        <input aria-label="اعتبار تا" placeholder="اعتبار تا (مثلاً ۱۴۰۶/۱۲)" maxlength="20" value="${x(o.expires)}" oninput="${ref}.licenses[${i}].expires=this.value">
+        <button type="button" aria-label="حذف این مجوز" onclick="${ref}.licenses.splice(${i},1);renderProfile()">✕</button></div>`).join("");
+    return `<div class="panel" id="pf-lic"><h2>مجوزها و اعتبارنامه‌ها</h2>
+      <p style="margin-bottom:10px">هر مجوز را جداگانه ثبت کنید. حوزه‌های آموزشی جدا از مجوزها، در بخش بالا انتخاب می‌شوند.</p>
+      <div class="lic-list">${rows || '<p class="lic-empty">هنوز مجوزی ثبت نشده است.</p>'}</div>
+      <button type="button" class="btn btn-sm btn-outline" style="margin-top:10px" onclick="${ref}.licenses.push({title:'',issuer:'',number:'',expires:''});renderProfile()">+ افزودن مجوز</button></div>`;
+  }
+  /* نام نمایشی: حساب آموزشگاه فقط نام مرکز (نام شخص جای آن نمی‌نشیند) */
+  const name = (p, biz, personName) => biz ? String((p && p.centerName) || "").trim() : (String((p && p.name) || "").trim() || personName || "");
+  return { norm, clean, panel, name, blank };
+})();

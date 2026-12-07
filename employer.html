@@ -16,7 +16,7 @@
 <meta property="og:url" content="https://demo.aiolab.ir/employer.html">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='4' y='4' width='40' height='40' rx='12' fill='%230d9488'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-<link rel="stylesheet" href="assets/css/style.css?v=20261203a">
+<link rel="stylesheet" href="assets/css/style.css?v=20261207a">
 <style>body{background:var(--navy-50)}</style>
 </head>
 <body data-page="employer.html">
@@ -359,33 +359,9 @@
 <script src="assets/js/employer-talent.js?v=20261123b"></script>
 <script src="assets/js/challenges.js?v=20261123b"></script>
 <script src="assets/js/marketplace.js?v=20261123b"></script>
+<script src="assets/js/dash-groups.js?v=20261207b"></script>
 <script>
-/* [بخش، عنوان، آیکن، فقط برای] — منو بر اساس پرسونا: lab | company (بدون مقدار = هر دو) */
-/* [بخش، عنوان، آیکن، فقط برای] — منو بر اساس پرسونا: lab | company (بدون مقدار = هر دو)
-   طراحی آزمون، ساخت دوره و تعریف چالش فقط با پرسونای «آموزشگاه» است (teach.html) */
-const NAV_ITEMS = [
-  ["overview", "پیشخوان", "home"],
-  ["addlab", "دفتر اصلی (لوکیشن)", "pin"],
-  ["orgprofile", "پروفایل، نوع و مدارک", "doc"],
-  ["products", "محصولات من", "machine", "company"],
-  ["launch", "معرفی محصول جدید", "star", "company"],
-  ["ads", "آگهی تبلیغاتی محصولات", "star", "company"],
-  ["inquiries", "استعلام‌ها و درخواست‌ها", "comment"],
-  ["market", "یافتن محصول و تعمیرکار", "wrench", "lab"],
-  ["market", "آزمایشگاه‌ها و مشتریان", "users", "company"],
-  ["cards", "کارت‌های ویزیت", "send"],
-  ["post", "ثبت آگهی استخدام", "plus"],
-  ["jobs", "آگهی‌های من و متقاضیان", "briefcase"],
-  ["resumes", "بانک رزومه", "search"],
-  ["matching", "تطبیق هوشمند", "path"],
-  ["training", "آموزش پرسنل و مدارک الزامی", "grad"],
-  ["sponsor", "اسپانسری چالش علمی", "trophy"],
-  ["branding", "برند کارفرمایی", "shield"],
-  ["hiring", "خدمات استخدام کامل", "users"],
-  ["reports", "گزارش بازار کار", "doc"],
-  ["orders", "سفارش‌های من", "bookmark"],
-  ["pricing", "تعرفه و اشتراک", "chart"]
-];
+/* منوی پنل: گروه‌های مرتبط (assets/js/dash-groups.js) — طراحی آزمون، ساخت دوره و تعریف چالش فقط با پرسونای «آموزشگاه» است (teach.html) */
 
 document.addEventListener("DOMContentLoaded", () => {
   const u = requireLogin("employer");
@@ -401,14 +377,10 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("market-title").textContent = isCo ? "آزمایشگاه‌ها و مشتریان" : "یافتن محصول، تعمیرکار و آزمایشگاه‌های هم‌حوزه";
   document.title = (isCo ? "پنل شرکت" : "پنل آزمایشگاه") + " | آیولب";
   const nav = document.getElementById("dash-nav");
-  nav.insertAdjacentHTML("afterbegin", NAV_ITEMS.filter(x => !x[3] || x[3] === persona)
-    .map(([sec, label, icon]) => `<a href="#${sec}" data-sec="${sec}">${ICONS[icon] || ""} ${label}</a>`).join(""));
-  nav.querySelector("a").classList.add("active");
-  nav.querySelectorAll("a").forEach(a => {
-    a.onclick = e => { e.preventDefault(); showSec(a.dataset.sec); history.replaceState(null, "", "#" + a.dataset.sec); };
-  });
+  DashGroups.mount(nav, persona, showSec);
   nav.querySelector("button").innerHTML = ICONS.logout + " خروج از حساب";
-  if (location.hash) showSec(location.hash.slice(1));
+  showSec(location.hash ? location.hash.slice(1) : "overview");
+  window.addEventListener("hashchange", () => showSec(location.hash.slice(1) || "overview"));
 
   /* رزومه/تطبیق/سازمان/محصولات — همه ساخت‌یافته */
   EmpTalent.orgProfile(document.getElementById("org-profile"));
@@ -635,10 +607,11 @@ function cancelOrder(i) { MyOrders.remove(i); renderEmployerOrders(); toast("س�
 
 function showSec(sec) {
   if (sec === "applicants") sec = "jobs";   /* «متقاضیان» حالا زیر هر آگهی در «آگهی‌های من» است */
+  if (!document.getElementById("sec-" + sec)) sec = "overview";
   document.querySelectorAll(".dash-main > section").forEach(s => s.classList.remove("active"));
   const el = document.getElementById("sec-" + sec);
   if (el) el.classList.add("active");
-  document.querySelectorAll("#dash-nav a").forEach(a => a.classList.toggle("active", a.dataset.sec === sec));
+  DashGroups.sync(sec);
   window.scrollTo({ top: 0 });
   if (sec === "addlab" && picker && picker.map) setTimeout(() => picker.map.invalidateSize(), 80);
 }
