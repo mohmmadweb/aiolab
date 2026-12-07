@@ -27,7 +27,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const reg = document.querySelector('#tch-gate a[href*="register"]'); if (reg) reg.href = P.register + "?role=teacher";
     return;
   }
-  PR = Object.assign(defaultProfile(), (ME() || {}).teacherProfile || {});
+  PR = Object.assign(defaultProfile(), (ME() || {}).teacherProfile || {}); normProfile();
   const nav = document.getElementById("dash-nav");
   nav.querySelectorAll("a").forEach((a, i) => {
     const it = NAV_ITEMS[i]; if (!it) return;
@@ -58,9 +58,14 @@ function fixLinks() {
 const builderUrl = (id, step) => P["course-builder"] + (id ? "?id=" + id + (step ? "&step=" + step : "") : "");
 
 function acct() { const m = ME() || {}; return m.acct === "business" ? "business" : "personal"; }
+/* نام آموزشگاه جدا از نام شخص است؛ در حساب سازمانی نام کاربر پیش‌فرض نام مرکز نمی‌شود */
 function defaultProfile() {
   return { name: U.name, title: "", bio: "", cats: [], city: "", years: "", history: "", linkedin: "", photo: "",
-           centerName: U.name, kind: BIZ_KINDS[0], licenses: "", address: "", phone: "", website: "", staff: [] };
+           centerName: "", kind: BIZ_KINDS[0], licenses: [], address: "", phone: "", website: "", staff: [] };
+}
+function normProfile() {
+  PR.licenses = TeachLic.norm(PR.licenses);
+  if (PR.centerName && PR.centerName.trim() === String(PR.name || U.name || "").trim()) PR.centerName = "";
 }
 function go(ev, sec) { if (ev) ev.preventDefault(); showSec(sec); history.replaceState(null, "", "#" + sec); }
 function showSec(sec) {
@@ -74,7 +79,7 @@ function renderAll() { renderSide(); renderOverview(); renderProfile(); renderCo
 /* ---------- دوره‌های من ---------- */
 const myDrafts = () => MyCreated.all();
 const myCourses = () => myDrafts().map(d => draftAsCourse(JSON.parse(JSON.stringify(d))));
-const displayName = () => acct() === "business" ? (PR.centerName || U.name) : (PR.name || U.name);
+const displayName = () => TeachLic.name(PR, acct() === "business", U.name) || "آموزشگاه شما";
 const students = () => (ME() || {}).teachStudents || [];
 const earnings = () => (ME() || {}).teachEarnings || [];
 
@@ -87,15 +92,17 @@ function renderSide() {
 }
 
 function profilePct() {
-  const f = acct() === "business" ? [PR.centerName, PR.kind, PR.city, PR.address, PR.phone, PR.licenses, PR.cats.length, PR.staff.length, PR.bio]
-                                  : [PR.name, PR.title, PR.bio, PR.cats.length, PR.city, PR.years, PR.linkedin, PR.photo];
+  const lic = TeachLic.clean(PR.licenses).length;
+  const f = acct() === "business" ? [PR.centerName, PR.kind, PR.city, PR.address, PR.phone, lic, PR.cats.length, PR.staff.length, PR.bio]
+                                  : [PR.name, PR.title, PR.bio, PR.cats.length, PR.city, PR.years, PR.linkedin, PR.photo, lic];
   return Math.round(f.filter(Boolean).length / f.length * 100);
 }
 
 function renderOverview() {
   const list = myDrafts(), sess = upcomingSessions(0, myCourses()), earn = earnings();
   const avg = (() => { const pub = myCourses().filter(c => c.status === "published" && course(c.id)); const r = pub.map(c => course(c.id).rating).filter(Boolean); return r.length ? (r.reduce((a, b) => a + b, 0) / r.length).toFixed(1) : null; })();
-  document.getElementById("ov-title").textContent = (acct() === "business" ? "پنل آموزشگاه — " : "پنل مدرس — ") + displayName();
+  const nm = TeachLic.name(PR, acct() === "business", U.name);
+  document.getElementById("ov-title").textContent = (acct() === "business" ? "پنل آموزشگاه" : "پنل مدرس") + (nm ? " — " + nm : "");
   document.getElementById("ov-stats").innerHTML = `
     <div class="dash-stat"><b>${fa(list.length)}</b><span>دوره ساخته‌شده</span></div>
     <div class="dash-stat"><b>${fa(students().length)}</b><span>دانشجو</span></div>
@@ -146,10 +153,9 @@ function renderProfile() {
       </div></div>`;
   const business = `
       <div class="panel"><div class="form-grid">${acctSel}
-        <div class="form-field"><label>نام مرکز *</label><input type="text" data-p="centerName" maxlength="90" value="${e(PR.centerName)}"></div>
+        <div class="form-field"><label>نام آموزشگاه / مرکز *</label><input type="text" data-p="centerName" maxlength="90" value="${e(PR.centerName)}" placeholder="مثلاً: آموزشگاه علوم آزمایشگاهی پویا"></div>
         <div class="form-field"><label>نوع مرکز *</label><select data-p="kind">${BIZ_KINDS.map(k => `<option ${PR.kind === k ? "selected" : ""}>${k}</option>`).join("")}</select></div>
         <div class="form-field full"><label>معرفی مرکز</label><textarea rows="3" maxlength="800" data-p="bio">${e(PR.bio)}</textarea></div>
-        <div class="form-field full"><label>مجوزها و اعتبارنامه‌ها</label><input type="text" data-p="licenses" maxlength="200" value="${e(PR.licenses)}" placeholder="مثلاً: مجوز آموزش آزاد فنی‌وحرفه‌ای، عضو انجمن علوم آزمایشگاهی"></div>
         <div class="form-field full"><label>حوزه‌های آموزشی</label>${catPick}</div>
         <div class="form-field"><label>شهر *</label>${city}</div>
         <div class="form-field"><label>تلفن *</label><input type="tel" dir="ltr" maxlength="20" data-p="phone" value="${e(PR.phone)}" placeholder="02122220000"></div>
@@ -162,23 +168,28 @@ function renderProfile() {
           || '<p style="font-size:12.5px;color:var(--navy-400)">هنوز مدرسی اضافه نشده است.</p>'}</div>
         <button type="button" class="btn btn-sm btn-outline" style="margin-top:10px" onclick="PR.staff.push({name:'',title:''});renderProfile()">+ مدرس</button>
       </div>`;
-  document.getElementById("pf-form").innerHTML = (biz ? business : personal) + `
-    <div class="panel"><h2>پیش‌نمایش در آکادمی</h2><div class="instr-grid" style="max-width:320px">${previewCard()}</div></div>
+  document.getElementById("pf-form").innerHTML = (biz ? business : personal) + TeachLic.panel(PR.licenses, "PR") + `
+    <div class="panel"><h2>پیش‌نمایش در آکادمی</h2><p style="margin-bottom:10px">با هر تغییر در فرم، همین‌جا به‌روز می‌شود.</p><div class="instr-grid" id="pf-preview" style="max-width:320px">${previewCard()}</div></div>
     <div style="display:flex;justify-content:flex-end"><button type="button" class="btn btn-primary btn-lg" onclick="saveProfile(this)">ذخیره پروفایل</button></div>`;
   document.querySelectorAll("#pf-form [data-p]").forEach(el => el.addEventListener("input", () => { PR[el.dataset.p] = el.value; }));
   document.querySelectorAll("#pf-form select[data-p]").forEach(el => el.addEventListener("change", () => { PR[el.dataset.p] = el.value; }));
+  /* پیش‌نمایش زنده: هر ورودی فرم (پس از نشستن مقدار روی PR) */
+  const f = document.getElementById("pf-form");
+  f.oninput = f.onchange = refreshPreview;
 }
+function refreshPreview() { const el = document.getElementById("pf-preview"); if (el) el.innerHTML = previewCard(); renderSide(); }
 function previewCard() {
   const biz = acct() === "business", n = displayName();
   return `<div class="instr-card">
     <div class="avatar" style="background:${PR.photo && !biz ? `url(&quot;${e(encodeURI(PR.photo))}&quot;) center/cover` : "var(--teal-600)"}">${PR.photo && !biz ? "" : e(n.replace("دکتر ", "").charAt(0))}</div>
     <b>${e(n)}</b><span>${e(biz ? PR.kind : (PR.title || "عنوان تخصصی"))}</span><span>${e(PR.city || "")}</span>
-    <div class="im"><span>${fa(myDrafts().length)} دوره</span><span>${PR.cats.map(c => courseCat(c).name).filter(Boolean).slice(0, 2).join("، ") || "حوزه‌ها"}</span></div></div>`;
+    <div class="im"><span>${fa(myDrafts().length)} دوره</span><span>${PR.cats.map(c => courseCat(c).name).filter(Boolean).slice(0, 2).join("، ") || "حوزه‌ها"}</span></div>
+    ${TeachLic.clean(PR.licenses).length ? `<div class="lic-n">${fa(TeachLic.clean(PR.licenses).length)} مجوز ثبت‌شده</div>` : ""}</div>`;
 }
-function toggleCat(id, b) { PR.cats = PR.cats.includes(id) ? PR.cats.filter(x => x !== id) : [...PR.cats, id]; b.classList.toggle("on"); }
+function toggleCat(id, b) { PR.cats = PR.cats.includes(id) ? PR.cats.filter(x => x !== id) : [...PR.cats, id]; b.classList.toggle("on"); refreshPreview(); }
 async function switchAcct(k) {
   await busy(null, () => API.post("teach/acct", { acct: k }));
-  renderAll(); toast("نوع حساب: " + ACCTS[k]);
+  normProfile(); renderAll(); toast("نوع حساب: " + ACCTS[k]);
 }
 async function pickPhoto(input) {
   const f = input.files && input.files[0]; if (!f) return;
@@ -196,7 +207,9 @@ async function saveProfile(btn) {
     PR.staff = PR.staff.filter(s => (s.name || "").trim());
   } else if (!(PR.name || "").trim() || !(PR.title || "").trim() || !(PR.bio || "").trim()) return toast("نام، عنوان تخصصی و بیوگرافی لازم است");
   if ([PR.linkedin, PR.website].some(u => u && !/^https:\/\/[^\s<>"']+$/.test(u))) return toast("لینک‌ها باید با https:// شروع شوند");
-  await busy(btn, () => TeacherProfile.set(PR)).then(() => { PR = Object.assign(defaultProfile(), (ME() || {}).teacherProfile || {}); renderAll(); toast("پروفایل ذخیره شد ✓"); }, () => null);
+  if (TeachLic.norm(PR.licenses).some(o => !o.title.trim() && (o.issuer.trim() || o.number.trim() || o.expires.trim()))) return toast("عنوان هر مجوز لازم است");
+  PR.licenses = TeachLic.clean(PR.licenses);
+  await busy(btn, () => TeacherProfile.set(PR)).then(() => { PR = Object.assign(defaultProfile(), (ME() || {}).teacherProfile || {}); normProfile(); renderAll(); toast("پروفایل ذخیره شد ✓"); }, () => null);
 }
 
 /* ---------- دوره‌های من ---------- */
@@ -304,7 +317,7 @@ function initExamBuilder() {
 function renderMyExams() {
   const list = (ME() || {}).myExams || [];
   document.getElementById("eb-mine").innerHTML = list.length ? list.map(x => `
-    <tr><td><b><span class="ex-badge sm" style="display:inline-flex;vertical-align:middle">${badgeHTML(x.badge)}</span> ${x.status === "publish" ? `<a href="${e(x.url)}" target="_blank" rel="noopener">${e(x.title)}</a>` : e(x.title)}</b></td><td>${e(x.level)}</td>
+    <tr><td><b><span class="ex-badge sm" style="display:inline-flex;vertical-align:middle">${badgeHTML(x.badge)}</span> ${x.status === "publish" ? `<a href="${e(x.url)}">${e(x.title)}</a>` : e(x.title)}</b></td><td>${e(x.level)}</td>
       <td>${fa(x.qCount || 0)}</td><td>${fa(x.takers || 0)}</td><td>${fa(x.certIssued || 0)}</td>
       <td><span class="status ${x.status === "publish" ? "active" : "pending"}">${x.status === "publish" ? "منتشرشده" : "در انتظار بازبینی"}</span></td></tr>`).join("")
     : `<tr><td colspan="6"><div class="empty-inline">هنوز آزمونی طراحی نکرده‌اید.</div></td></tr>`;

@@ -172,7 +172,7 @@ const PASS = "Hiring12345!";
       const c2 = await newCtx(b, { viewport: { width: w, height: 900 } });
       const a = await login(c2, "admin", "admin123");
       for (const h of ["jobs", "post", "resumes", "matching", "training"]) {
-        await a.goto(BASE + `/employer/?w=${w}${h}#${h}`, { waitUntil: "domcontentloaded" }); await a.waitForTimeout(h === "resumes" || h === "matching" ? 2500 : 1200);
+        await a.goto(BASE + `/employer/?vw=${w}${h}#${h}`, { waitUntil: "domcontentloaded" }); await a.waitForTimeout(h === "resumes" || h === "matching" ? 2500 : 1200);
         if (h === "jobs") { await a.fill('#jb-filters [data-jf="q"]', "تست استخدام").catch(() => {}); await a.click("#jobs-list .jb-card [data-open] >> nth=0").catch(() => {}); await a.waitForTimeout(300); }
         const ov = await a.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         check(ov <= 1, `کارفرما #${h} در ${w}px بدون سرریز افقی (${ov})`);

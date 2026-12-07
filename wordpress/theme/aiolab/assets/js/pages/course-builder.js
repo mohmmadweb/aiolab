@@ -23,8 +23,8 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("b-level").innerHTML = AIO_COURSE_LEVELS.map(l => `<option>${l}</option>`).join("");
   document.getElementById("b-format").innerHTML = AIO_COURSE_FORMATS.map(f => `<option value="${f.id}">${f.name} — ${f.desc}</option>`).join("");
   document.getElementById("b-lang").innerHTML = AIO_COURSE_LANGS.map(l => `<option>${l}</option>`).join("");
-  document.getElementById("b-provider").innerHTML = `<option value="mine">مرکز / مؤسسه من (${U.name})</option>` +
-    AIO_PROVIDERS.filter(p => p.id !== "mine").map(p => `<option value="${p.id}">${p.name} (${p.kind})</option>`).join("");
+  /* ارائه‌دهنده‌ی دوره خودِ مدرس یا آموزشگاه است (از پروفایل)؛ انتخاب‌کردنی نیست */
+  D.providerId = "mine"; D.providerName = myProviderName();
   document.getElementById("b-exam").insertAdjacentHTML("beforeend", AIO_EXAMS.map(e => `<option value="${e.id}">${esc(e.title)}</option>`).join(""));
   document.getElementById("b-instr").innerHTML = AIO_INSTRUCTORS.filter(i => !i.id.startsWith("n")).map(i => `
     <label><input type="checkbox" value="${i.id}" onchange="toggleInstr('${i.id}',this.checked)">
@@ -35,7 +35,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll("[data-k]").forEach(el => {
     const k = el.dataset.k, v = D[k];
     if (el.type === "checkbox") el.checked = !!v; else if (v !== undefined && v !== null) el.value = v;
-    const upd = () => { D[k] = el.type === "checkbox" ? el.checked : (el.type === "number" ? (el.value === "" ? null : Number(el.value)) : el.value); if (k === "providerId") renderProviderName(); touch(); };
+    const upd = () => { D[k] = el.type === "checkbox" ? el.checked : (el.type === "number" ? (el.value === "" ? null : Number(el.value)) : el.value); touch(); };
     el.addEventListener("input", upd); el.addEventListener("change", upd);
   });
   document.getElementById("b-cert").value = D.cert === false ? "0" : "1";
@@ -99,7 +99,7 @@ function checks() {
   const lessons = D.syllabus.flatMap(m => m.lessons);
   return {
     title: D.title.trim().length >= 8, subtitle: D.subtitle.trim().length >= 15,
-    provider: D.providerId !== "mine" || !!(D.providerName || "").trim(),
+    provider: !!(D.providerName || "").trim(),
     instr: D.instructorIds.length + D.newInstructors.filter(n => n.name.trim()).length > 0,
     outcomes: D.outcomes.filter(o => o.trim()).length >= 3, skills: D.skills.length >= 3,
     syllabus: D.syllabus.length >= 1 && D.syllabus.every(m => m.title.trim() && m.lessons.filter(l => l.t.trim()).length >= 2) && lessons.length >= 2,
@@ -110,7 +110,17 @@ function checks() {
 }
 
 /* ---------- ارائه‌دهنده و مدرسان ---------- */
-function renderProviderName() { document.getElementById("b-provname-wrap").style.display = D.providerId === "mine" ? "" : "none"; }
+const isBiz = () => (ME() || {}).acct === "business";
+function myProviderName() {
+  const p = (typeof TeacherProfile !== "undefined" && TeacherProfile.get()) || (ME() || {}).teacherProfile || {};
+  return TeachLic.name(p, isBiz(), isBiz() ? "" : U.name);
+}
+function renderProviderName() {
+  const el = document.getElementById("b-provider-ro"); if (!el) return;
+  const n = (D.providerName || "").trim();
+  el.innerHTML = n ? `<b>${esc(n)}</b> <small style="color:var(--navy-400)">(${isBiz() ? "آموزشگاه" : "مدرس"})</small>`
+    : `نام آموزشگاه در پروفایل ثبت نشده است — <a href="${P.teach}#profile">تکمیل پروفایل</a>`;
+}
 function toggleInstr(id, on) { const s = new Set(D.instructorIds); on ? s.add(id) : s.delete(id); D.instructorIds = [...s]; touch(); }
 function addNewInstr() { D.newInstructors.push({ name: "", title: "", bio: "" }); renderNewInstr(); touch(); }
 function renderNewInstr() {
@@ -201,7 +211,7 @@ function renderFaq() {
 
 /* ---------- پیش‌نمایش و بررسی ---------- */
 function checklistHTML(c) {
-  const rows = [["title", "عنوان (حداقل ۸ نویسه)"], ["subtitle", "زیرعنوان (حداقل ۱۵ نویسه)"], ["provider", "نام ارائه‌دهنده"], ["instr", "حداقل یک مدرس"],
+  const rows = [["title", "عنوان (حداقل ۸ نویسه)"], ["subtitle", "زیرعنوان (حداقل ۱۵ نویسه)"], ["provider", "نام ارائه‌دهنده (از پروفایل)"], ["instr", "حداقل یک مدرس"],
     ["outcomes", "حداقل ۳ دستاورد"], ["skills", "حداقل ۳ مهارت"], ["syllabus", "حداقل ۱ ماژول با ۲ درس (همه با عنوان)"], ["quiz", "حداقل یک آزمون ماژول"], ["price", "قیمت مشخص (یا رایگان)"], ["schedule", "زمان و محل برگزاری (برای دوره‌های زنده/حضوری)"]];
   return rows.map(([k, l]) => `<li class="${c[k] ? "ok" : "no"}">${l}</li>`).join("");
 }

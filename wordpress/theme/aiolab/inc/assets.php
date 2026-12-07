@@ -85,7 +85,7 @@ add_action('wp_enqueue_scripts', function () {
             wp_enqueue_script('aio-a-' . $f, aio_asset("js/$f.js"), $adeps, aio_asset_ver("js/$f.js"), true);
             $adeps[] = 'aio-a-' . $f; $deps[] = 'aio-a-' . $f;
         }
-        $extra = ['dashboard' => ['resume-builder', 'applications'], 'employer' => ['talent-center', 'employer-talent', 'applications'], 'talent' => ['talent-center', 'applications']][$role] ?? [];
+        $extra = ['dashboard' => ['resume-builder', 'applications'], 'employer' => ['talent-center', 'employer-talent', 'applications', 'dash-groups'], 'talent' => ['talent-center', 'applications']][$role] ?? [];
         foreach ($extra as $f) {
             wp_enqueue_script('aio-' . $f, aio_asset("js/$f.js"), $adeps, aio_asset_ver("js/$f.js"), true);
             $deps[] = 'aio-' . $f;
@@ -121,7 +121,7 @@ function aio_js_config(): array
 
 /* اسکریپت‌های قالب با defer */
 add_filter('script_loader_tag', function ($tag, $handle) {
-    if ((in_array($handle, ['aio-geo', 'aio-data', 'aio-app', 'aio-map', 'aio-page', 'leaflet'], true) || in_array($handle, ['aio-match', 'aio-talent-ui', 'aio-talent-wp', 'aio-resume-builder', 'aio-talent-center', 'aio-employer-talent', 'aio-applications'], true) || str_starts_with($handle, 'aio-a-') || str_starts_with($handle, 'aio-x-')) && !str_contains($tag, ' defer')) {
+    if ((in_array($handle, ['aio-geo', 'aio-data', 'aio-app', 'aio-map', 'aio-page', 'leaflet'], true) || in_array($handle, ['aio-match', 'aio-talent-ui', 'aio-talent-wp', 'aio-resume-builder', 'aio-talent-center', 'aio-employer-talent', 'aio-applications', 'aio-dash-groups'], true) || str_starts_with($handle, 'aio-a-') || str_starts_with($handle, 'aio-x-')) && !str_contains($tag, ' defer')) {
         return str_replace(' src=', ' defer src=', $tag);
     }
     return $tag;

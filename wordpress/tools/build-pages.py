@@ -32,7 +32,9 @@ MAPS = {"labs", "lab", "employer", "companies"}
 # اجزای مشترک دمو و وردپرس — عیناً کپی می‌شوند تا یک منبع حقیقت بماند
 SHARED = ["css/style.css", "js/match.js", "js/talent-ui.js", "js/resume-builder.js", "js/talent-center.js", "js/employer-talent.js",
           # ۱۴۰۵/۰۹ — با آداپتور سرور در وردپرس (MK_ADAPTER / CH_ADAPTER / ACAD_ADAPTER)
-          "js/marketplace.js", "js/challenges.js", "js/academy-extra.js"]
+          "js/marketplace.js", "js/challenges.js", "js/academy-extra.js",
+          # ۱۴۰۵/۰۹/۱۶ — منوی گروه‌بندی‌شده‌ی پنل آزمایشگاه و شرکت
+          "js/dash-groups.js"]
 
 
 def role_of(name):

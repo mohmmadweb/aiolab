@@ -175,7 +175,7 @@ add_action('rest_api_init', function () {
         $out = ['name' => $t('name', 80), 'title' => $t('title', 90), 'bio' => aio_clean_textarea($p['bio'] ?? '', 800), 'cats' => aio_clean_list($p['cats'] ?? [], 12, 40),
             'city' => $t('city', 60), 'years' => is_numeric($p['years'] ?? null) ? max(0, min(60, (int) $p['years'])) : '', 'history' => aio_clean_textarea($p['history'] ?? '', 800),
             'linkedin' => esc_url_raw((string) ($p['linkedin'] ?? '')), 'photo' => esc_url_raw((string) ($p['photo'] ?? '')),
-            'centerName' => $t('centerName', 90), 'kind' => $t('kind', 60), 'licenses' => $t('licenses', 200), 'address' => $t('address', 200),
+            'centerName' => $t('centerName', 90), 'kind' => $t('kind', 60), 'licenses' => aio_tch_licenses($p['licenses'] ?? []), 'address' => $t('address', 200),
             'phone' => aio_en_digits(preg_replace('/[\s\-]/', '', (string) ($p['phone'] ?? ''))), 'website' => esc_url_raw((string) ($p['website'] ?? '')),
             'staff' => array_values(array_filter(array_map(fn($s) => ['name' => aio_clean_text($s['name'] ?? '', 80), 'title' => aio_clean_text($s['title'] ?? '', 90)], array_slice((array) ($p['staff'] ?? []), 0, 30)), fn($s) => $s['name'] !== ''))];
         $biz = aio_tch_acct($uid) === 'business';
@@ -184,7 +184,9 @@ add_action('rest_api_init', function () {
             if (!preg_match('/^0\d{9,10}$/', $out['phone'])) return aio_err('تلفن مرکز را با پیش‌شماره وارد کنید.');
         } elseif ($out['name'] === '' || $out['title'] === '' || $out['bio'] === '') return aio_err('نام، عنوان تخصصی و بیوگرافی لازم است.');
         foreach (['linkedin', 'website'] as $k) if ($out[$k] !== '' && strpos($out[$k], 'https://') !== 0) return aio_err('لینک‌ها باید با https:// شروع شوند.');
+        foreach ((array) ($p['licenses'] ?? []) as $l) if (is_array($l) && trim((string) ($l['title'] ?? '')) === '' && trim(implode('', array_map('strval', array_intersect_key($l, ['issuer' => 1, 'number' => 1, 'expires' => 1])))) !== '') return aio_err('عنوان هر مجوز لازم است.');
         aio_set_umeta($uid, 'teacher_profile', $out);
+        do_action('aio_data_changed');
         return aio_ok([], true);
     }, $teach);
     $R('POST', '/teach/acct', function (WP_REST_Request $r) {
@@ -287,6 +289,27 @@ add_filter('aio_public_data', function (array $d) {
         }
         unset($c);
     }
+    /* ارائه‌دهنده‌ی دوره‌ی مدرس/آموزشگاه خودِ اوست (۱۴۰۵/۰۹) — نه «آیولب»؛ نام از پروفایل */
+    if (isset($d['AIO_COURSES']) && is_array($d['AIO_COURSES'])) {
+        $added = [];
+        foreach ($d['AIO_COURSES'] as &$c) {
+            if (!in_array((string) ($c['providerId'] ?? ''), ['', 'aiolab', 'mine'], true)) continue;
+            $post = get_post((int) ($c['id'] ?? 0));
+            $uid = $post ? (int) $post->post_author : 0;
+            if (!$uid || aio_persona($uid) !== 'teacher') continue;
+            $pid = 't' . $uid;
+            $c['providerId'] = $pid;
+            if (isset($added[$pid])) continue;
+            $u = get_userdata($uid);
+            $pr = (array) aio_umeta($uid, 'teacher_profile', []);
+            $biz = aio_tch_acct($uid) === 'business';
+            $nm = trim((string) ($biz ? ($pr['centerName'] ?? '') : ($pr['name'] ?? '')));
+            $added[$pid] = ['id' => $pid, 'name' => $nm !== '' ? $nm : ($u ? $u->display_name : ''), 'kind' => $biz ? ((string) ($pr['kind'] ?? '') ?: 'آموزشگاه') : 'مدرس',
+                'color' => '#0d9488', 'labId' => null, 'about' => wp_strip_all_tags((string) ($pr['bio'] ?? ''))];
+        }
+        unset($c);
+        if ($added) $d['AIO_PROVIDERS'] = array_merge(array_values((array) ($d['AIO_PROVIDERS'] ?? [])), array_values($added));
+    }
     $lt = $d['AIO_LESSON_TYPES'] ?? null;
     if (is_object($lt) || is_array($lt)) {
         $lt = (array) $lt;
@@ -317,6 +340,7 @@ add_filter('aio_me', function ($me, $uid) {
     if (!aio_tch_is_teacher($uid)) return $me;
     if (empty($me['acct'])) $me['acct'] = aio_tch_acct($uid);
     $me['teacherProfile'] = aio_umeta($uid, 'teacher_profile', null) ?: null;
+    if (is_array($me['teacherProfile'])) $me['teacherProfile']['licenses'] = aio_tch_licenses($me['teacherProfile']['licenses'] ?? []);
     $me['teacherPayout'] = (object) aio_umeta($uid, 'teacher_payout', []);
     $me['teachOrgOffers'] = array_values((array) aio_umeta($uid, 'teach_org_offers', []));
     $me['myExams'] = array_map(fn($p) => aio_exam_item($p), get_posts(['post_type' => 'aio_exam', 'post_status' => ['publish', 'pending', 'draft'], 'author' => $uid, 'numberposts' => -1]));
@@ -419,4 +443,19 @@ function aio_tch_upgrade(): array
     }
     do_action('aio_data_changed');
     return $r;
+}
+
+/* مجوزهای مدرس/آموزشگاه (۱۴۰۵/۰۹): فهرست جدا از حوزه‌ها — هر مورد {title, issuer, number, expires}
+   داده‌ی قدیمی (یک متن با جداکننده‌ی «،») به فهرست تبدیل می‌شود. */
+function aio_tch_licenses($v): array
+{
+    if (!is_array($v)) $v = array_map(fn($t) => ['title' => $t], preg_split('/[،,\n]+/u', (string) $v));
+    $out = [];
+    foreach (array_slice($v, 0, 20) as $l) {
+        if (!is_array($l)) $l = ['title' => (string) $l];
+        $o = ['title' => aio_clean_text($l['title'] ?? '', 120), 'issuer' => aio_clean_text($l['issuer'] ?? '', 90),
+              'number' => aio_clean_text($l['number'] ?? '', 40), 'expires' => aio_clean_text($l['expires'] ?? '', 20)];
+        if ($o['title'] !== '') $out[] = $o;
+    }
+    return $out;
 }

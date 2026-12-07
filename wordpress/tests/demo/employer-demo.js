@@ -35,7 +35,7 @@ const BASE = process.env.DEMO || "http://127.0.0.1:8833";
   check(await p.locator("#jobs-body tr").first().innerText().then(t => /واجد شرایط/.test(t)), "در «آگهی‌های من» با تعداد واجد شرایط آمد");
 
   /* پوزیشن داخلی */
-  await p.evaluate(() => { location.hash = "post"; }); await p.waitForTimeout(300);
+  await p.evaluate(() => showSec("post")); await p.waitForTimeout(300);
   await p.check(F + " [name=pf-vis][value='1']");
   await p.fill(F + " [data-d=orgName]", "بیمارستان مشتری");
   await pick(F, "عنوان شغلی استاندارد *", "کنترل کیفیت");
@@ -85,7 +85,7 @@ const BASE = process.env.DEMO || "http://127.0.0.1:8833";
   const org = await p.evaluate(() => JSON.parse(localStorage.getItem("aio_org_1")));
   check(org && org.tagline === "شعار تستی سازمان" && org.gallery.length === 5 && /پنجشنبه/.test(org.hours), "پروفایل سازمان ذخیره شد: " + (org && org.hours));
   /* محصول */
-  await p.evaluate(() => { location.hash = "products"; }); await p.waitForTimeout(300);
+  await p.evaluate(() => showSec("products")); await p.waitForTimeout(300);
   await p.click("#org-products [data-new]");
   await p.click("#org-products .form-field:has(> label:text-is('دسته *')) [data-open]"); await p.click(".tp-pop .tp-opt >> nth=1");
   await p.fill("#org-products [data-p=name]", "کیت تستی CRP");

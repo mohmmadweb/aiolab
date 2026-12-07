@@ -1,29 +1,6 @@
 /* پنل کارفرما — همه‌ی داده‌ها از AIO_ME و عملیات با API */
-/* [بخش، عنوان، آیکن، فقط برای] — منو بر اساس پرسونا: lab | company (بدون مقدار = هر دو)
+/* منو: گروه‌های مینیمال از dash-groups.js (مشترک با دمو)؛ بخش‌های مرتبط هر گروه به‌صورت زبانه بالای محتوا.
    طراحی آزمون، ساخت دوره و تعریف چالش فقط با پرسونای «آموزشگاه» است (پنل آموزشگاه) */
-const NAV_ITEMS = [
-  ["overview", "پیشخوان", "home"],
-  ["addlab", "دفتر اصلی (لوکیشن)", "pin"],
-  ["orgprofile", "پروفایل، نوع و مدارک", "doc"],
-  ["products", "محصولات من", "machine", "company"],
-  ["launch", "معرفی محصول جدید", "star", "company"],
-  ["ads", "آگهی تبلیغاتی محصولات", "star", "company"],
-  ["inquiries", "استعلام‌ها و درخواست‌ها", "comment"],
-  ["market", "یافتن محصول و تعمیرکار", "wrench", "lab"],
-  ["market", "آزمایشگاه‌ها و مشتریان", "users", "company"],
-  ["cards", "کارت‌های ویزیت", "send"],
-  ["post", "ثبت آگهی استخدام", "plus"],
-  ["jobs", "آگهی‌های من و متقاضیان", "briefcase"],
-  ["resumes", "بانک رزومه", "search"],
-  ["matching", "تطبیق هوشمند", "path"],
-  ["training", "آموزش پرسنل و مدارک الزامی", "grad"],
-  ["sponsor", "اسپانسری چالش علمی", "trophy"],
-  ["branding", "برند کارفرمایی", "shield"],
-  ["hiring", "خدمات استخدام کامل", "users"],
-  ["reports", "گزارش بازار کار", "doc"],
-  ["orders", "سفارش‌های من", "bookmark"],
-  ["pricing", "تعرفه و اشتراک", "chart"]
-];
 /* بخش‌های هر جریان (بازار، استخدام، آموزشگاه) در فایل‌های جدا ثبت می‌شوند:
    window.EMP_SECTIONS.push(ctx => {...}) — ctx = { persona, me, showSec } */
 window.EMP_SECTIONS = window.EMP_SECTIONS || [];
@@ -45,11 +22,7 @@ document.addEventListener("DOMContentLoaded", () => {
   setTxt("market-title", isCo ? "آزمایشگاه‌ها و مشتریان" : "یافتن محصول، تعمیرکار و آزمایشگاه‌های هم‌حوزه");
   document.title = (isCo ? "پنل شرکت" : "پنل آزمایشگاه") + " | آیولب";
   const nav = document.getElementById("dash-nav");
-  nav.querySelectorAll("a").forEach(a => a.remove());
-  nav.insertAdjacentHTML("afterbegin", NAV_ITEMS.filter(x => !x[3] || x[3] === persona)
-    .map(([sec, label, icon]) => `<a href="#${sec}" data-sec="${sec}">${ICONS[icon] || ""} ${label}</a>`).join(""));
-  nav.querySelector("a").classList.add("active");
-  nav.querySelectorAll("a").forEach(a => { a.onclick = e => { e.preventDefault(); showSec(a.dataset.sec); history.replaceState(null, "", "#" + a.dataset.sec); }; });
+  DashGroups.mount(nav, persona, showSec);
   nav.querySelector("button").innerHTML = ICONS.logout + " خروج از حساب";
 
   initAddLab();
@@ -58,7 +31,7 @@ document.addEventListener("DOMContentLoaded", () => {
   renderAll();
   /* بخش‌های جریان‌های تازه */
   window.EMP_SECTIONS.forEach(f => { try { f({ persona, isCo, me: E(), showSec }); } catch (err) { console.error(err); } });
-  if (location.hash) showSec(location.hash.slice(1));
+  showSec(location.hash ? location.hash.slice(1) : "overview");
   window.addEventListener("hashchange", () => showSec(location.hash.slice(1) || "overview"));
 });
 
@@ -97,10 +70,11 @@ function renderAll() {
 
 function showSec(sec) {
   if (sec === "applicants") sec = "jobs";   /* ۱۴۰۵/۰۹: متقاضیان زیر هر آگهی در «آگهی‌های من» */
+  if (!document.getElementById("sec-" + sec)) sec = "overview";
   document.querySelectorAll(".dash-main > section").forEach(s => s.classList.remove("active"));
   const el = document.getElementById("sec-" + sec);
   if (el) el.classList.add("active");
-  document.querySelectorAll("#dash-nav a").forEach(a => a.classList.toggle("active", a.dataset.sec === sec));
+  DashGroups.sync(sec);
   window.scrollTo({ top: 0 });
   if (sec === "addlab" && picker && picker.map) setTimeout(() => picker.map.invalidateSize(), 80);
   if (sec === "resumes" || sec === "matching") mountTalent(sec);
