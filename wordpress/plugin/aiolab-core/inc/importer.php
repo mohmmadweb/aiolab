@@ -529,6 +529,7 @@ function aio_sync_pages(): array
         $cur = (string) get_post_field('post_content', $id);
         $new = aio_resolve_markers((string) ($p['content'] ?? ''));
         if (!empty($p['seo_title'])) update_post_meta($id, '_aio_seo_title', $p['seo_title']);
+        if (!empty($p['desc'])) update_post_meta($id, '_aio_seo_desc', $p['desc']);
         if ($cur === $new) continue;
         if (md5($cur) !== get_post_meta($id, '_aio_content_hash', true)) { $out['skipped'][] = $p['role']; continue; }
         wp_update_post(wp_slash(['ID' => $id, 'post_content' => $new]));
