@@ -1,8 +1,8 @@
 /* ثبت‌نام واقعی با چهار پرسونا: کارجو (باتجربه یا تازه‌کار)، آزمایشگاه، شرکت، آموزشگاه — ایمیل + رمز عبور */
 let role = "seeker";
 const HINTS = {
-  seeker: "پرسنل آزمایشگاه که سابقه کاری دارد و دنبال موقعیت جدید است.",
-  student: "دانشجو، تازه‌فارغ‌التحصیل یا کسی که می‌خواهد تازه وارد بازار کار آزمایشگاه شود. مسیر شما با کارآموزی، آزمون مهارت و خودارزیابی شروع می‌شود.",
+  seeker: "برای همه‌ی کسانی که در آزمایشگاه کار می‌کنند یا می‌خواهند کار کنند؛ از دانشجو و تازه‌کار تا مسئول فنی. وضعیت خود را پایین‌تر مشخص کنید.",
+  student: "اولین تجربه‌ی کاری شماست؟ مسیر شما با کارآموزی، خودارزیابی و آزمون مهارت شروع می‌شود و نبود سابقه مانع ثبت رزومه نیست.",
   lab: "آزمایشگاه، بیمارستان یا مرکز پژوهشی: آگهی استخدام، بانک رزومه، یافتن محصول و تعمیرکار، و آموزش پرسنل.",
   company: "شرکت تولیدی، وارداتی، پخش یا خدماتی (تعمیر): معرفی شرکت و محصولات به آزمایشگاه‌ها، استخدام، تبلیغات و اسپانسری.",
   teacher: "مدرس یا آموزشگاه: ساخت دوره‌ی ویدئویی، متنی و اسلاید، برگزاری کلاس حضوری یا آنلاین، آزمون و گواهی.",
@@ -27,6 +27,9 @@ document.addEventListener("DOMContentLoaded", () => {
   $("center-type").innerHTML = Tax.list("labTypes").map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("");
   $("ctype-pick").innerHTML = Tax.list("companyTypes").map(t =>
     `<button type="button" class="cp" data-v="${esc(t.id)}" title="${esc(t.desc || "")}" onclick="this.classList.toggle('on')">${esc(t.name)}</button>`).join("");
+  $("job-role").innerHTML = `<option value="">بعداً در رزومه مشخص می‌کنم</option>` + AIO_ROLES.filter(x => x.id !== "intern").map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("");
+  if (/^09\d{9}$/.test(qs("phone") || "")) $("phone").value = qs("phone");
+  $("expo-ic").innerHTML = ICONS.machine;
   const q = qs("role");
   if (q === "volunteer") { const s = document.querySelector('input[name=stage][value=student]'); if (s) s.checked = true; }
   setRole(ROLE_ALIAS[q] || (NAMES[q] ? q : "seeker"));
@@ -46,6 +49,7 @@ function setRole(r) {
   $("name").placeholder = ph;
   const show = (id, on) => { const el = $(id); if (el) el.style.display = on ? "block" : "none"; };
   show("f-stage", r === "seeker");
+  show("f-role", r === "seeker" && stage() === "pro");
   show("f-vol", r === "seeker" && stage() === "student");
   show("f-field", r === "lab");
   show("f-ctype", r === "company");
@@ -70,6 +74,7 @@ async function doRegister(e) {
       center_type: role === "lab" ? $("center-type").value : "",
       company_types: types,
       acct: acct(),
+      job_role: role === "seeker" && stage() === "pro" ? $("job-role").value : "",
       vol_status: $("vol-status") ? $("vol-status").value : "",
       redirect: qs("redirect") || ""
     }));

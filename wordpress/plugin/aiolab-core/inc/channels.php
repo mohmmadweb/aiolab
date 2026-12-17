@@ -20,14 +20,15 @@ function aio_exam_cfg(): array
     $vdef = $int('exam_valid_default');
     if (!in_array($vdef, array_column($valid, 'months'), true)) $vdef = $valid[0]['months'];
     $pmin = max(1, min(100, $int('exam_pass_min')));
-    $dmin = max(1, $int('exam_duration_min'));
-    $dmax = max($dmin, $int('exam_duration_max'));
+    /* زمان هر سؤال (ثانیه) */
+    $smin = max(5, $int('exam_sec_min'));
+    $smax = max($smin, $int('exam_sec_max'));
     $qmin = max(1, $int('exam_min_questions'));
     $imin = max(1, min(100, $int('exam_invite_min')));
     return [
         'valid' => $valid, 'validDefault' => $vdef, 'badges' => $badges,
         'pass' => ['def' => max($pmin, min(100, $int('exam_pass_default'))), 'min' => $pmin],
-        'duration' => ['def' => max($dmin, min($dmax, $int('exam_duration_default'))), 'min' => $dmin, 'max' => $dmax],
+        'sec' => ['def' => max($smin, min($smax, $int('exam_sec_default'))), 'min' => $smin, 'max' => $smax],
         'questions' => ['min' => $qmin, 'max' => max($qmin, $int('exam_max_questions'))],
         'retakeDays' => max(0, $int('exam_retake_days')),
         'autoCert' => ['def' => aio_bool($o('exam_auto_cert_default')), 'edit' => aio_bool($o('exam_auto_cert_editable'))],
@@ -116,7 +117,7 @@ function aio_sms_phone(string $p): string
 }
 
 /** ارسال یک پیامک با سرویس انتخاب‌شده در تنظیمات؛ نتیجه در گزارش آخرین ارسال‌ها ثبت می‌شود */
-function aio_sms_send(string $to, string $text): bool
+function aio_sms_send(string $to, string $text, bool $secret = false): bool
 {
     $to = aio_sms_phone($to);
     if (!preg_match('/^09\d{9}$/', $to) || !aio_sms_ready()) return false;
@@ -146,7 +147,8 @@ function aio_sms_send(string $to, string $text): bool
     $code = is_wp_error($res) ? 0 : (int) wp_remote_retrieve_response_code($res);
     $body = is_wp_error($res) ? $res->get_error_message() : (string) wp_remote_retrieve_body($res);
     $ok = $code >= 200 && $code < 300;
-    aio_channel_log('پیامک', $to, $ok, $code . ' ' . mb_substr(wp_strip_all_tags($body), 0, 160));
+    /* پیامک محرمانه (کد بازیابی): پاسخ سرویس که ممکن است متن پیام را برگرداند در گزارش نمی‌آید */
+    aio_channel_log('پیامک', $to, $ok, $code . ($secret ? '' : ' ' . mb_substr(wp_strip_all_tags($body), 0, 160)));
     return $ok;
 }
 

@@ -6,6 +6,7 @@ const getChecked = name => [...document.querySelectorAll(`input[name="${name}"]:
 const getRadio = name => (document.querySelector(`input[name="${name}"]:checked`) || {}).value || "";
 
 document.addEventListener("DOMContentLoaded", () => {
+  if (Auth.persona === "teacher") { const b = document.getElementById("teach-btn"); b.href = P["course-builder"]; b.textContent = "ساخت دوره جدید"; }
   /* آمار هیرو */
   const totalStudents = AIO_COURSES.reduce((s, c) => s + c.students, 0);
   const stats = [
@@ -14,7 +15,7 @@ document.addEventListener("DOMContentLoaded", () => {
     ["users", "+" + fa(Math.round(totalStudents / 100) * 100), "فراگیر"],
     ["building", fa(AIO_PROVIDERS.length), "دانشگاه، مرکز و شرکت ارائه‌دهنده"]
   ];
-  document.getElementById("acad-stats").innerHTML = stats.map(([ic, n, t]) => `
+  document.getElementById("acad-stats").innerHTML = stats.filter(x => !/^\+?۰$/.test(x[1])).map(([ic, n, t]) => `
     <div class="stat-card"><div class="ic">${ICONS[ic]}</div><div><b>${n}</b><span>${t}</span></div></div>`).join("");
   document.getElementById("trend-skills").innerHTML = AIO_TRENDING_SKILLS.map(s =>
     `<a href="/courses/?q=${encodeURIComponent(s)}" onclick="event.preventDefault();setQ('${s}')">${s}</a>`).join("");
@@ -22,13 +23,17 @@ document.addEventListener("DOMContentLoaded", () => {
   /* دسته‌ها */
   document.getElementById("cat-chips").innerHTML =
     `<button class="cat-chip on" data-cat="" onclick="setCat('')">همه</button>` +
-    AIO_COURSE_CATS.map(c => `<button class="cat-chip" data-cat="${c.id}" onclick="setCat('${c.id}')">${ICONS[c.icon] || ""} ${c.name} <small>(${fa(AIO_COURSES.filter(x => x.cat === c.id).length)})</small></button>`).join("");
+    AIO_COURSE_CATS.map(c => `<button class="cat-chip" data-cat="${c.id}" onclick="setCat('${c.id}')">${ICONS[c.icon] || ""} ${c.name}${AIO_COURSES.some(x => x.cat === c.id) ? ` <small>(${fa(AIO_COURSES.filter(x => x.cat === c.id).length)})</small>` : ""}</button>`).join("");
   document.getElementById("f-cat").insertAdjacentHTML("beforeend",
     AIO_COURSE_CATS.map(c => `<option value="${c.id}">${c.name}</option>`).join(""));
 
   /* مسیرها */
   document.getElementById("path-grid").innerHTML = AIO_LEARNING_PATHS.map(pathCardHTML).join("");
   document.getElementById("paths-count").textContent = fa(AIO_LEARNING_PATHS.length) + " مسیر";
+
+  if (!AIO_LEARNING_PATHS.length) document.getElementById("paths").style.display = "none";
+  if (!AIO_INSTRUCTORS.length) document.querySelector("#instructors .section-head").style.display = "none";
+  noDataYet(AIO_COURSES, "هنوز دوره‌ای منتشر نشده است", "دوره‌ها پس از ثبت توسط مدرس یا آموزشگاه و بازبینی آیولب، در همین صفحه نمایش داده می‌شوند.");
 
   /* فیلترها */
   checks("f-type",     "type",     ["course", "guided"], ["دوره", "پروژه راهنما"]);

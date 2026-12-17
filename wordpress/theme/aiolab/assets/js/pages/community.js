@@ -1,6 +1,7 @@
 /* جامعه آزمایشگاهی — پست، پسند، دیدگاه و عضویت در گروه‌ها روی سرور */
 let POSTS = [];
 document.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll("[data-ic]").forEach(x => x.innerHTML = ICONS[x.dataset.ic]);
   const u = Auth.user;
   if (u) document.getElementById("me-avatar").textContent = u.name.charAt(0);
   POSTS = [...AIO_POSTS];

@@ -20,6 +20,8 @@ foreach ([
     'reviews', 'notify', 'channels', 'data', 'me', 'academy', 'payments', 'rest', 'talent', 'pipeline', 'cron', 'comingsoon', 'importer', 'talent-import',
     /* ۱۴۰۵/۰۹: چهار پرسونا — طبقه‌بندی و نقش‌ها، بازار (شرکت/آزمایشگاه)، آموزشگاه و چالش، استخدام */
     'personas', 'taxonomy', 'market', 'teach', 'challenges', 'hiring',
+    /* دور ۵: مسیر شغلی و بارم، پنهان‌کردن نام کاربری حساب‌ها */
+    'career', 'privacy',
 ] as $f) {
     require_once AIO_DIR . "inc/$f.php";
 }

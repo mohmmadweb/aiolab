@@ -64,6 +64,7 @@ add_action('rest_api_init', function () {
     $R('POST', '/auth/login', 'aio_api_login', $pub);
     $R('POST', '/auth/register', 'aio_api_register', $pub);
     $R('POST', '/auth/lost', 'aio_api_lost', $pub);
+    $R('POST', '/auth/reset', 'aio_api_reset', $pub);
     $R('POST', '/auth/logout', function () { wp_logout(); return aio_ok(['redirect' => home_url('/')]); }, $user);
 
     /* ================= کاربر ================= */
@@ -312,6 +313,7 @@ function aio_api_login(WP_REST_Request $r)
     $ip = aio_client_ip();
     if (!aio_rate_limit('login' . $ip, 10, 15 * MINUTE_IN_SECONDS)) return aio_err('تلاش‌های ناموفق زیاد بود؛ ۱۵ دقیقه دیگر دوباره امتحان کنید.', 429);
     $login = trim(aio_en_digits((string) aio_p($r, 'login')));
+    if (preg_match('/^(\+|00)?98?9\d{9}$|^9\d{9}$/', $login)) $login = aio_sms_phone($login);
     $pass = (string) aio_p($r, 'password');
     if ($login === '' || $pass === '') return aio_err('ایمیل و رمز عبور را وارد کنید.');
     $user = null;
@@ -321,7 +323,7 @@ function aio_api_login(WP_REST_Request $r)
         $user = $q[0] ?? null;
     } else $user = get_user_by('login', $login);
     if (!$user || !wp_check_password($pass, $user->user_pass, $user->ID)) {
-        return aio_err('ایمیل یا رمز عبور درست نیست.', 401);
+        return aio_err('مشخصات ورود یا رمز عبور درست نیست.', 401, ['notFound' => true]);
     }
     $signed = wp_signon(['user_login' => $user->user_login, 'user_password' => $pass, 'remember' => aio_bool(aio_p($r, 'remember', true))], is_ssl());
     if (is_wp_error($signed)) return aio_err('ورود ناموفق بود.', 401);
@@ -367,6 +369,12 @@ function aio_api_register(WP_REST_Request $r)
     if ($role === 'teacher') update_user_meta($uid, 'aio_acct', aio_p($r, 'acct') === 'business' ? 'business' : 'personal');
     $prov = sanitize_key(aio_p($r, 'province'));
     if ($prov) aio_set_umeta($uid, 'resume', array_merge(aio_resume_defaults(), ['province' => $prov]));
+    /* کارجو: عنوان شغلی و استانِ فرم ثبت‌نام، شروع رزومه و پیشنهادهای داشبورد است */
+    if (in_array($role, ['seeker', 'volunteer'], true)) {
+        $jr = $role === 'volunteer' ? 'intern' : sanitize_key(aio_p($r, 'job_role'));
+        $seed = ['provinceId' => isset(aio_province_options()[$prov]) ? $prov : '', 'targetRoles' => in_array($jr, aio_catalog_ids('aio_role'), true) ? [$jr] : []];
+        if (array_filter($seed)) aio_set_umeta($uid, 'resume_seed', array_filter($seed));
+    }
     wp_set_current_user($uid);
     wp_set_auth_cookie($uid, true, is_ssl());
     $welcome = $role === 'employer'
@@ -381,14 +389,68 @@ function aio_api_register(WP_REST_Request $r)
     return aio_ok(['redirect' => aio_safe_redirect((string) aio_p($r, 'redirect'), $home), 'role' => $role, 'persona' => $org_kind ?: $role]);
 }
 
+/** ایمیل لینک تعیین رمز جدید با قالب سایت */
+function aio_reset_mail(WP_User $u): bool
+{
+    $key = get_password_reset_key($u);
+    if (is_wp_error($key)) return false;
+    $url = network_site_url('wp-login.php?action=rp&key=' . $key . '&login=' . rawurlencode($u->user_login), 'login');
+    return aio_mail($u->user_email, 'بازیابی رمز عبور', '<p>' . esc_html($u->display_name) . ' عزیز، برای تعیین رمز جدید روی دکمه‌ی زیر بزنید. این لینک تا یک روز معتبر است.</p>'
+        . '<p><a class="btn" href="' . esc_url($url) . '">تعیین رمز جدید</a></p><p>اگر شما این درخواست را نداده‌اید، این ایمیل را نادیده بگیرید؛ رمز شما تغییری نمی‌کند.</p>');
+}
+
+function aio_user_by_phone(string $phone): ?WP_User
+{
+    /* حساب مدیر و نویسنده‌ی پیشخوان با کد پیامکی بازیابی نمی‌شود */
+    foreach (get_users(['meta_key' => 'aio_phone', 'meta_value' => $phone, 'number' => 5, 'orderby' => 'ID']) as $u) if (!user_can($u, 'edit_posts')) return $u;
+    return null;
+}
+
+/** بازیابی رمز: موبایل → کد پیامکی (اگر سرویس پیامک وصل باشد) ، ایمیل → لینک. پاسخ‌ها وجود حساب را فاش نمی‌کنند. */
 function aio_api_lost(WP_REST_Request $r)
 {
-    if (!aio_rate_limit('lost' . aio_client_ip(), 5, HOUR_IN_SECONDS)) return aio_err('درخواست‌ها زیاد است؛ کمی بعد تلاش کنید.', 429);
-    $login = trim((string) aio_p($r, 'login'));
-    $u = is_email($login) ? get_user_by('email', $login) : get_user_by('login', $login);
-    if ($u) retrieve_password($u->user_login);
-    /* پاسخ یکسان برای جلوگیری از افشای وجود حساب */
-    return aio_ok(['message' => 'اگر حسابی با این مشخصات وجود داشته باشد، لینک بازیابی رمز به ایمیل آن ارسال شد.']);
+    if (!aio_rate_limit('lost' . aio_client_ip(), 8, HOUR_IN_SECONDS)) return aio_err('درخواست‌ها زیاد است؛ کمی بعد تلاش کنید.', 429);
+    $login = trim(aio_en_digits((string) aio_p($r, 'login')));
+    $phone = aio_sms_phone($login);
+    if (!is_email($login) && preg_match('/^09\d{9}$/', $phone)) {
+        $u = aio_user_by_phone($phone);
+        if (aio_sms_ready()) {
+            if (!aio_rate_limit('lostp' . $phone, 4, HOUR_IN_SECONDS)) return aio_err('برای این شماره چند بار کد فرستاده شده است؛ یک ساعت دیگر دوباره تلاش کنید یا با ایمیل بازیابی کنید.', 429);
+            if ($u) {
+                $pin = (string) random_int(10000, 99999);
+                update_user_meta($u->ID, 'aio_reset_pin', ['h' => wp_hash_password($pin), 'exp' => time() + 5 * MINUTE_IN_SECONDS, 'n' => 0]);
+                aio_sms_send($phone, 'کد بازیابی رمز آیولب: ' . $pin . "\nتا ۵ دقیقه معتبر است. این کد را به کسی ندهید.", true);
+            }
+            return aio_ok(['via' => 'sms', 'message' => 'اگر این شماره در آیولب ثبت شده باشد، کد ۵ رقمی به آن پیامک شد.']);
+        }
+        if ($u) aio_reset_mail($u);
+        return aio_ok(['via' => 'mail', 'message' => 'اگر این شماره در آیولب ثبت شده باشد، لینک بازیابی به ایمیل همان حساب فرستاده شد.']);
+    }
+    if (!is_email($login)) return aio_err('شماره موبایل ۱۱ رقمی یا ایمیل کامل وارد کنید.', 422);
+    $u = get_user_by('email', $login);
+    if ($u) aio_reset_mail($u);
+    return aio_ok(['via' => 'mail', 'message' => 'اگر این ایمیل در آیولب ثبت شده باشد، لینک بازیابی به آن فرستاده شد.']);
+}
+
+/** ثبت رمز جدید با کد پیامکی */
+function aio_api_reset(WP_REST_Request $r)
+{
+    if (!aio_rate_limit('reset' . aio_client_ip(), 15, 15 * MINUTE_IN_SECONDS)) return aio_err('تلاش‌ها زیاد است؛ ۱۵ دقیقه دیگر دوباره امتحان کنید.', 429);
+    $phone = aio_sms_phone((string) aio_p($r, 'login'));
+    $pin = preg_replace('/\D/', '', aio_en_digits((string) aio_p($r, 'pin')));
+    $pass = (string) aio_p($r, 'password');
+    if (strlen($pass) < 8) return aio_err('رمز عبور باید حداقل ۸ کاراکتر باشد.', 422);
+    $u = preg_match('/^09\d{9}$/', $phone) ? aio_user_by_phone($phone) : null;
+    $s = $u ? get_user_meta($u->ID, 'aio_reset_pin', true) : null;
+    $bad = aio_err('کد درست نیست یا زمان آن تمام شده است؛ کد تازه بگیرید.', 422);
+    if (!is_array($s) || ($s['exp'] ?? 0) < time() || ($s['n'] ?? 0) >= 5) return $bad;
+    $s['n']++;
+    update_user_meta($u->ID, 'aio_reset_pin', $s);
+    if (!wp_check_password($pin, $s['h'])) return $bad;
+    delete_user_meta($u->ID, 'aio_reset_pin');
+    wp_set_password($pass, $u->ID);
+    WP_Session_Tokens::get_instance($u->ID)->destroy_all();
+    return aio_ok(['message' => 'رمز عبور جدید ثبت شد. حالا با همین رمز وارد شوید.']);
 }
 
 /* ================================================================
@@ -591,7 +653,7 @@ function aio_api_exam_start(WP_REST_Request $r)
     if (!$item['qCount']) return aio_err('سؤالات این آزمون هنوز ثبت نشده است.');
     $token = wp_generate_password(20, false);
     set_transient('aio_ex_' . $uid . '_' . $ex->ID, ['t' => time(), 'token' => $token], ($item['duration'] + 30) * MINUTE_IN_SECONDS);
-    return aio_ok(['token' => $token, 'duration' => $item['duration'], 'questions' => $item['questions']]);
+    return aio_ok(['token' => $token, 'secPerQ' => $item['secPerQ'], 'questions' => $item['questions']]);
 }
 
 function aio_api_exam_submit(WP_REST_Request $r)
@@ -602,8 +664,8 @@ function aio_api_exam_submit(WP_REST_Request $r)
     $sess = get_transient('aio_ex_' . $uid . '_' . $ex->ID);
     if (!$sess || !hash_equals((string) $sess['token'], (string) aio_p($r, 'token'))) return aio_err('جلسه‌ی آزمون منقضی شده است؛ دوباره شروع کنید.', 410);
     delete_transient('aio_ex_' . $uid . '_' . $ex->ID);
-    $duration = (int) aio_meta($ex->ID, 'duration', 15);
-    $late = (time() - (int) $sess['t']) > ($duration * 60 + 120);
+    $total = count((array) aio_meta($ex->ID, 'questions', [])) * aio_exam_sec($ex->ID);
+    $late = (time() - (int) $sess['t']) > ($total + 120);
     $answers = array_map(fn($a) => ($a === null || $a === '') ? null : (int) $a, (array) aio_p($r, 'answers', []));
     $g = aio_grade((array) aio_meta($ex->ID, 'questions', []), $answers);
     $pass_score = (int) aio_meta($ex->ID, 'pass_score', 60);
@@ -1060,7 +1122,7 @@ function aio_api_emp_exam(WP_REST_Request $r)
     $lab = get_posts(['post_type' => 'aio_lab', 'author' => $uid, 'post_status' => 'any', 'numberposts' => 1, 'fields' => 'ids']);
     aio_set_meta($id, 'author_lab', $lab[0] ?? 0);
     aio_set_meta($id, 'level', aio_clean_text($d['level'] ?? 'متوسط', 40));
-    aio_set_meta($id, 'duration', max($cfg['duration']['min'], min($cfg['duration']['max'], (int) ($d['duration'] ?? $cfg['duration']['def']))));
+    aio_set_meta($id, 'sec_per_q', max($cfg['sec']['min'], min($cfg['sec']['max'], (int) ($d['secPerQ'] ?? $cfg['sec']['def']))));
     aio_set_meta($id, 'pass_score', max($cfg['pass']['min'], min(100, (int) ($d['passScore'] ?? $cfg['pass']['def']))));
     aio_set_meta($id, 'retake_days', $cfg['retakeDays']);
     aio_set_meta($id, 'price', 0);

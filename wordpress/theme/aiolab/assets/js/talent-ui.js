@@ -182,7 +182,7 @@ const TUI = (() => {
 
   /* ---------------- نمایش تطبیق ---------------- */
   const FIT = { high: ["بالا", "#047857", "#d1fae5"], mid: ["متوسط", "#92400e", "#fef3c7"], low: ["پایین", "#9a3412", "#ffedd5"], none: ["نامرتبط", "#64748b", "#f1f5f9"] };
-  const fitBadge = m => { const f = FIT[m.fit]; return `<span class="fit-badge" style="color:${f[1]};background:${f[2]}">${fa(m.score)}٪ · ${f[0]}</span>`; };
+  const fitBadge = m => { const f = FIT[m.fit]; return `<span class="fit-badge" style="color:${f[1]};background:${f[2]}">${fa(m.score)}٪ · ${m.fit === "none" && (m.blockers || []).length ? "شرط الزامی ناقص" : f[0]}</span>`; };
   const ring = (m, size) => `<div class="mring" style="--p:${m.score};--sz:${size || 58}px"><i>${fa(m.score)}٪</i></div>`;
   function breakdown(m) {
     const st = { full: ["کامل", "ok"], partial: ["جزئی", "mid"], none: ["ندارد", "no"] };

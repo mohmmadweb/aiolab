@@ -1,0 +1,731 @@
+{
+ "tables": [
+  {
+   "id": "clinical",
+   "name": "بخش بالینی",
+   "rows": [
+    {
+     "name": "هماتولوژی",
+     "w": 250,
+     "exam": 0,
+     "cat": "hematology"
+    },
+    {
+     "name": "بیوشیمی",
+     "w": 150,
+     "exam": 0,
+     "cat": "biochemistry"
+    },
+    {
+     "name": "هورمون‌شناسی",
+     "w": 150,
+     "exam": 0,
+     "cat": "biochemistry"
+    },
+    {
+     "name": "کنترل کیفیت",
+     "w": 150,
+     "exam": 0,
+     "cat": "qc"
+    },
+    {
+     "name": "میکروب‌شناسی",
+     "w": 100,
+     "exam": 0,
+     "cat": "microbiology"
+    },
+    {
+     "name": "ایمنی و بیوسیفتی",
+     "w": 100,
+     "exam": 0,
+     "cat": "safety"
+    },
+    {
+     "name": "انگل‌شناسی",
+     "w": 50,
+     "exam": 0,
+     "cat": "microbiology"
+    },
+    {
+     "name": "مولکولی و ژنتیک",
+     "w": 50,
+     "exam": 0,
+     "cat": "genetics"
+    }
+   ]
+  },
+  {
+   "id": "genetics",
+   "name": "ژنتیک و مولکولی",
+   "rows": [
+    {
+     "name": "تشخیص مولکولی و PCR",
+     "w": 350,
+     "exam": 0,
+     "cat": "genetics"
+    },
+    {
+     "name": "کاریوتایپ و سیتوژنتیک",
+     "w": 200,
+     "exam": 0,
+     "cat": "genetics"
+    },
+    {
+     "name": "NGS",
+     "w": 150,
+     "exam": 0,
+     "cat": "genetics"
+    },
+    {
+     "name": "کنترل کیفیت",
+     "w": 200,
+     "exam": 0,
+     "cat": "qc"
+    },
+    {
+     "name": "ایمنی و بیوسیفتی",
+     "w": 100,
+     "exam": 0,
+     "cat": "safety"
+    }
+   ]
+  },
+  {
+   "id": "pathology",
+   "name": "پاتولوژی",
+   "rows": [
+    {
+     "name": "پاساژ و برش بافت",
+     "w": 250,
+     "exam": 0,
+     "cat": "pathology"
+    },
+    {
+     "name": "رنگ‌آمیزی H&E",
+     "w": 200,
+     "exam": 0,
+     "cat": "pathology"
+    },
+    {
+     "name": "ایمونوهیستوشیمی",
+     "w": 200,
+     "exam": 0,
+     "cat": "pathology"
+    },
+    {
+     "name": "سیتولوژی",
+     "w": 150,
+     "exam": 0,
+     "cat": "pathology"
+    },
+    {
+     "name": "کنترل کیفیت",
+     "w": 100,
+     "exam": 0,
+     "cat": "qc"
+    },
+    {
+     "name": "ایمنی و بیوسیفتی",
+     "w": 100,
+     "exam": 0,
+     "cat": "safety"
+    }
+   ]
+  },
+  {
+   "id": "sampling",
+   "name": "نمونه‌گیری و پذیرش",
+   "rows": [
+    {
+     "name": "نمونه‌گیری وریدی",
+     "w": 350,
+     "exam": 0,
+     "cat": "sampling"
+    },
+    {
+     "name": "پذیرش و جوابدهی",
+     "w": 200,
+     "exam": 0,
+     "cat": "sampling"
+    },
+    {
+     "name": "نمونه‌گیری اطفال",
+     "w": 150,
+     "exam": 0,
+     "cat": "sampling"
+    },
+    {
+     "name": "ایمنی و بیوسیفتی",
+     "w": 200,
+     "exam": 0,
+     "cat": "safety"
+    },
+    {
+     "name": "کار با LIS",
+     "w": 100,
+     "exam": 0,
+     "cat": "lis"
+    }
+   ]
+  },
+  {
+   "id": "quality",
+   "name": "کنترل کیفیت و مستندسازی",
+   "rows": [
+    {
+     "name": "کنترل کیفیت داخلی و خارجی",
+     "w": 450,
+     "exam": 0,
+     "cat": "qc"
+    },
+    {
+     "name": "ISO 15189 و مستندسازی",
+     "w": 300,
+     "exam": 0,
+     "cat": "qc"
+    },
+    {
+     "name": "ایمنی و بیوسیفتی",
+     "w": 150,
+     "exam": 0,
+     "cat": "safety"
+    },
+    {
+     "name": "LIS و تحلیل داده",
+     "w": 100,
+     "exam": 0,
+     "cat": "lis"
+    }
+   ]
+  },
+  {
+   "id": "management",
+   "name": "مدیریت آزمایشگاه",
+   "rows": [
+    {
+     "name": "مدیریت و سرپرستی",
+     "w": 350,
+     "exam": 0,
+     "cat": "management"
+    },
+    {
+     "name": "کنترل کیفیت",
+     "w": 250,
+     "exam": 0,
+     "cat": "qc"
+    },
+    {
+     "name": "ایمنی و بیوسیفتی",
+     "w": 150,
+     "exam": 0,
+     "cat": "safety"
+    },
+    {
+     "name": "هماتولوژی",
+     "w": 150,
+     "exam": 0,
+     "cat": "hematology"
+    },
+    {
+     "name": "LIS و تحلیل داده",
+     "w": 100,
+     "exam": 0,
+     "cat": "lis"
+    }
+   ]
+  },
+  {
+   "id": "equipment",
+   "name": "تجهیزات و پشتیبانی",
+   "rows": [
+    {
+     "name": "شناخت تجهیزات",
+     "w": 350,
+     "exam": 0,
+     "cat": "equipment"
+    },
+    {
+     "name": "نصب و عیب‌یابی",
+     "w": 300,
+     "exam": 0,
+     "cat": "equipment"
+    },
+    {
+     "name": "هماتولوژی",
+     "w": 150,
+     "exam": 0,
+     "cat": "hematology"
+    },
+    {
+     "name": "کنترل کیفیت",
+     "w": 150,
+     "exam": 0,
+     "cat": "qc"
+    },
+    {
+     "name": "ایمنی و بیوسیفتی",
+     "w": 50,
+     "exam": 0,
+     "cat": "safety"
+    }
+   ]
+  }
+ ],
+ "roles": [
+  {
+   "id": "intern",
+   "v": [
+    1
+   ],
+   "rel": [
+    "lab-tech",
+    "sampling-tech"
+   ],
+   "depts": [
+    "sampling",
+    "hematology",
+    "biochemistry",
+    "microbiology"
+   ],
+   "table": "clinical",
+   "next": "lab-tech",
+   "courses": []
+  },
+  {
+   "id": "sampling-tech",
+   "v": [
+    1,
+    2
+   ],
+   "rel": [
+    "reception-officer",
+    "lab-tech",
+    "intern"
+   ],
+   "depts": [
+    "sampling"
+   ],
+   "extra": [
+    "biosafety"
+   ],
+   "table": "sampling",
+   "next": "supervisor",
+   "courses": []
+  },
+  {
+   "id": "reception-officer",
+   "v": [
+    2,
+    3
+   ],
+   "rel": [
+    "sampling-tech",
+    "lab-tech"
+   ],
+   "depts": [
+    "sampling"
+   ],
+   "extra": [
+    "biosafety"
+   ],
+   "table": "sampling",
+   "next": "supervisor",
+   "courses": []
+  },
+  {
+   "id": "lab-tech",
+   "v": [
+    1,
+    2
+   ],
+   "rel": [
+    "sampling-tech",
+    "hematology-tech",
+    "biochem-tech",
+    "micro-tech"
+   ],
+   "depts": [
+    "hematology",
+    "biochemistry",
+    "microbiology",
+    "sampling"
+   ],
+   "extra": [
+    "biosafety"
+   ],
+   "table": "clinical",
+   "next": "biochem-tech",
+   "courses": []
+  },
+  {
+   "id": "hematology-tech",
+   "v": [
+    3,
+    4
+   ],
+   "rel": [
+    "lab-tech",
+    "flow-tech",
+    "supervisor"
+   ],
+   "depts": [
+    "hematology",
+    "qc"
+   ],
+   "table": "clinical",
+   "next": "supervisor",
+   "courses": []
+  },
+  {
+   "id": "biochem-tech",
+   "v": [
+    3,
+    4
+   ],
+   "rel": [
+    "lab-tech",
+    "rnd-specialist",
+    "supervisor"
+   ],
+   "depts": [
+    "biochemistry",
+    "qc"
+   ],
+   "table": "clinical",
+   "next": "supervisor",
+   "courses": []
+  },
+  {
+   "id": "micro-tech",
+   "v": [
+    3,
+    4
+   ],
+   "rel": [
+    "lab-tech",
+    "supervisor"
+   ],
+   "depts": [
+    "microbiology",
+    "qc"
+   ],
+   "table": "clinical",
+   "next": "supervisor",
+   "courses": []
+  },
+  {
+   "id": "molecular-tech",
+   "v": [
+    3,
+    4
+   ],
+   "rel": [
+    "flow-tech",
+    "rnd-specialist",
+    "supervisor"
+   ],
+   "depts": [
+    "genetics",
+    "qc"
+   ],
+   "table": "genetics",
+   "next": "supervisor",
+   "courses": []
+  },
+  {
+   "id": "flow-tech",
+   "v": [
+    3,
+    4
+   ],
+   "rel": [
+    "hematology-tech",
+    "molecular-tech",
+    "supervisor"
+   ],
+   "depts": [
+    "genetics",
+    "hematology",
+    "qc"
+   ],
+   "table": "genetics",
+   "next": "supervisor",
+   "courses": []
+  },
+  {
+   "id": "patho-tech",
+   "v": [
+    1,
+    2
+   ],
+   "rel": [
+    "lab-tech",
+    "supervisor"
+   ],
+   "depts": [
+    "pathology",
+    "qc"
+   ],
+   "table": "pathology",
+   "next": "supervisor",
+   "courses": []
+  },
+  {
+   "id": "qc-officer",
+   "v": [
+    3,
+    4
+   ],
+   "rel": [
+    "doc-officer",
+    "supervisor"
+   ],
+   "depts": [
+    "qc",
+    "hematology",
+    "biochemistry"
+   ],
+   "extra": [
+    "reference-lab-standards"
+   ],
+   "table": "quality",
+   "next": "supervisor",
+   "courses": []
+  },
+  {
+   "id": "doc-officer",
+   "v": [
+    3,
+    4
+   ],
+   "rel": [
+    "qc-officer"
+   ],
+   "depts": [
+    "qc"
+   ],
+   "extra": [
+    "reference-lab-standards"
+   ],
+   "table": "quality",
+   "next": "qc-officer",
+   "courses": []
+  },
+  {
+   "id": "supervisor",
+   "grades": [
+    {
+     "id": "sup-section",
+     "v": 5,
+     "name": "سرپرست بخش"
+    },
+    {
+     "id": "sup-shift",
+     "v": 5,
+     "name": "سوپروایزر شیفت"
+    },
+    {
+     "id": "sup-all",
+     "v": 5,
+     "name": "سوپروایزر کل آزمایشگاه"
+    }
+   ],
+   "rel": [
+    "technical-manager",
+    "qc-officer",
+    "hematology-tech",
+    "biochem-tech",
+    "micro-tech"
+   ],
+   "depts": [
+    "hematology",
+    "biochemistry",
+    "microbiology",
+    "qc",
+    "management"
+   ],
+   "table": "clinical",
+   "next": "technical-manager",
+   "courses": []
+  },
+  {
+   "id": "technical-manager",
+   "grades": [
+    {
+     "id": "tm-clinical",
+     "v": 6,
+     "name": "مسئول فنی بخش بالینی",
+     "depts": [
+      "hematology",
+      "biochemistry",
+      "microbiology",
+      "qc",
+      "management"
+     ],
+     "table": "clinical"
+    },
+    {
+     "id": "tm-pathology",
+     "v": 6,
+     "name": "مسئول فنی بخش پاتولوژی",
+     "depts": [
+      "pathology",
+      "qc",
+      "management"
+     ],
+     "table": "pathology"
+    },
+    {
+     "id": "tm-genetics",
+     "v": 6,
+     "name": "مسئول فنی بخش ژنتیک",
+     "depts": [
+      "genetics",
+      "qc",
+      "management"
+     ],
+     "table": "genetics"
+    },
+    {
+     "id": "tm-multi",
+     "v": 6,
+     "name": "مسئول فنی چند بخش",
+     "table": "clinical"
+    }
+   ],
+   "rel": [
+    "lab-manager",
+    "supervisor",
+    "qc-officer"
+   ],
+   "depts": [
+    "hematology",
+    "biochemistry",
+    "microbiology",
+    "genetics",
+    "pathology",
+    "qc",
+    "management"
+   ],
+   "table": "clinical",
+   "next": "lab-manager",
+   "courses": []
+  },
+  {
+   "id": "lab-manager",
+   "grades": [
+    {
+     "id": "lm-internal",
+     "v": 6,
+     "name": "مدیر داخلی"
+    },
+    {
+     "id": "lm-head",
+     "v": 6,
+     "name": "مدیر آزمایشگاه"
+    }
+   ],
+   "rel": [
+    "technical-manager",
+    "supervisor"
+   ],
+   "depts": [
+    "qc",
+    "management"
+   ],
+   "table": "management",
+   "next": "",
+   "courses": []
+  },
+  {
+   "id": "service-engineer",
+   "v": [
+    3,
+    4
+   ],
+   "rel": [
+    "product-specialist",
+    "sales-specialist"
+   ],
+   "depts": [
+    "hematology",
+    "biochemistry"
+   ],
+   "extra": [
+    "device-install",
+    "troubleshooting",
+    "equipment-knowledge"
+   ],
+   "only": "device",
+   "table": "equipment",
+   "next": "product-specialist",
+   "courses": []
+  },
+  {
+   "id": "rnd-specialist",
+   "v": [
+    3,
+    4
+   ],
+   "rel": [
+    "biochem-tech",
+    "molecular-tech",
+    "product-specialist"
+   ],
+   "depts": [
+    "biochemistry",
+    "genetics",
+    "qc"
+   ],
+   "table": "genetics",
+   "next": "supervisor",
+   "courses": []
+  },
+  {
+   "id": "sales-specialist",
+   "v": [
+    3,
+    4
+   ],
+   "rel": [
+    "product-specialist",
+    "service-engineer"
+   ],
+   "depts": [],
+   "biz": true,
+   "extra": [
+    "equipment-knowledge",
+    "device-install"
+   ],
+   "only": "device",
+   "table": "equipment",
+   "next": "product-specialist",
+   "courses": []
+  },
+  {
+   "id": "product-specialist",
+   "v": [
+    3,
+    4
+   ],
+   "rel": [
+    "sales-specialist",
+    "service-engineer"
+   ],
+   "depts": [
+    "hematology",
+    "biochemistry"
+   ],
+   "biz": true,
+   "extra": [
+    "equipment-knowledge",
+    "device-install",
+    "troubleshooting"
+   ],
+   "only": "device",
+   "table": "equipment",
+   "next": "",
+   "courses": []
+  }
+ ]
+}

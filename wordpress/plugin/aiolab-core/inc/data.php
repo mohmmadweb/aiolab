@@ -174,6 +174,14 @@ function aio_job_item(WP_Post $p): array
     ];
 }
 
+/** زمان هر سؤال آزمون (ثانیه)؛ خالی = پیش‌فرض تنظیمات */
+function aio_exam_sec(int $id): int
+{
+    $c = aio_exam_cfg()['sec'];
+    $v = (int) aio_meta($id, 'sec_per_q', 0);
+    return $v > 0 ? max(5, $v) : $c['def'];
+}
+
 function aio_exam_item(WP_Post $p, bool $with_answers = false): array
 {
     $id = $p->ID;
@@ -186,7 +194,7 @@ function aio_exam_item(WP_Post $p, bool $with_answers = false): array
     return [
         'id' => $id, 'title' => $p->post_title, 'vertical' => aio_meta($id, 'vertical', 'lab'), 'dept' => aio_first_term_slug($id, 'aio_dept'),
         'authorLabId' => (int) aio_meta($id, 'author_lab', 0), 'level' => (string) aio_meta($id, 'level', ''),
-        'duration' => (int) aio_meta($id, 'duration', 15), 'passScore' => (int) aio_meta($id, 'pass_score', 60),
+        'secPerQ' => aio_exam_sec($id), 'duration' => (int) ceil(count($qs) * aio_exam_sec($id) / 60), 'passScore' => (int) aio_meta($id, 'pass_score', 60),
         'retakeDays' => (int) aio_meta($id, 'retake_days', 7), 'price' => (int) aio_meta($id, 'price', 0),
         'badge' => (string) aio_meta($id, 'badge', ''), 'color' => aio_hex(aio_meta($id, 'color', '')), 'bg' => aio_hex(aio_meta($id, 'bg', ''), '#ccfbf1'),
         'takers' => (int) aio_meta($id, 'takers_base', 0) + (int) aio_meta($id, 'takers', 0),
@@ -278,7 +286,8 @@ function aio_service_item(WP_Post $p): array
         'features' => array_values((array) aio_meta($id, 'features', [])),
     ];
     foreach (['highlight', 'limited', 'plan'] as $b) if (aio_meta($id, $b, 0)) $item[$b] = true;
-    foreach (['note' => 'note', 'freeLabel' => 'free_label', 'priceLabel' => 'price_label'] as $k => $m) if ($v = aio_meta($id, $m, '')) $item[$k] = $v;
+    if ($how = array_values((array) aio_meta($id, 'how', []))) $item['how'] = $how;
+    foreach (['cta' => 'cta', 'open' => 'open', 'note' => 'note', 'freeLabel' => 'free_label', 'priceLabel' => 'price_label'] as $k => $m) if ($v = aio_meta($id, $m, '')) $item[$k] = $v;
     return $item;
 }
 
@@ -360,11 +369,8 @@ function aio_build_data(): array
         return $x;
     }, (array) $arr);
 
-    $verticals = array_map(fn($v) => ['active' => !empty($v['active'])] + $v, (array) $l('verticals'));
-
     return [
         'AIO_COLORS' => $l('colors', AIO_DEFAULT_COLORS),
-        'AIO_VERTICALS' => $verticals,
         'AIO_DEPARTMENTS' => aio_terms('aio_dept', ['en', 'icon', 'color', 'bg']),
         'AIO_SECTORS' => $l('sectors'), 'AIO_ORG_KINDS' => $l('org_kinds'), 'AIO_ORG_SIZES' => $l('org_sizes'),
         'AIO_JOB_TYPES' => $l('job_types'), 'AIO_SHIFTS' => $l('shifts'), 'AIO_DEGREES' => $l('degrees'),

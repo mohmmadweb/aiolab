@@ -273,6 +273,8 @@ function aio_cv_sanitize(array $in)
     $cv['military'] = $cv['gender'] === 'آقا' ? $in_list($in['military'] ?? '', 'military') : '';
     $cv['targetRoles'] = $ids($in['targetRoles'] ?? [], $role_ids, 6);
     $cv['seniority'] = in_array((int) ($in['seniority'] ?? 0), $lv('seniority'), true) ? (int) $in['seniority'] : '';
+    /* رده‌ی ویژه‌ی عنوان شغلی (مثل «مسئول فنی بخش پاتولوژی»)؛ عدد استانداردش در seniority است */
+    $cv['grade'] = preg_match('/^[a-z0-9-]{1,40}$/', (string) ($in['grade'] ?? '')) ? (string) $in['grade'] : '';
     $cv['wantTypes'] = $ids($in['wantTypes'] ?? [], array_map('strval', (array) aio_list('job_types', [])), 6);
     $cv['wantShifts'] = $ids($in['wantShifts'] ?? [], array_map('strval', (array) aio_list('shifts', [])), 6);
     foreach (['salaryMin', 'salaryMax'] as $k) {

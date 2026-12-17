@@ -34,7 +34,9 @@ SHARED = ["css/style.css", "js/match.js", "js/talent-ui.js", "js/resume-builder.
           # ۱۴۰۵/۰۹ — با آداپتور سرور در وردپرس (MK_ADAPTER / CH_ADAPTER / ACAD_ADAPTER)
           "js/marketplace.js", "js/challenges.js", "js/academy-extra.js",
           # ۱۴۰۵/۰۹/۱۶ — منوی گروه‌بندی‌شده‌ی پنل آزمایشگاه و شرکت
-          "js/dash-groups.js"]
+          "js/dash-groups.js",
+          # دور ۵ — رده/مهارت بر اساس عنوان، مسیر ۱۰۰۰ امتیازی، پیشنهاد دوره
+          "js/career.js"]
 
 
 def role_of(name):
@@ -151,6 +153,21 @@ def main():
         # لینک‌های مخصوص دمو (پنل مدیریت دمو) در سایت اصلی نیستند؛ مدیریت سایت = پیشخوان وردپرس
         menus[f"footer_{k + 1}"] = {"name": col["title"], "items": [{"label": l, "href": conv(h)} for h, l in col["links"] if not h.startswith("admin.html")]}
     (OUT / "plugin/aiolab-core/data/menus.json").write_text(json.dumps(menus, ensure_ascii=False, indent=1))
+    # پیش‌فرض «مسیر شغلی و بارم» و مراحل خدمات از فایل‌های دمو (بدون شناسه‌ی آزمون/دوره‌ی نمونه)
+    js = r"""
+const fs = require("fs"), dir = process.argv[1];
+const grab = (f, n, a, z) => eval("(" + fs.readFileSync(dir + "/assets/js/" + f, "utf8").match(new RegExp("const " + n + " = (\\" + a + "[\\s\\S]*?\\n\\" + z + ");"))[1] + ")");
+const T = grab("career.js", "AIO_CAREER_TABLES", "{", "}"), R = grab("career.js", "AIO_ROLE_META", "{", "}"), S = grab("data.js", "AIO_SERVICES", "[", "]");
+const tables = Object.keys(T).map(id => ({ id, name: T[id].name, rows: T[id].rows.map(r => ({ name: r.name, w: r.w, exam: 0, cat: r.cat })) }));
+const roles = Object.keys(R).map(id => Object.assign({ id }, R[id], { courses: [] }));
+const steps = {}; S.forEach(s => { if (s.how) steps[s.code] = { how: s.how, cta: s.cta || "", open: s.open || "", note: s.note || "" }; });
+console.log(JSON.stringify({ career: { tables, roles }, steps }));
+"""
+    extra = json.loads(subprocess.check_output(["node", "-e", js, str(ROOT)]).decode())
+    for x in extra["steps"].values():
+        x["open"] = convert_links(x["open"])
+    (OUT / "plugin/aiolab-core/data/career.json").write_text(json.dumps(extra["career"], ensure_ascii=False, indent=1))
+    (OUT / "plugin/aiolab-core/data/service-steps.json").write_text(json.dumps(extra["steps"], ensure_ascii=False, indent=1))
     print(len(pages), "pages;", sum(p["content"].count("<!-- wp:html -->") for p in pages), "blocks")
 
 

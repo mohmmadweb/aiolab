@@ -27,7 +27,7 @@ const mock = { close() { try { execSync(`docker exec ${CT} sh -c 'pkill -f "php 
     set({
       exam_valid_options: [{ months: 6, name: "شش ماه" }, { months: 0, name: "دائمی" }], exam_valid_default: 6, exam_badges: ["star", "flask"],
       exam_invite_default: 1, exam_invite_editable: 0, exam_invite_score: 80, exam_min_questions: 4, exam_auto_publish: 1,
-      exam_duration_default: 25, exam_pass_default: 65,
+      exam_sec_default: 25, exam_pass_default: 65,
       ch_sms: 1, sms_provider: "custom", sms_custom_url: MOCK + "/sms?to={to}&text={text}&key={key}", sms_custom_method: "GET", sms_api_key: "K1",
       ch_bot: 1, bot_platform: "bale", bot_label: "ربات بله آیولب", bot_token: "T123", bot_username: "aiolab_test_bot", bot_api_base: MOCK,
       video_hosts: ["aparat.com", "youtube.com"],

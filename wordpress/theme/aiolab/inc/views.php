@@ -70,6 +70,29 @@ add_shortcode('aio_opt', function ($a) {
     return esc_html($v);
 });
 add_shortcode('aio_icon', fn($a) => aio_icon((string) (shortcode_atts(['name' => 'flask'], $a)['name'])));
+/* نوار آمار واقعی سایت: [aio_stats types="jobs,seekers,labs,courses" as="cards|flat|rows" min="10"]
+   فقط آمارهایی که به حد min رسیده‌اند نمایش داده می‌شوند؛ اگر هیچ‌کدام نرسیده باشد نوار دیده نمی‌شود. */
+add_shortcode('aio_stats', function ($a) {
+    $a = shortcode_atts(['types' => 'jobs,seekers,labs,courses', 'as' => 'cards', 'min' => 10], $a);
+    $d = aio_data(); $u = count_users()['avail_roles'];
+    $all = [
+        'jobs' => [count($d['AIO_JOBS']), 'فرصت شغلی فعال', 'briefcase', '#ccfbf1', '#0f766e'],
+        'seekers' => [(int) ($u['aio_seeker'] ?? 0) + (int) ($u['aio_volunteer'] ?? 0), 'کارجوی عضو', 'users', '#e0f2fe', '#0369a1'],
+        'labs' => [count($d['AIO_LABS']), 'آزمایشگاه و شرکت عضو', 'building', '#ede9fe', '#6d28d9'],
+        'courses' => [count($d['AIO_COURSES']), 'دوره‌ی آموزشی', 'grad', '#fef3c7', '#92400e'],
+        'provinces' => [count(array_unique(array_filter(array_column($d['AIO_LABS'], 'provinceId')))), 'استان تحت پوشش', 'pin', '#e0f2fe', '#0369a1'],
+    ];
+    $out = '';
+    foreach (array_map('trim', explode(',', $a['types'])) as $t) {
+        if (!isset($all[$t]) || $all[$t][0] < (int) $a['min']) continue;
+        [$n, $label, $ic, $bg, $fg] = $all[$t];
+        $out .= $a['as'] === 'rows'
+            ? '<div class="row"><span>' . esc_html($label) . '</span><b>' . esc_html(aio_fa_money($n)) . '</b></div>'
+            : '<div class="stat-card"><div class="ic" style="background:' . $bg . ';color:' . $fg . '">' . aio_icon($ic) . '</div><div><b>' . esc_html(aio_fa_money($n)) . '</b><span>' . esc_html($label) . '</span></div></div>';
+    }
+    if ($out === '' || $a['as'] === 'rows') return $out;
+    return $a['as'] === 'flat' ? '<div class="stats-strip flat">' . $out . '</div>' : '<div class="container"><div class="stats-strip">' . $out . '</div></div>';
+});
 add_shortcode('aio_count', function ($a) {
     $a = shortcode_atts(['type' => 'jobs', 'plus' => ''], $a);
     $d = aio_data();

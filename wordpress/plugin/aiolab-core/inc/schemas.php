@@ -178,7 +178,7 @@ add_action('init', function () {
         'vertical'    => ['type' => 'select', 'label' => 'حوزه', 'options' => 'list:verticals', 'default' => 'lab'],
         'level'       => ['type' => 'select', 'label' => 'سطح', 'options' => 'list:exam_levels'],
         'author_lab'  => ['type' => 'post', 'post_type' => 'aio_lab', 'label' => 'طراح آزمون (مرکز)'],
-        'duration'    => ['type' => 'number', 'label' => 'مدت (دقیقه)', 'default' => 15],
+        'sec_per_q'   => ['type' => 'number', 'label' => 'زمان هر سؤال (ثانیه)', 'desc' => 'خالی = پیش‌فرض «تنظیمات آیولب ← آزمون و گواهی». با پایان زمان، سؤال بعدی خودکار می‌آید.'],
         'pass_score'  => ['type' => 'number', 'label' => 'حد نصاب قبولی (٪)', 'default' => 60],
         'retake_days' => ['type' => 'number', 'label' => 'فاصله‌ی شرکت مجدد (روز)', 'default' => 7],
         'price'       => ['type' => 'number', 'label' => 'هزینه شرکت (تومان)', 'default' => 0, 'desc' => '۰ یعنی رایگان.'],
@@ -304,6 +304,9 @@ add_action('init', function () {
         'period_days' => ['type' => 'number', 'label' => 'مدت اعتبار (روز)', 'desc' => 'برای خدمات بازه‌ای؛ مثلاً ۳۶۵'],
         'note'        => ['type' => 'text', 'label' => 'یادداشت', 'width' => 'full'],
         'features'    => ['type' => 'lines', 'label' => 'ویژگی‌ها'],
+        'how'         => ['type' => 'lines', 'label' => 'بعد از سفارش چه می‌شود؟ (هر مرحله یک خط)', 'rows' => 4],
+        'cta'         => ['type' => 'text', 'label' => 'متن دکمه (خالی = «سفارش این خدمت»)'],
+        'open'        => ['type' => 'text', 'label' => 'لینک مستقیم به ابزار سایت', 'ltr' => true, 'desc' => 'برای خدمتی که سفارش نمی‌خواهد؛ مثل /dashboard/#resume-guided'],
         'grants'      => ['type' => 'repeater', 'label' => 'آنچه پس از پرداخت فعال می‌شود', 'item_label' => 'امتیاز', 'fields' => [
             'key'   => ['type' => 'select', 'label' => 'نوع', 'options' => 'aio_grant_types'],
             'value' => ['type' => 'number', 'label' => 'مقدار'],

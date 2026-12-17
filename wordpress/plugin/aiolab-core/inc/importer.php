@@ -187,7 +187,7 @@ function aio_import_exams(): int
         $qs = array_map(fn($q) => ['q' => $q['q'], 'options' => $q['options'], 'correct' => (int) $q['answer'] + 1], $e['questions']);
         $id = aio_insert_sample(['post_type' => 'aio_exam', 'post_title' => $e['title'], 'post_content' => $e['desc']], 'exam-' . $e['id'], [
             'vertical' => $e['vertical'], 'author_lab' => aio_post_by_demo('aio_lab', 'lab-' . $e['authorLabId']), 'level' => $e['level'],
-            'duration' => $e['duration'], 'pass_score' => $e['passScore'], 'retake_days' => 7, 'price' => 0, 'badge' => $e['badge'],
+            'sec_per_q' => (int) ($e['secPerQ'] ?? 0), 'pass_score' => $e['passScore'], 'retake_days' => 7, 'price' => 0, 'badge' => $e['badge'],
             'color' => $e['color'], 'bg' => $e['bg'], 'takers_base' => $e['takers'], 'certs_base' => $e['certIssued'], 'questions' => $qs,
         ]);
         if ($id > 0) { wp_set_object_terms($id, $e['dept'], 'aio_dept'); $n++; }
@@ -479,15 +479,25 @@ function aio_import_menus(): int
 /* ---------- حذف داده‌های نمونه (به زباله‌دان) ---------- */
 function aio_delete_sample(): int
 {
+    /* خدمات و پرسش‌های متداول محتوای خود سایت‌اند، نه نمونه؛ می‌مانند. بقیه به زباله‌دان می‌روند (تا ۳۰ روز قابل بازگشت). */
     $n = 0;
-    foreach (get_posts(['post_type' => 'any', 'post_status' => 'any', 'numberposts' => -1, 'meta_key' => '_aio_sample', 'meta_value' => '1', 'fields' => 'ids']) as $id) {
-        if (get_post_type($id) === 'page') continue;
+    $types = array_diff(get_post_types(), ['page', 'aio_service', 'aio_faq', 'revision', 'nav_menu_item']);
+    foreach (get_posts(['post_type' => $types, 'post_status' => array_diff(array_keys(get_post_stati()), ['trash', 'auto-draft']), 'numberposts' => -1, 'meta_key' => '_aio_sample', 'meta_value' => '1', 'fields' => 'ids', 'suppress_filters' => true]) as $id) {
+        if (get_post_type($id) === 'attachment') { wp_delete_attachment($id, true); $n++; continue; }
         wp_trash_post($id);
         $n++;
     }
-    foreach (get_users(['meta_key' => 'aio_sample', 'meta_value' => '1', 'fields' => 'ID']) as $uid) {
-        require_once ABSPATH . 'wp-admin/includes/user.php';
-        wp_delete_user((int) $uid);
+    /* درخواست کاربران واقعی برای آگهی نمونه می‌ماند؛ نام آگهی و مرکز کنارش نوشته می‌شود تا پس از خالی‌شدن زباله‌دان هم خوانا باشد */
+    foreach (get_posts(['post_type' => 'aio_application', 'post_status' => 'publish', 'numberposts' => -1]) as $a) {
+        $j = get_post((int) aio_meta($a->ID, 'job_id', 0)); $l = get_post((int) aio_meta($a->ID, 'lab_id', 0));
+        if (!$j || $j->post_status !== 'trash') continue;
+        aio_set_meta($a->ID, 'job_title', $j->post_title);
+        if ($l) aio_set_meta($a->ID, 'lab_name', $l->post_title);
+    }
+    require_once ABSPATH . 'wp-admin/includes/user.php';
+    foreach (get_users(['fields' => 'ID', 'meta_query' => ['relation' => 'OR', ['key' => 'aio_sample', 'value' => '1'], ['key' => '_aio_sample', 'value' => '1']]]) as $uid) {
+        if ((int) $uid === 1 || user_can((int) $uid, 'edit_posts')) continue;
+        wp_delete_user((int) $uid, 1);
         $n++;
     }
     do_action('aio_data_changed');

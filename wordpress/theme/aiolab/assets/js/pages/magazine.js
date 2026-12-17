@@ -22,5 +22,5 @@ function render() {
         <h3>${a.title}</h3>
         <div class="meta">${a.time ? `<span>مطالعه ${a.time}</span>` : ""}<span>${a.date}</span></div>
       </div>
-    </a>`).join("") : `<p class="muted">مطلبی در این دسته نیست.</p>`;
+    </a>`).join("") : `<div class="empty-state" style="grid-column:1/-1"><b>${AIO_ARTICLES.length ? "مطلبی در این دسته نیست" : "هنوز مطلبی منتشر نشده است"}</b>${AIO_ARTICLES.length ? "" : "خبرها و مطالب علمی تحریریه‌ی آیولب در همین صفحه منتشر می‌شوند."}</div>`;
 }

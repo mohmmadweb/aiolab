@@ -2,7 +2,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("exam-pricing").innerHTML =
     servicesOf("exam").map(x => serviceCardHTML(x, { cta: "خرید و شرکت در آزمون" })).join("");
 
-  document.getElementById("exam-grid").innerHTML = AIO_EXAMS.map(e => {
+  document.getElementById("exam-grid").innerHTML = (AIO_EXAMS.map(e => {
     const l = lab(e.authorLabId) || { name: "آیولب" };
     const passed = MyCerts.all().find(c => c.type === "exam" && c.refId === e.id);
     return `<div class="exam-card" style="--ec:${e.color};--ebg:${e.bg}">
@@ -17,7 +17,7 @@ document.addEventListener("DOMContentLoaded", () => {
       <p class="ex-desc">${e.desc}</p>
       <div class="ex-meta">
         <span>${fa(e.qCount)} سؤال</span>${e.price ? `<span>${fa(e.price)} تومان</span>` : ""}
-        <span>${fa(e.duration)} دقیقه</span>
+        <span>هر سؤال ${fa(e.secPerQ || AIO_SEC_PER_Q)} ثانیه</span>
         <span>حد نصاب ${fa(e.passScore)}٪</span>
         <span class="ex-level">${e.level}</span>
       </div>
@@ -27,7 +27,7 @@ document.addEventListener("DOMContentLoaded", () => {
       </div>
       <a class="btn btn-primary btn-block" href="${e.url}">${passed ? "شرکت مجدد" : "شروع آزمون"}</a>
     </div>`;
-  }).join("");
+  }).join("")) || '<div class="empty-state" style="grid-column:1/-1"><b>هنوز آزمونی منتشر نشده است</b>آزمون‌های مهارت پس از تأیید آیولب در این صفحه نمایش داده می‌شوند.</div>';
 
   const certs = MyCerts.all();
   if (certs.length) {

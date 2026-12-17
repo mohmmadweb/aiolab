@@ -63,15 +63,15 @@ document.addEventListener("DOMContentLoaded", () => {
   if (J.req) { document.getElementById("p-req").hidden = false; document.getElementById("j-req").innerHTML = TalentReq(J); }
   const u = Auth.user;
   if (J.req && u && !["employer", "supplier"].includes(u.role)) {
-    const cv = myCv();
+    const cv = MyResume.get(), filled = (cv.skills || []).length;
     document.getElementById("p-match").hidden = false;
-    if (cv) {
+    if (filled) {
       const m = AioMatch.score(cv, J);
       const box = document.getElementById("match-box");
       box.style.display = "flex";
       document.getElementById("match-ring").style.setProperty("--p", m.score);
       document.getElementById("match-val").textContent = fa(m.score) + "٪";
-      document.getElementById("match-note").textContent = "تطبیق " + m.fitName + (m.eligible ? "" : " — شرط الزامی ناقص");
+      document.getElementById("match-note").textContent = m.eligible ? "تطبیق " + m.fitName : "شرط الزامی ناقص است؛ جزئیات پایین صفحه";
       document.getElementById("j-match").innerHTML = TUI.breakdown(m);
     } else {
       document.getElementById("j-match").innerHTML = `<div class="empty-inline">رزومه‌ی آیتمی خود را بسازید تا ببینید چقدر با این آگهی تطبیق دارید. <a href="${P.dashboard}#resume">ساخت رزومه</a></div>`;
@@ -85,19 +85,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
 function applied() { return ((ME() && ME().applications) || []).find(a => a.jobId === J.id); }
 
-function renderActions() {
-  const applyBtn = document.querySelector('[onclick="applyJob()"]');
-  const saveBtn = document.querySelector('[onclick^="toast(\'آگهی در نشان‌شده‌ها"], [onclick="toggleSave()"]');
-  const a = applied();
-  if (applyBtn) {
-    if (a) { applyBtn.textContent = "درخواست ارسال شده — " + a.statusText + " (پیگیری)"; applyBtn.className = "btn btn-outline btn-block btn-lg"; }
-    if (J.status && J.status !== "active") applyBtn.disabled = true;
-  }
-  if (saveBtn) {
-    saveBtn.setAttribute("onclick", "toggleSave()");
-    const on = ((ME() && ME().saved) || []).includes(J.id);
-    saveBtn.textContent = on ? "ذخیره‌شده (برای حذف کلیک کنید)" : "ذخیره آگهی";
-  }
+/* وضعیت درخواست و ذخیره روی همین صفحه می‌ماند */
+function renderActions() { drawApplied(); drawSave(); }
+function drawApplied() {
+  const a = applied(), btn = document.getElementById("apply-btn"), d = document.getElementById("apply-done");
+  btn.hidden = !!a; d.hidden = !a;
+  d.innerHTML = a ? `<div class="auth-msg ok" style="margin-top:18px">درخواست شما ارسال شده است — ${esc(a.statusText)}. <a href="${P.dashboard}#applications">پیگیری در «درخواست‌های من»</a></div>` : "";
+  if (J.status && J.status !== "active") btn.disabled = true;
+}
+function drawSave() {
+  const b = document.getElementById("save-btn");
+  b.hidden = !!Auth.user && Auth.persona !== "seeker";
+  b.textContent = Auth.user && MySaved.has(J.id) ? "ذخیره شده — برداشتن" : "ذخیره آگهی";
 }
 
 async function applyJob() {
@@ -120,11 +119,4 @@ async function applyJob() {
       if (err.data && err.data.needResume) { m.close(); setTimeout(() => location.href = P.dashboard + "#resume", 1500); }
     }
   };
-}
-
-async function toggleSave() {
-  if (!Auth.user) { location.href = loginUrl(); return; }
-  const r = await API.post("me/saved", { job_id: J.id });
-  toast(r.on ? "آگهی در ذخیره‌شده‌ها قرار گرفت ✓" : "از ذخیره‌شده‌ها حذف شد");
-  renderActions();
 }

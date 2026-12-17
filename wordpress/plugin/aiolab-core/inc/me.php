@@ -140,8 +140,8 @@ function aio_application_item(WP_Post $a, bool $for_employer = false): array
     $lab = get_post((int) aio_meta($a->ID, 'lab_id', 0));
     $st = (string) aio_meta($a->ID, 'status', 'sent');
     $item = [
-        'id' => $a->ID, 'jobId' => $job_id, 'job' => $job ? $job->post_title : '(آگهی حذف شده)', 'jobUrl' => $job ? get_permalink($job) : '',
-        'lab' => $lab ? $lab->post_title : '', 'labId' => $lab ? $lab->ID : 0, 'date' => aio_jdate('Y/m/d', get_post_time('U', true, $a)),
+        'id' => $a->ID, 'jobId' => $job_id, 'job' => $job ? $job->post_title : ((string) aio_meta($a->ID, 'job_title', '') ?: '(آگهی حذف شده)'), 'jobUrl' => $job && $job->post_status !== 'trash' ? get_permalink($job) : '',
+        'lab' => $lab ? $lab->post_title : (string) aio_meta($a->ID, 'lab_name', ''), 'labId' => $lab ? $lab->ID : 0, 'date' => aio_jdate('Y/m/d', get_post_time('U', true, $a)),
         'status' => $st, 'statusText' => AIO_APP_STATUSES[$st] ?? $st, 'note' => (string) aio_meta($a->ID, 'note', ''),
         'match' => (int) aio_meta($a->ID, 'match', 0), 'ts' => (int) get_post_time('U', true, $a),
         'updated' => (int) aio_meta($a->ID, 'updated', 0), 'channel' => (string) aio_meta($a->ID, 'channel', 'apply'),

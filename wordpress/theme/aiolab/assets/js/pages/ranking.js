@@ -46,7 +46,7 @@ function render() {
       <td class="${metric === "avgSalary" ? "hl" : ""}"><b>${fa(l.avgSalary)}</b> م.ت</td>
       <td>${fa(l.ratingCount)}</td>
     </tr>`;
-  }).join("");
+  }).join("") || `<tr><td colspan="20"><div class="empty-inline">${AIO_LABS.length ? "مرکزی با این فیلترها نیست." : "هنوز مرکزی ثبت نشده است؛ رتبه‌ها با اولین نظرهای کاربران ساخته می‌شوند."}</div></td></tr>`;
 }
 
 function rateFlow() {

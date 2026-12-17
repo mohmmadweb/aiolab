@@ -5,6 +5,8 @@
 
 /* ---------- SVG icons ---------- */
 const ICONS = {
+  eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  eyeOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 5.2A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17.5 17.5 0 0 1-3.2 4M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a10 10 0 0 0 4.5-1.1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></svg>',
   flask: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v6L4.5 18a2.5 2.5 0 0 0 2.2 3.7h10.6a2.5 2.5 0 0 0 2.2-3.7L14 8V2"/><path d="M8.5 2h7"/><path d="M7 15h10"/></svg>',
   drop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.7 6.8 9.6a6.5 6.5 0 1 0 10.4 0L12 2.7z"/></svg>',
   microbe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="5.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M4.9 4.9l2.9 2.9M16.2 16.2l2.9 2.9M19.1 4.9l-2.9 2.9M7.8 16.2l-2.9 2.9"/></svg>',
@@ -138,6 +140,10 @@ const MyAlerts = {
 };
 const MyMBTI   = { get: () => ME() ? ME().mbti : null, set: r => API.post("me/mbti", { type: r.type, result: r }) };
 const MyAssess = { get: () => ME() ? ME().assess : null, set: r => API.post("me/assess", { result: r }) };
+/* آگهی‌های استخدام ذخیره‌شده و درخواست‌های ارسال‌شده */
+const MySaved  = { all: () => (ME() && ME().saved) || [], has: id => MySaved.all().includes(Number(id)),
+  toggle: id => API.post("me/saved", { job_id: Number(id), on: !MySaved.has(id) }).then(r => r.on) };
+const MyApps   = { all: () => (ME() && ME().applications) || [], has: id => MyApps.all().some(a => Number(a.jobId) === Number(id) && a.status !== "withdrawn") };
 const MyLabs   = { all: () => (ME() && ME().labs) || [] };
 
 /* پیام‌ها و داده‌های شخصی با همان نام‌های دمو */
@@ -186,6 +192,8 @@ function timeAgo(days) {
   return `${days.toLocaleString("fa-IR")} روز پیش`;
 }
 
+/* تاریخ شمسی امروز (یا چند روز بعد/قبل) به شکل ۱۴۰۵/۰۹/۲۶ */
+const faDate = (days = 0) => new Date(Date.now() + days * 864e5).toLocaleDateString("fa-IR-u-ca-persian", { year: "numeric", month: "2-digit", day: "2-digit" });
 const fa = n => Number(n).toLocaleString("fa-IR");
 
 /* ستاره‌های امتیاز */
@@ -230,8 +238,28 @@ function jobCardHTML(j) {
       <div class="foot">
         <span class="salary">${j.salary}</span>
         <span class="time">${timeAgo(j.days)}</span>
+        ${Auth.persona === "seeker" || !Auth.user ? `<button type="button" class="jc-save ${MySaved.has(j.id) ? "on" : ""}" onclick="saveJob(event,${+j.id})" aria-label="ذخیره آگهی" title="ذخیره آگهی">${ICONS.bookmark}</button>` : ""}
       </div>
     </a>`;
+}
+/* وقتی هنوز هیچ داده‌ای ثبت نشده (نه اینکه فیلتر چیزی پیدا نکرده باشد) متن حالت خالی عوض می‌شود */
+function noDataYet(data, title, text, btn) {
+  const el = document.getElementById("empty");
+  if (!el || data.length) return;
+  el.innerHTML = `<b>${title}</b>${text}${btn ? `<div style="margin-top:14px">${btn}</div>` : ""}`;
+}
+
+/* ذخیره / برداشتن آگهی استخدام */
+async function saveJob(ev, id) {
+  if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+  if (!requireLogin()) return;
+  const b = ev && ev.currentTarget && ev.currentTarget.closest ? ev.currentTarget.closest("button") : null;
+  let on;
+  try { on = await busy(b, () => MySaved.toggle(id)); } catch (_) { return; }
+  document.querySelectorAll(".jc-save").forEach(x => { if ((x.getAttribute("onclick") || "").includes("," + id + ")")) x.classList.toggle("on", on); });
+  toast(on ? "آگهی ذخیره شد؛ در داشبورد، بخش «آگهی‌های استخدام ذخیره‌شده»" : "آگهی از ذخیره‌شده‌ها برداشته شد");
+  if (typeof renderSaved === "function") renderSaved();
+  return on;
 }
 
 function labCardHTML(l) {
@@ -384,7 +412,7 @@ const payModelName = id => { const m = AIO_PAY_MODELS.find(x => x.id === id); re
 function serviceCardHTML(s, opts) {
   opts = opts || {};
   const g = serviceGroup(s.group) || {};
-  const free = s.price === 0;
+  const free = s.price === 0, ordered = MyOrders.has(s.code);
   return `
     <div class="svc-card ${s.highlight ? "featured" : ""} ${free ? "is-free" : ""}" id="svc-${s.code}">
       ${s.highlight ? '<span class="svc-badge">پیشنهاد آیولب</span>' : ""}
@@ -408,8 +436,10 @@ function serviceCardHTML(s, opts) {
         ${s.limited ? '<span class="chip sm warn">ظرفیت محدود</span>' : ""}
       </div>
       ${s.note ? `<p class="svc-note">${s.note}</p>` : ""}
+      ${s.how ? `<details class="svc-how"><summary>بعد از سفارش چه می‌شود؟</summary><ol>${s.how.map(x => `<li>${esc(x)}</li>`).join("")}</ol></details>` : ""}
+      ${ordered ? `<a class="btn btn-ghost btn-block" href="${personaHome().href}#orders" onclick="if(typeof showSec==='function'){showSec('orders');return false}">ثبت شده؛ مشاهده در سفارش‌ها</a>` : `
       <button class="btn ${s.highlight ? "btn-primary" : "btn-outline"} btn-block"
-              onclick="orderService('${s.code}')">${opts.cta || (free ? "فعال‌سازی" : "سفارش این خدمت")}</button>
+              onclick="orderService('${s.code}')">${esc(s.cta || opts.cta || (free ? "فعال‌سازی" : "سفارش این خدمت"))}</button>`}
     </div>`;
 }
 
@@ -429,17 +459,21 @@ function serviceRowHTML(s) {
 /* سفارش‌ها — روی سرور؛ پرداخت در صفحه‌ی «پرداخت سفارش» */
 const MyOrders = {
   all: () => (ME() && ME().orders) || [],
+  has: code => MyOrders.all().some(o => o.code === code && (o.status === "pending" || o.status === "processing")),
   remove(i) { const o = MyOrders.all()[i]; return o ? API.post("orders/" + o.id + "/cancel") : Promise.resolve(); }
 };
 
 function refreshOrderViews() {
   if (typeof renderEmployerOrders === "function") renderEmployerOrders();
   if (typeof renderSeekerOrders   === "function") renderSeekerOrders();
+  document.querySelectorAll("[data-svc-menu]").forEach(h => h._draw && h._draw());
 }
 
 async function orderService(code, btn) {
   const s = service(code);
   if (!s) return;
+  /* ابزاری که داخل سایت است (مثل رزومه‌ساز رایگان) سفارش نیست؛ مستقیم باز می‌شود */
+  if (s.open) { location.href = s.open; return; }
   if (!Auth.user) {
     toast("برای سفارش این خدمت ابتدا وارد شوید");
     setTimeout(() => location.href = loginUrl(s.payer === "lab" ? "employer" : (s.payer === "supplier" ? "supplier" : "")), 1100);
@@ -458,6 +492,33 @@ async function orderService(code, btn) {
   }
   return r;
 }
+
+/* منوی مرحله‌ای خدمات: اول دسته‌ها، با انتخاب هر دسته جزئیات همان دسته */
+function serviceMenu(host, groups, open) {
+  let cur = open || null;
+  host.dataset.svcMenu = "1";
+  host._open = id => { cur = id; host._draw(); };
+  host._draw = () => {
+    const g = cur && groups.find(x => x.id === cur);
+    host.innerHTML = g ? `
+      <div class="sm-crumb"><button type="button" class="btn btn-sm btn-outline" data-sm="">بازگشت به همه‌ی دسته‌ها</button></div>
+      <div class="svc-group" id="g-${g.id}">
+        <div class="svc-group-head"><span class="gh-ic" style="background:${g.bg};color:${g.color}">${ICONS[g.icon] || ICONS.flask}</span>
+          <div><h2>${g.name}</h2><p>${g.desc}</p></div></div>
+        <div class="svc-grid">${servicesOf(g.id).map(s => serviceCardHTML(s)).join("")}</div>
+      </div>` : `
+      <div class="sm-grid">${groups.filter(x => servicesOf(x.id).length).map(x => {
+        const l = servicesOf(x.id), priced = l.filter(s => s.price), free = l.some(s => s.price === 0);
+        return `<button type="button" class="sm-card" data-sm="${x.id}">
+          <span class="gh-ic" style="background:${x.bg};color:${x.color}">${ICONS[x.icon] || ICONS.flask}</span>
+          <span class="sm-txt"><b>${x.name}</b><small>${x.desc}</small>
+          <em>${fa(l.length)} خدمت${free ? " · نسخه‌ی رایگان دارد" : priced.length ? " · از " + priceShort({ price: Math.min(...priced.map(s => s.price)) }) : ""}</em></span></button>`;
+      }).join("")}</div>`;
+    host.querySelectorAll("[data-sm]").forEach(b => b.onclick = () => { cur = b.dataset.sm || null; host._draw(); host.scrollIntoView({ block: "start" }); });
+  };
+  host._draw();
+}
+
 
 
 /* ==========================================
@@ -511,6 +572,15 @@ const MyWishlist = {
   }
 };
 
+function wishCourse(ev, id) {
+  ev.preventDefault(); ev.stopPropagation();
+  if (!requireLogin()) return;
+  const on = MyWishlist.toggle(id);
+  document.querySelectorAll(`[data-wish="${id}"]`).forEach(b => b.classList.toggle("on", on));
+  toast(on ? "دوره به علاقه‌مندی‌ها اضافه شد؛ در داشبورد، بخش «دوره‌های من»" : "دوره از علاقه‌مندی‌ها حذف شد");
+  if (typeof renderMyCourses === "function") renderMyCourses();
+}
+
 function courseProgress(c) {
   const e = MyCourses.get(c.id);
   const total = courseLessons(c).length;
@@ -556,6 +626,7 @@ function courseCardHTML(c, opts) {
         ${ICONS[cat.icon] || ICONS.grad}
         ${tag}
         ${!c.price ? '<span class="crs-free">رایگان</span>' : ""}
+        ${typeof c.id === "number" && c.status === "publish" && (!Auth.user || Auth.persona === "seeker") ? `<button type="button" class="cc-wish ${MyWishlist.has(c.id) ? "on" : ""}" data-wish="${c.id}" onclick="wishCourse(event,${c.id})" aria-label="افزودن به علاقه‌مندی‌ها" title="افزودن به علاقه‌مندی‌ها">${ICONS.heart}</button>` : ""}
       </div>
       <div class="cc-body">
         ${providerBadgeHTML(pv)}
@@ -663,8 +734,24 @@ function draftAsCourse(d) {
   });
 }
 
+/* نمایش / پنهان‌کردن رمز عبور (آیکن چشم) */
+function addPassEye(inp) {
+  if (inp.closest(".pass-wrap")) return;
+  const w = document.createElement("div"); w.className = "pass-wrap";
+  inp.replaceWith(w); w.appendChild(inp);
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "pass-eye";
+  const draw = () => { const show = inp.type === "text"; b.innerHTML = show ? ICONS.eyeOff : ICONS.eye; b.setAttribute("aria-label", show ? "پنهان‌کردن رمز" : "نمایش رمز"); b.title = b.getAttribute("aria-label"); };
+  b.onclick = () => { inp.type = inp.type === "text" ? "password" : "text"; draw(); inp.focus(); };
+  draw(); w.appendChild(b);
+}
+
 /* ---------- Page bootstrap ---------- */
 document.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll("input[type=password]").forEach(addPassEye);
+  /* گزینه‌ی انتخاب‌شده‌ی رادیوها با کلاس هم مشخص می‌شود (سافاری قدیمی :has ندارد) */
+  const seg = () => document.querySelectorAll(".seg-pick label").forEach(l => l.classList.toggle("on", !!(l.querySelector("input") || {}).checked));
+  seg(); document.addEventListener("change", seg);
   /* ساخت دوره فقط برای پرسونای «آموزشگاه»؛ برای کارجو، آزمایشگاه و شرکتِ واردشده دکمه‌اش پنهان است */
   if (Auth.user && Auth.persona !== "teacher") document.querySelectorAll('a[href*="course-builder"]').forEach(a => a.hidden = true);
   document.querySelectorAll('a[target="_blank"]:not([rel])').forEach(a => a.rel = "noopener");

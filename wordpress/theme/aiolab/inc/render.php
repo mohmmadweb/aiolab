@@ -114,19 +114,15 @@ function aio_render_header(): void
             . '<a href="' . esc_url(aio_page_url('register', '?role=teacher')) . '" class="btn btn-outline btn-block">ثبت مدرس / آموزشگاه</a></div>';
     }
 
-    $verticals = '';
-    if (aio_opt('show_verticals', 1)) {
-        $v = aio_list('verticals', []);
-        if ($v) {
-            $verticals = '<div class="vertical-bar"><div class="container"><span class="vb-label">خانواده آیو</span>';
-            foreach ($v as $x) {
-                $active = !empty($x['active']);
-                $href = $active ? (($x['url'] ?? '') ?: home_url('/')) : aio_page_url('about', '#verticals');
-                $verticals .= '<a class="vb-item ' . ($active ? 'active' : 'soon') . '" href="' . esc_url($href) . '" title="' . esc_attr(($x['slug'] ?? '') . ($active ? '' : ' — به‌زودی')) . '"'
-                    . ($active ? '' : ' onclick="toast(\'این بخش به‌زودی راه‌اندازی می‌شود\');return false"') . ' style="--vc:' . esc_attr(aio_hex($x['color'] ?? '')) . '">' . esc_html($x['name'] ?? '') . '</a>';
-            }
-            $verticals .= '</div></div>';
-        }
+    /* نوار باریک بالا — فاز یک: فقط نام آیولب */
+    $verticals = aio_opt('show_verticals', 1)
+        ? '<div class="vertical-bar"><div class="container"><a class="vb-item active" href="' . esc_url(home_url('/')) . '" style="--vc:var(--teal-600)">آیولب</a><span class="vb-label">پلتفرم تخصصی آزمایشگاه تشخیص پزشکی</span></div></div>' : '';
+
+    /* ورود و ثبت‌نام: تا نوع کاربر مشخص نشده، منوی اصلی و دکمه‌های تکراری نمایش داده نمی‌شود */
+    if (!$logged && in_array(aio_current_role(), ['login', 'register'], true)) {
+        echo '<header id="site-header" class="site-header">' . $verticals // phpcs:ignore
+            . '<div class="container header-inner">' . aio_logo_html() . '<div class="header-actions"><a href="' . esc_url(home_url('/')) . '" class="btn btn-ghost">صفحه اصلی</a></div></div></header>';
+        return;
     }
 
     echo '<header id="site-header" class="site-header">' . $verticals // phpcs:ignore

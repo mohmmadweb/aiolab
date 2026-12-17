@@ -36,9 +36,11 @@ document.addEventListener("DOMContentLoaded", () => {
   renderPersonas(); renderPulse(); renderCompanies();
   // featured jobs (urgent+featured first)
   const sorted = [...AIO_JOBS].sort((a, b) => (b.urgent - a.urgent) || (b.featured - a.featured) || (a.days - b.days));
-  $el("featured-jobs").innerHTML = sorted.slice(0, 4).map(jobCardHTML).join("");
+  $el("featured-jobs").innerHTML = sorted.slice(0, 4).map(jobCardHTML).join("")
+    || `<div class="empty-state" style="grid-column:1/-1"><b>هنوز آگهی استخدامی منتشر نشده است</b>آگهی‌های آزمایشگاه‌ها و شرکت‌ها پس از ثبت، همین‌جا نمایش داده می‌شوند.<div style="margin-top:14px"><a class="btn btn-outline" href="${P.employer}#post">ثبت آگهی استخدام</a></div></div>`;
   // academy — پرمخاطب‌ترین دوره‌ها
-  $el("home-courses").innerHTML = sortCourses(AIO_COURSES, "popular").slice(0, 4).map(c => courseCardHTML(c, { compact: true })).join("");
+  $el("home-courses").innerHTML = sortCourses(AIO_COURSES, "popular").slice(0, 4).map(c => courseCardHTML(c, { compact: true })).join("")
+    || `<div class="empty-state" style="grid-column:1/-1"><b>هنوز دوره‌ای منتشر نشده است</b>دوره‌های مدرسان و آموزشگاه‌ها پس از بازبینی، همین‌جا نمایش داده می‌شوند.<div style="margin-top:14px"><a class="btn btn-outline" href="${P.register}?role=teacher">تدریس در آیولب</a></div></div>`;
 });
 
 /* ---------- چهار پرسونا: هر کارت = کارهای اصلی همان نقش + ورود به پنلش ---------- */
@@ -47,10 +49,10 @@ function personaDefs() {
     { id: "seeker", icon: "users", color: "#0d9488", bg: "#ccfbf1", title: "کارجو", sub: "پرسنل، دانشجو و تازه‌کار",
       links: [[P.dashboard + "#resume", "ثبت رزومه"], [P.jobs, "فرصت‌های شغلی"], [P.courses, "دوره‌ها و آزمون"], [P.challenges, "چالش علمی"]], cta: [P.register, "ثبت‌نام کارجو"] },
     { id: "lab", icon: "flask", color: "#0369a1", bg: "#e0f2fe", title: "آزمایشگاه", sub: "تشخیص طبی، بیمارستانی، پژوهشی",
-      links: [[P.employer + "#post", "آگهی استخدام"], [P.employer + "#resumes", "بانک رزومه"], [P.products, "محصول و تجهیزات"], [P.products + "?tab=repair", "یافتن تعمیرکار"]], cta: [P.register + "?role=lab", "ثبت آزمایشگاه"] },
+      links: [[P.employer + "#post", "آگهی استخدام"], [P.employer + "#resumes", "بانک رزومه"], [P.products, "نمایشگاه تجهیزات"], [P.products + "?tab=repair", "یافتن تعمیرکار"]], cta: [P.register + "?role=lab", "ثبت آزمایشگاه"] },
     { id: "company", icon: "building", color: "#6d28d9", bg: "#ede9fe", title: "شرکت", sub: "تولیدی، وارداتی، پخش، خدماتی",
       links: [[P.employer + "#products", "معرفی محصولات"], [P.employer + "#market", "آزمایشگاه‌ها و مشتریان"], [P.ads, "آگهی تبلیغاتی"], [P.employer + "#cards", "کارت ویزیت"]], cta: [P.register + "?role=company", "ثبت شرکت"] },
-    { id: "teacher", icon: "grad", color: "#b45309", bg: "#fef3c7", title: "آموزشگاه", sub: "آموزشگاه یا مدرس",
+    { id: "teacher", icon: "grad", color: "#b45309", bg: "#fef3c7", title: "آموزش", sub: "مدرس یا آموزشگاه",
       links: [[P["course-builder"], "ساخت دوره"], [P.teach + "#schedule", "کلاس حضوری"], [P.teach + "#students", "دانشجویان"], [P.courses, "آکادمی"]], cta: [P.register + "?role=teacher", "ثبت مدرس / آموزشگاه"] }
   ];
 }
@@ -84,8 +86,10 @@ function renderPulse() {
 function renderCompanies() {
   const cos = AIO_LABS.filter(l => l.orgType === "company");
   const typesOf = o => (o.companyTypes && o.companyTypes.length) ? o.companyTypes : (({ manufacturer: ["manufacturer"], importer: ["importer"], distributor: ["distributor"] })[o.orgKind] || []);
-  $el("home-ctypes").innerHTML = Tax.list("companyTypes").map(t =>
-    `<a class="ctype" href="${P.companies}?type=${esc(t.id)}"><b>${esc(t.name)}</b><small>${fa(cos.filter(o => typesOf(o).includes(t.id)).length)} شرکت</small></a>`).join("");
+  $el("home-ctypes").innerHTML = Tax.list("companyTypes").map(t => {
+    const n = cos.filter(o => typesOf(o).includes(t.id)).length;
+    return `<a class="ctype" href="${P.companies}?type=${esc(t.id)}"><b>${esc(t.name)}</b>${n ? `<small>${fa(n)} شرکت</small>` : ""}</a>`;
+  }).join("");
   $el("hr-group").insertAdjacentHTML("beforeend", Tax.list("groups").map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join(""));
   $el("hr-brand").insertAdjacentHTML("beforeend", Tax.list("brands").map(b => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join(""));
   /* لینک‌های بخش (در HTML دمو به نام فایل‌اند) */

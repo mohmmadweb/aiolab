@@ -9,7 +9,7 @@ document.addEventListener("DOMContentLoaded", () => {
       <td class="ta-c"><b>${fa(l.avgSalary)}</b></td>
       <td class="ta-c">${starsHTML(l.rating, "sm")} ${fa(l.rating)}</td>
       <td class="ta-c">${l.avgSalaryUpdated || "—"}</td>
-    </tr>`).join("");
+    </tr>`).join("") || `<tr><td colspan="6"><div class="empty-inline">هنوز داده‌ی کافی از مراکز ثبت نشده است.</div></td></tr>`;
 
   // گزارش‌ها — R25، R26
   document.getElementById("rep-plans").innerHTML =

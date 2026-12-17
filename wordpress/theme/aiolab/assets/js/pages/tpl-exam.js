@@ -1,4 +1,5 @@
-let EX = null, answers = [], idx = 0, timeLeft = 0, timerId = null;
+let EX = null, answers = [], idx = 0, timeLeft = 0, timerId = null, endAt = 0;
+const secPerQ = () => +EX.secPerQ || AIO_SEC_PER_Q;
 
 document.addEventListener("DOMContentLoaded", () => {
   EX = AIO_EXAMS.find(e => e.id === Number(qs("id"))) || ((ME() && ME().myExams) || []).find(e => e.id === Number(qs("id")));
@@ -11,10 +12,11 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("i-desc").textContent = EX.desc;
   document.getElementById("i-meta").innerHTML = `
     <div><b>${fa(EX.qCount)}</b><span>سؤال چندگزینه‌ای</span></div>
-    <div><b>${fa(EX.duration)}</b><span>دقیقه زمان</span></div>
+    <div><b>${fa(secPerQ())} ثانیه</b><span>زمان هر سؤال</span></div>
     <div><b>${fa(EX.passScore)}٪</b><span>حد نصاب قبولی</span></div>
     <div><b>${EX.level}</b><span>سطح آزمون</span></div>
     <div><b>${EX.price ? fa(EX.price) + " تومان" : "رایگان"}</b><span>هزینه شرکت</span></div>`;
+  document.getElementById("i-sec").textContent = fa(secPerQ());
   const mine = ((ME() && ME().exams) || {})[EX.id];
   const cert = MyCerts.all().find(c => c.type === "exam" && c.refId === EX.id);
   const note = document.createElement("div");
@@ -37,25 +39,31 @@ async function startExam() {
     return;
   }
   TOKEN = r.token; QS = r.questions;
-  EX.questions = QS; EX.duration = r.duration;
+  EX.questions = QS; EX.secPerQ = r.secPerQ;
   answers = new Array(QS.length).fill(-1);
   document.getElementById("intro").style.display = "none";
   document.getElementById("runner").style.display = "";
   document.getElementById("q-total").textContent = fa(EX.questions.length);
-  timeLeft = EX.duration * 60;
-  tick();
-  timerId = setInterval(tick, 1000);
-  showQ(0);
+  startQ(0);
+  const top = document.getElementById("runner").getBoundingClientRect().top + window.scrollY - 90;
+  window.scrollTo({ top: Math.max(0, top) });
 }
 
-function tick() {
-  const m = String(Math.floor(timeLeft / 60)).padStart(2, "0");
-  const s = String(timeLeft % 60).padStart(2, "0");
-  document.getElementById("timer").textContent = (m + ":" + s).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]);
-  document.getElementById("timer").classList.toggle("warn", timeLeft <= 60);
-  if (timeLeft <= 0) { clearInterval(timerId); finishExam(true); return; }
-  timeLeft--;
+/* زمان‌سنج هر سؤال جدا؛ بر اساس ساعت واقعی تا با کند شدن مرورگر در پس‌زمینه عقب نیفتد */
+function startQ(i) {
+  showQ(i);
+  endAt = Date.now() + secPerQ() * 1000;
+  clearInterval(timerId); tick(); timerId = setInterval(tick, 200);
 }
+function tick() {
+  timeLeft = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+  const t = document.getElementById("timer");
+  t.textContent = fa(timeLeft) + " ثانیه";
+  t.classList.toggle("warn", timeLeft <= 5);
+  document.getElementById("q-time").style.width = Math.max(0, (endAt - Date.now()) / (secPerQ() * 10)) + "%";
+  if (Date.now() >= endAt) nextQ();
+}
+function nextQ() { clearInterval(timerId); idx < EX.questions.length - 1 ? startQ(idx + 1) : finishExam(); }
 
 function showQ(i) {
   idx = Math.max(0, Math.min(EX.questions.length - 1, i));
@@ -68,25 +76,25 @@ function showQ(i) {
       <input type="radio" name="opt" ${answers[idx] === k ? "checked" : ""} onchange="pick(${k})">
       <span class="q-key">${"۱۲۳۴۵۶"[k]}</span><span>${esc(o)}</span>
     </label>`).join("");
+  document.getElementById("q-next").textContent = idx === EX.questions.length - 1 ? "پایان و ثبت پاسخ‌ها" : "سؤال بعدی";
   document.getElementById("q-nav").innerHTML = EX.questions.map((_, k) =>
-    `<button class="qn ${k === idx ? "cur" : ""} ${answers[k] > -1 ? "done" : ""}" onclick="showQ(${k})">${fa(k + 1)}</button>`).join("");
+    `<span class="qn ${k === idx ? "cur" : ""} ${answers[k] > -1 ? "done" : ""}">${fa(k + 1)}</span>`).join("");
 }
 
 function pick(k) { answers[idx] = k; showQ(idx); }
-function move(d) { showQ(idx + d); }
 
 let finishing = false;
-async function finishExam(auto) {
-  if (!auto) {
-    const empty = answers.filter(a => a === -1).length;
-    if (empty && !confirm(`${fa(empty)} سؤال بی‌پاسخ مانده است. مطمئنید می‌خواهید آزمون را ثبت کنید؟`)) return;
-  }
+async function finishExam() {
   if (finishing) return;
   finishing = true;
   clearInterval(timerId);
   let r;
   try { r = await API.post("exams/" + EX.id + "/submit", { token: TOKEN, answers: answers.map(a => a === -1 ? null : a) }); }
-  catch (e) { toast(e.message); finishing = false; return; }
+  catch (e) {
+    toast(e.message); finishing = false;
+    document.getElementById("q-next").textContent = "ثبت دوباره‌ی پاسخ‌ها"; document.getElementById("q-next").onclick = () => finishExam();
+    return;
+  }
   const score = r.score, passed = r.pass;
   document.getElementById("runner").style.display = "none";
   document.getElementById("result").style.display = "";
@@ -108,7 +116,7 @@ async function finishExam(auto) {
       <div class="rh-icon">${ICONS.doc}</div>
       <h1>${r.late ? "زمان آزمون به پایان رسیده بود" : "این بار نشد"}</h1>
       <p>نمره شما <b>${fa(score)}٪</b> — حد نصاب قبولی <b>${fa(r.passScore)}٪</b> است.</p>
-      <p class="rh-note">این نمره در پروفایل عمومی شما نمایش داده نمی‌شود. می‌توانید پس از ${fa(EX.retakeDays || 7)} روز دوباره شرکت کنید. دوره‌های آمادگی را در آکادمی ببینید.</p>
+      <p class="rh-note">این نمره در پروفایل عمومی شما نمایش داده نمی‌شود. می‌توانید پس از ${fa(EX.retakeDays || 7)} روز دوباره شرکت کنید. امتیاز این بخش در «مسیر ارتقاء شغلی» داشبورد شما ثبت شد.</p>
       <a class="btn btn-outline" href="${P.courses}?cat=${EX.dept === "management" ? "safety" : EX.dept}">دوره‌های آمادگی</a>
     </div>`;
   document.getElementById("res-breakdown").innerHTML = `

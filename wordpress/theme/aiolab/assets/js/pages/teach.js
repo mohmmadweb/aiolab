@@ -301,7 +301,7 @@ function initExamBuilder() {
   $("eb-badge").innerHTML = Object.entries(badges).map(([k, v]) => `<option value="${k}">${e(v)}</option>`).join("");
   if (X) {
     $("eb-valid").innerHTML = X.valid.map(v => `<option value="${v.months}" ${v.months === X.validDefault ? "selected" : ""}>${e(v.name)}</option>`).join("");
-    Object.assign($("eb-duration"), { value: X.duration.def, min: X.duration.min, max: X.duration.max });
+    Object.assign($("eb-duration"), { value: X.sec.def, min: X.sec.min, max: X.sec.max });
     Object.assign($("eb-pass"), { value: X.pass.def, min: X.pass.min, max: 100 });
     for (const [id, k] of [["eb-autocert", "autoCert"], ["eb-top", "top"], ["eb-invite", "invite"]]) {
       if (!$(id)) continue;
@@ -340,7 +340,7 @@ function previewExam() {
   const filled = ebQs.filter(q => q.q.trim());
   if (!filled.length) { toast("حداقل یک سؤال بنویسید"); return; }
   aioModal(`<h2>${e(document.getElementById("eb-title").value || "پیش‌نمایش آزمون")}</h2>
-    <p class="muted">${fa(filled.length)} سؤال · ${fa(document.getElementById("eb-duration").value)} دقیقه · حد نصاب ${fa(document.getElementById("eb-pass").value)}٪</p>
+    <p class="muted">${fa(filled.length)} سؤال · هر سؤال ${fa(document.getElementById("eb-duration").value)} ثانیه · حد نصاب ${fa(document.getElementById("eb-pass").value)}٪</p>
     ${filled.map((q, i) => `<div class="qz-q"><b>${fa(i + 1)}. ${e(q.q)}</b>${q.options.filter(o => o.trim()).map((o, k) => `<label><input type="radio" disabled ${k === q.answer ? "checked" : ""}> ${e(o)}</label>`).join("")}</div>`).join("")}`);
 }
 async function submitExam(btn) {
@@ -357,7 +357,7 @@ async function submitExam(btn) {
   });
   const chk = id => $(id) ? $(id).checked : false;
   const r = await busy(btn, () => API.post("teach/exam", { exam: { title, dept: $("eb-dept").value, level: $("eb-level").value,
-    duration: Number($("eb-duration").value), passScore: Number($("eb-pass").value), desc: $("eb-desc").value, badge: $("eb-badge").value, questions,
+    secPerQ: Number($("eb-duration").value), passScore: Number($("eb-pass").value), desc: $("eb-desc").value, badge: $("eb-badge").value, questions,
     certValid: Number($("eb-valid").value), autoCert: chk("eb-autocert"), holdersTop: chk("eb-top"), autoInvite: chk("eb-invite"),
     inviteScore: Number(($("eb-invite-score") || {}).value || 90) } })).catch(() => null);
   if (!r) return;

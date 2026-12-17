@@ -5,6 +5,9 @@ const KINDS_OF = { lab: ["clinical", "research"], company: ["manufacturer", "dis
 
 document.addEventListener("DOMContentLoaded", () => {
   bindProvinceCity("f-prov", "f-city", render);
+  noDataYet(AIO_LABS.filter(l => (l.orgType === "company") === (ORG_TYPE === "company")), ...(ORG_TYPE === "company"
+    ? ["هنوز شرکتی ثبت نشده است", "شرکت‌ها پس از ثبت‌نام و تأیید آیولب، در این صفحه و روی نقشه دیده می‌شوند."]
+    : ["هنوز آزمایشگاهی ثبت نشده است", "آزمایشگاه‌ها پس از ثبت‌نام و تأیید آیولب، در این صفحه و روی نقشه دیده می‌شوند."]));
   document.getElementById("f-sector").insertAdjacentHTML("beforeend",
     AIO_SECTORS.map(s => `<option value="${s.id}">${s.name}</option>`).join(""));
   document.getElementById("f-kind").insertAdjacentHTML("beforeend",

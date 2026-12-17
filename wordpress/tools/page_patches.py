@@ -4,19 +4,19 @@ import re
 
 DEMO_NOTE = re.compile(r'\s*<div class="demo-note">.*?</div>', re.S)
 
+# آمار نمایشی دمو در سایت واقعی نمی‌آید
+FAKE_STATS = ("بیش از ۸٬۵۰۰ متخصص و ۴۶۰ آزمایشگاه در آیولب به هم متصل شده‌اند.",
+              "کارجویان، آزمایشگاه‌ها، شرکت‌ها و مدرسان آزمایشگاه تشخیص پزشکی، در یک سامانه.")
+
 PATCHES = {
-    "job": [],
+    "job": [('onclick="if(saveJob(null,J.id)!==undefined)drawSave()"', 'onclick="saveJob(null,J.id).then(drawSave)"')],
     "login": [
         (DEMO_NOTE, ""),
-        ('<input type="text" id="email" placeholder="example@mail.com" required>',
-         '<input type="text" id="email" placeholder="example@mail.com" autocomplete="username" dir="ltr" required>'),
-        ('<input type="password" id="pass" placeholder="••••••••" required>',
-         '<input type="password" id="pass" placeholder="••••••••" autocomplete="current-password" required>'),
+        ('<form class="auth-form" onsubmit="doLogin(event)">', '<form class="auth-form" id="login-form" onsubmit="doLogin(event)">'),
         ('<button class="btn btn-primary btn-block btn-lg" type="submit">ورود</button>',
          '<label class="check-item" style="margin:-4px 0 14px"><input type="checkbox" id="remember" checked> مرا به خاطر بسپار</label>\n'
-         '      <button class="btn btn-primary btn-block btn-lg" type="submit">ورود</button>\n      <div class="form-msg" id="form-msg"></div>'),
-        ('<div class="alt-link">حساب کاربری ندارید؟',
-         '<div class="alt-link"><a href="#" onclick="lostPass(event)">رمز عبور را فراموش کرده‌اید؟</a></div>\n      <div class="alt-link">حساب کاربری ندارید؟'),
+         '      <button class="btn btn-primary btn-block btn-lg" type="submit">ورود</button>'),
+        FAKE_STATS,
     ],
     "register": [
         (DEMO_NOTE, ""),
@@ -55,16 +55,6 @@ FAILED = []  # همه‌ی وصله‌های ناموفق یکجا گزارش م
 
 PATCHES["dashboard"] = [
     ('<small>هرچه رزومه‌ی آیتمی‌تان کامل‌تر باشد', '<small id="ps-hint">هرچه رزومه‌ی آیتمی‌تان کامل‌تر باشد'),
-    ('''        <div class="dash-stat"><b>۴</b><span>درخواست ارسال‌شده</span></div>
-        <div class="dash-stat"><b>۱</b><span>دعوت به مصاحبه</span></div>
-        <div class="dash-stat"><b>۲۸</b><span>بازدید پروفایل (۳۰ روز)</span> <span class="trend">▲ ۱۲٪</span></div>
-        <div class="dash-stat"><b>۳</b><span>آگهی ذخیره‌شده</span></div>''',
-     '''        <div class="dash-stat"><b id="st-apps">۰</b><span>درخواست ارسال‌شده</span></div>
-        <div class="dash-stat"><b id="st-int">۰</b><span>دعوت به مصاحبه</span></div>
-        <div class="dash-stat"><b id="st-views">۰</b><span>بازدید کارفرمایان از رزومه</span></div>
-        <div class="dash-stat"><b id="st-saved">۰</b><span>آگهی ذخیره‌شده</span></div>'''),
-    (re.compile(r'(<section id="sec-career">\s*<h1 class="dash-title">مسیر ارتقاء شغلی</h1>)\s*<div class="panel">.*?</div>\s*</div>\s*</div>\s*(</section>)', re.S),
-     r'\1\n      <div class="panel" id="career-box"></div>\n    \2'),
 ]
 
 PATCHES["employer"] = [
@@ -140,23 +130,12 @@ PATCHES["course-builder"] = [
 ]
 
 
-def _stat(ic, bg, fg, n, t):
-    return (f'      <div class="stat-card"><div class="ic" style="background:{bg};color:{fg}">[aio_icon name="{ic}"]</div>'
-            f'<div><b>{n}</b><span>{t}</span></div></div>\n')
-
-
 def _step(i, t, d):
     return f'      <div class="step-card"><div class="num">{i}</div><h3>{t}</h3><p>{d}</p></div>\n'
 
 
 PATCHES["advertise"] = [
-    ('<div class="stats-strip flat" id="ad-stats"></div>',
-     '<div class="stats-strip flat" id="ad-stats">\n'
-     + _stat("users", "#ede9fe", "#6d28d9", "+۸٬۵۰۰", "کارجوی متخصص آزمایشگاه")
-     + _stat("building", "#ccfbf1", "#0f766e", "+۴۶۰", "آزمایشگاه و مرکز عضو")
-     + _stat("pin", "#e0f2fe", "#0369a1", '[aio_count type="provinces"]', "استان تحت پوشش")
-     + _stat("chart", "#fef3c7", "#92400e", "۱۰۰٪", "مخاطب تخصصی، بدون هدررفت")
-     + '    </div>'),
+    ('<div class="stats-strip flat" id="ad-stats"></div>', '[aio_stats types="seekers,labs,provinces" as="flat"]'),
     ('<div class="steps-grid four" id="why-grid"></div>',
      '<div class="steps-grid four" id="why-grid">\n'
      + _step("۱", "مخاطب کاملاً هدفمند", "بازدیدکننده آیولب کارشناس، مسئول فنی یا مدیر آزمایشگاه است — همان کسی که با دستگاه شما کار می‌کند یا آن را می‌خرد.")
@@ -175,7 +154,16 @@ PATCHES["reports"] = [
      + '    </div>'),
 ]
 
-PATCHES["job"].append(("onclick=\"toast('آگهی در نشان‌شده‌ها ذخیره شد ✓')\"", 'onclick="toggleSave()"'))
 PATCHES["pricing"] = [("onclick=\"toast('کارشناسان ما با شما تماس می‌گیرند (دمو)')\"", 'onclick="requestEnterprise(this)"')]
+
+# آمار نمایشی دمو ← آمار واقعی سایت (کد کوتاه aio_stats)
+PATCHES.setdefault("index", []).append((re.compile(r'<div class="container">\s*<div class="stats-strip">.*?</div>\s*</div>\s*</div>\s*</div>\s*(?=<!-- =+ چهار پرسونا)', re.S), '[aio_stats]\n\n'))
+PATCHES.setdefault("about", []).append((re.compile(r'<div class="row"><span>فرصت شغلی فعال</span>.*?<span>استخدام موفق</span><b>[^<]*</b></div>', re.S), '[aio_stats as="rows"]'))
+PATCHES.setdefault("companies", []).append(("به هزاران آزمایشگاه و متخصص معرفی شوید", "به آزمایشگاه‌ها و متخصصان معرفی شوید"))
+PATCHES.setdefault("labs", []).append(("به هزاران متخصص آزمایشگاهی دیده شوید", "برای متخصصان آزمایشگاه دیده شوید"))
+
+# راهنمای فنی کلید نقشه فقط برای دمو است
+for _p in ("labs", "companies"):
+    PATCHES.setdefault(_p, []).append((re.compile(r'\s*<p class="map-note">.*?</p>', re.S), ""))
 
 _merge_stream_patches()

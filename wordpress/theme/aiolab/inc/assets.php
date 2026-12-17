@@ -72,7 +72,7 @@ add_action('wp_enqueue_scripts', function () {
     if ($maps) wp_enqueue_script('aio-map', aio_asset('js/map.js'), ['aio-app', 'leaflet'], aio_asset_ver('js/map.js'), true);
     /* رزومه‌ی ساخت‌یافته، تطبیق و سازمان‌ها — اجزای مشترک با دمو */
     $deps = $maps ? ['aio-map'] : ['aio-app'];
-    $talent_roles = (array) apply_filters('aio_talent_roles', ['dashboard', 'employer', 'talent', 'tpl-job', 'tpl-lab', 'labs', 'companies', 'products', 'tpl-product', 'home', 'ads', 'challenges', 'teach']);
+    $talent_roles = (array) apply_filters('aio_talent_roles', ['dashboard', 'employer', 'talent', 'tpl-job', 'tpl-lab', 'labs', 'companies', 'products', 'tpl-product', 'home', 'ads', 'challenges', 'teach', 'jobs', 'mbti', 'tpl-exam']);
     if (in_array($role, $talent_roles, true)) {
         foreach (['match' => 'aio-app', 'talent-ui' => 'aio-match', 'talent-wp' => 'aio-talent-ui'] as $f => $dep) {
             wp_enqueue_script('aio-' . $f, aio_asset("js/$f.js"), [$dep], aio_asset_ver("js/$f.js"), true);
@@ -82,6 +82,11 @@ add_action('wp_enqueue_scripts', function () {
         $adeps = ['aio-talent-wp'];
         foreach ((array) apply_filters('aio_adapter_scripts', [], $role) as $f) {
             if (!file_exists(get_template_directory() . "/assets/js/$f.js")) continue;
+            wp_enqueue_script('aio-a-' . $f, aio_asset("js/$f.js"), $adeps, aio_asset_ver("js/$f.js"), true);
+            $adeps[] = 'aio-a-' . $f; $deps[] = 'aio-a-' . $f;
+        }
+        /* عنوان شغلی، مسیر ۱۰۰۰ امتیازی و پیشنهاد دوره (career.js مشترک با دمو + career-wp.js) */
+        if (in_array($role, ['dashboard', 'jobs', 'tpl-job', 'mbti', 'tpl-exam'], true)) foreach (['career', 'career-wp'] as $f) {
             wp_enqueue_script('aio-a-' . $f, aio_asset("js/$f.js"), $adeps, aio_asset_ver("js/$f.js"), true);
             $adeps[] = 'aio-a-' . $f; $deps[] = 'aio-a-' . $f;
         }
@@ -114,7 +119,7 @@ function aio_js_config(): array
         'role' => aio_current_role(), 'ctx' => (object) aio_ctx(), 'pages' => $pages,
         'logout' => html_entity_decode(wp_logout_url(home_url('/'))), 'lost' => html_entity_decode(wp_lostpassword_url()),
         'gateway' => aio_gateway(), 'paidPosting' => (bool) aio_opt('paid_job_posting', 0),
-        'exam' => aio_exam_cfg(), 'channels' => aio_channels(), 'videoHosts' => aio_video_hosts(),
+        'smsReset' => aio_sms_ready(), 'exam' => aio_exam_cfg(), 'channels' => aio_channels(), 'videoHosts' => aio_video_hosts(),
         'site' => ['name' => get_bloginfo('name'), 'email' => aio_opt('support_email', ''), 'phone' => aio_opt('phone', ''), 'appNote' => aio_opt('app_note', '')],
     ];
 }

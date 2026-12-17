@@ -25,6 +25,8 @@ document.addEventListener("DOMContentLoaded", () => {
     `<label class="check-item"><input type="radio" name="age" value="" checked> همه زمان‌ها</label>`;
 
   applyURLParams();
+  initResumeMatch();
+  noDataYet(AIO_JOBS, "هنوز آگهی استخدامی منتشر نشده است", "هشدار شغلی بسازید تا به‌محض انتشار اولین آگهی متناسب، به شما خبر دهیم.", '<button class="btn btn-primary" onclick="saveAlert()">ساخت هشدار شغلی</button>');
 
   document.querySelectorAll(".filters input, .filters select, #f-sort")
     .forEach(el => el.addEventListener("input", render));
@@ -45,6 +47,25 @@ function applyURLParams() {
     const v = qs(n); if (!v) return;
     const cb = document.querySelector(`input[name="${n}"][value="${CSS.escape(v)}"]`); if (cb) cb.checked = true;
   });
+}
+
+/* کارجوی واردشده: آگهی‌ها به‌طور پیش‌فرض متناسب با رزومه‌ی خودش می‌آیند */
+let RM = null;
+function initResumeMatch() {
+  if (Auth.persona !== "seeker") return;
+  const r = MyResume.get(), host = document.getElementById("resume-match");
+  if (!(r.targetRoles || []).length) {
+    host.innerHTML = `<div class="rm-bar"><div><b>آگهی‌های متناسب با خودتان را ببینید</b><small>با مشخص‌کردن عنوان شغلی و مهارت‌ها در رزومه، این فهرست بر اساس شما مرتب می‌شود.</small></div><a class="btn btn-sm btn-primary" href="${P.dashboard}#resume">تکمیل رزومه</a></div>`;
+    return;
+  }
+  /* آگهی بدون نیازمندی ساخت‌یافته درصد ندارد و آخر فهرست می‌آید */
+  RM = { r, only: !location.search, by: new Map(AioRole.rankJobs(r, AIO_JOBS.filter(j => j.req)).map((x, i) => [x.job.id, Object.assign(x, { i })])) };
+  if (RM.only && !AIO_JOBS.some(j => RM.by.has(j.id) && AioRole.fits(RM.by.get(j.id)))) RM.only = false;   /* آگهی متناسبی نیست: همه نمایش داده شود */
+  document.getElementById("f-sort").insertAdjacentHTML("afterbegin", '<option value="match" selected>متناسب با رزومه‌ی من</option>');
+  host.innerHTML = `<div class="rm-bar"><div><b>بر اساس رزومه‌ی شما: ${r.targetRoles.map(x => esc(TUI.name.role(x))).join("، ")}${r.city ? " · " + esc(r.city) : ""}</b>
+      <small>آگهی‌های هم‌عنوان اول می‌آیند و درصد تطبیق کنار هر آگهی نوشته شده است. <a href="${P.dashboard}#resume">ویرایش رزومه</a></small></div>
+    <label class="check-item inline"><input type="checkbox" id="rm-only" ${RM.only ? "checked" : ""}> فقط آگهی‌های متناسب با من</label></div>`;
+  document.getElementById("rm-only").onchange = ev => { RM.only = ev.target.checked; render(); };
 }
 
 const getChecked = name => [...document.querySelectorAll(`input[name="${name}"]:checked`)].map(i => i.value);
@@ -77,10 +98,21 @@ function currentFilters() {
 
 function render() {
   const f = currentFilters();
-  const list = sortJobs(filterJobs(f), document.getElementById("f-sort").value);
+  const sort = document.getElementById("f-sort").value;
+  let list = sortJobs(filterJobs(f), sort);
+  if (RM) {
+    const at = j => RM.by.has(j.id) ? RM.by.get(j.id).i : 1e6;
+    if (RM.only) list = list.filter(j => RM.by.has(j.id) && AioRole.fits(RM.by.get(j.id)));
+    if (sort === "match") list.sort((a, b) => at(a) - at(b));
+  }
 
   document.getElementById("count").textContent = fa(list.length);
-  document.getElementById("job-list").innerHTML = list.map(jobCardHTML).join("");
+  document.getElementById("job-list").innerHTML = list.map(j => {
+    const x = RM && RM.by.get(j.id);
+    if (!x) return jobCardHTML(j);
+    const miss = x.m.blockers.slice(0, 2).map(b => b.replace(/^(مهارت الزامی|مدرک|گواهی دوره): /, "")).join("، ");
+    return jobCardHTML(j).replace('<div class="job-meta">', () => `<div class="job-meta">${x.rel === "exact" ? '<span class="chip teal">هم‌عنوان شما</span>' : ""}${AioRole.badge(x)}${miss ? `<span class="chip amber">کم دارید: ${esc(miss)}${x.m.blockers.length > 2 ? " و …" : ""}</span>` : ""}`);
+  }).join("");
   document.getElementById("empty").style.display = list.length ? "none" : "block";
   renderChips(f);
 }
@@ -121,6 +153,7 @@ function resetFilters() {
   document.getElementById("f-q").value = "";
   document.getElementById("f-prov").value = "";
   document.getElementById("f-dept").value = "";
+  if (RM) { RM.only = false; document.getElementById("rm-only").checked = false; }
   bindProvinceCity("f-prov", "f-city", render);
   render();
 }

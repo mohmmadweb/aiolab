@@ -22,5 +22,5 @@ function render() {
     return (!q || [a.title, a.text, p.name, o.name].some(x => String(x || "").includes(q))) && (!g || p.group === g) && (!t || orgCompanyTypes(o).includes(t)) && (!off || a.offer);
   });
   const c = document.getElementById("a-count"); if (c) c.textContent = fa(list.length) + " آگهی";
-  grid.innerHTML = list.map(adCardHTML).join("") || '<div class="empty-state" style="grid-column:1/-1"><b>آگهی‌ای پیدا نشد</b>فیلترها را تغییر دهید.</div>';
+  grid.innerHTML = list.map(adCardHTML).join("") || '<div class="empty-state" style="grid-column:1/-1"><b>آگهی فعالی با این مشخصات نیست</b>شرکت‌ها آگهی محصول و خدمات خود را از پنل شرکت ثبت می‌کنند.</div>';
 }

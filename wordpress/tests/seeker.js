@@ -46,10 +46,9 @@ const { testPhone, browser, page, check, done, BASE, newCtx, wp } = require("./l
   await jp.goto(jobUrl, { waitUntil: "networkidle" });
   await jp.click('[onclick="applyJob()"]'); await jp.fill("#ap-note", "آماده‌ی مصاحبه هستم"); await jp.click("#ap-send"); await jp.waitForTimeout(1200);
   check(await jp.evaluate(() => AIO_ME.applications.length === 1), "درخواست همکاری ثبت شد");
-  await jp.click('[onclick="applyJob()"]'); await jp.waitForLoadState("networkidle");
   await jp.goto(jobUrl, { waitUntil: "networkidle" });
-  check(/ارسال شده/.test(await jp.locator('[onclick="applyJob()"]').textContent()), "دکمه حالت «درخواست ارسال شده» دارد");
-  await jp.click('[onclick="toggleSave()"]'); await jp.waitForTimeout(800);
+  check(/ارسال شده/.test(await jp.locator('#apply-done').textContent()), "دکمه حالت «درخواست ارسال شده» دارد");
+  await jp.click('#save-btn'); await jp.waitForTimeout(800);
   check(await jp.evaluate(() => AIO_ME.saved.length === 1), "آگهی ذخیره شد");
   await p.goto(BASE + "/dashboard/?r=1#applications", { waitUntil: "networkidle" });
   check(await p.locator("#apps-body tr").count() === 1 && (await p.locator("#apps-body").textContent()).includes("ارسال‌شده"), "درخواست در داشبورد با وضعیت ارسال‌شده");

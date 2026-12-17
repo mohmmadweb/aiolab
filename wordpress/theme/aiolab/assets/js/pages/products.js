@@ -73,7 +73,8 @@ function render() {
   else list.sort((a, b) => (b.isNew ? 1 : 0) - (a.isNew ? 1 : 0) || b.id - a.id);
   $("p-count").textContent = fa(list.length) + " محصول";
   $("p-grid").innerHTML = list.map(p => TUI.productCard(p)).join("")
-    || '<div class="empty-state" style="grid-column:1/-1"><b>محصولی پیدا نشد</b>فیلترها را تغییر دهید.</div>';
+    || (aioProducts().length ? '<div class="empty-state" style="grid-column:1/-1"><b>محصولی پیدا نشد</b>فیلترها را تغییر دهید.</div>'
+      : '<div class="empty-state" style="grid-column:1/-1"><b>هنوز محصولی معرفی نشده است</b>شرکت‌ها پس از ثبت‌نام، دستگاه‌ها و محصولات خود را از پنل شرکت در این نمایشگاه تعریف می‌کنند.<div style="margin-top:14px"><a class="btn btn-outline" href="' + P.register + '?role=company">ثبت شرکت</a></div></div>');
 }
 function renderRepair() {
   const f = { group: $("r-group").value, item: $("r-item").value, brand: $("r-brand").value, model: $("r-model").value };
