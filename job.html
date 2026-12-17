@@ -16,7 +16,7 @@
 <meta property="og:url" content="https://demo.aiolab.ir/job.html">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='4' y='4' width='40' height='40' rx='12' fill='%230d9488'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-<link rel="stylesheet" href="assets/css/style.css?v=20261207a">
+<link rel="stylesheet" href="assets/css/style.css?v=20261217a">
 </head>
 <body data-page="jobs.html">
 
@@ -88,8 +88,9 @@
       <div class="row"><span>سابقه کار</span><b id="s-exp"></b></div>
       <div class="row"><span>مدرک تحصیلی</span><b id="s-degree"></b></div>
       <div class="row"><span>تاریخ انتشار</span><b id="s-date"></b></div>
-      <button class="btn btn-primary btn-block btn-lg" style="margin-top:18px" onclick="applyJob()">ارسال درخواست همکاری</button>
-      <button class="btn btn-ghost btn-block" style="margin-top:10px" onclick="toast('آگهی در نشان‌شده‌ها ذخیره شد ✓')">ذخیره آگهی</button>
+      <button class="btn btn-primary btn-block btn-lg" id="apply-btn" style="margin-top:18px" onclick="applyJob()">ارسال درخواست همکاری</button>
+      <div id="apply-done" hidden></div>
+      <button class="btn btn-ghost btn-block" style="margin-top:10px" id="save-btn" onclick="if(saveJob(null,J.id)!==undefined)drawSave()">ذخیره آگهی</button>
     </div>
   </aside>
 </div>
@@ -97,12 +98,13 @@
 <footer id="site-footer" class="site-footer"></footer>
 
 <script src="assets/js/geo.js?v=20261123b"></script>
-<script src="assets/js/data.js?v=20261123b"></script>
+<script src="assets/js/data.js?v=20261217a"></script>
 <script src="assets/js/talent-data.js?v=20261123b"></script>
 <script src="assets/js/match.js?v=20261123b"></script>
-<script src="assets/js/talent-ui.js?v=20261123b"></script>
-<script src="assets/js/i18n.js?v=20261123b"></script>
-<script src="assets/js/app.js?v=20261123b"></script>
+<script src="assets/js/talent-ui.js?v=20261217a"></script>
+<script src="assets/js/i18n.js?v=20261217a"></script>
+<script src="assets/js/app.js?v=20261217a"></script>
+<script src="assets/js/career.js?v=20261217a"></script>
 <script>
 let J;
 document.addEventListener("DOMContentLoaded", () => {
@@ -143,14 +145,14 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("j-req").innerHTML = TalentReq(J);
   }
   if (J.req && Auth.user && Auth.user.role !== "employer") {
-    const r = Store.get("resume", null);
+    const r = MyResume.get(), filled = (r.skills || []).length;
     const box = document.getElementById("match-box");
-    if (r) {
+    if (filled) {
       const m = AioMatch.score(Object.assign({ self: true }, r), J);
       box.style.display = "flex";
       document.getElementById("match-ring").style.setProperty("--p", m.score);
       document.getElementById("match-val").textContent = fa(m.score) + "٪";
-      document.getElementById("match-note").textContent = "تطبیق " + m.fitName + (m.eligible ? "" : " — شرط الزامی ناقص");
+      document.getElementById("match-note").textContent = m.eligible ? "تطبیق " + m.fitName : "شرط الزامی ناقص است؛ جزئیات پایین صفحه";
       document.getElementById("p-match").hidden = false;
       document.getElementById("j-match").innerHTML = TUI.breakdown(m);
     } else {
@@ -158,6 +160,8 @@ document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("j-match").innerHTML = '<div class="empty-inline">رزومه‌ی آیتمی خود را بسازید تا ببینید چقدر با این آگهی تطبیق دارید. <a href="dashboard.html#resume">ساخت رزومه</a></div>';
     }
   }
+
+  drawSave(); drawApplied();
 
   // similar
   const sim = AIO_JOBS.filter(x => x.id !== J.id && (x.dept === J.dept || x.city === J.city)).slice(0, 2);
@@ -191,10 +195,20 @@ function TalentReq(j) {
 
 function applyJob() {
   const u = Auth.user;
-  if (!u) { location.href = "login.html"; return; }
+  if (!requireLogin()) return;
   if (u.role === "employer") { toast("با حساب کارفرما نمی‌توانید درخواست بدهید"); return; }
-  toast("درخواست شما برای «" + J.title + "» ارسال شد ✓");
+  const L = lab(J.labId) || AIO_LABS[0];
+  if (MyApps.add({ jobId: J.id, job: J.title, lab: J.orgName || L.name, date: faDate(), status: "review", statusText: "ارسال شد — در انتظار بررسی" }))
+    toast("درخواست شما برای «" + J.title + "» ارسال شد ✓");
+  drawApplied();
 }
+/* وضعیت درخواست و ذخیره روی همین صفحه می‌ماند */
+function drawApplied() {
+  const on = !!Auth.user && MyApps.has(J.id), d = document.getElementById("apply-done");
+  document.getElementById("apply-btn").hidden = on; d.hidden = !on;
+  d.innerHTML = on ? '<div class="auth-msg ok" style="margin-top:18px">درخواست شما ارسال شده است. <a href="dashboard.html#applications">پیگیری در «درخواست‌های من»</a></div>' : "";
+}
+function drawSave() { document.getElementById("save-btn").textContent = Auth.user && MySaved.has(J.id) ? "ذخیره شده — برداشتن" : "ذخیره آگهی"; }
 </script>
 </body>
 </html>

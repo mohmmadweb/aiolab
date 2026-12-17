@@ -16,7 +16,7 @@
 <meta property="og:url" content="https://demo.aiolab.ir/jobs.html">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='4' y='4' width='40' height='40' rx='12' fill='%230d9488'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-<link rel="stylesheet" href="assets/css/style.css?v=20261207a">
+<link rel="stylesheet" href="assets/css/style.css?v=20261217a">
 </head>
 <body data-page="jobs.html">
 
@@ -150,6 +150,7 @@
       </div>
     </div>
 
+    <div id="resume-match"></div>
     <div class="active-chips" id="chips"></div>
 
     <div class="job-list" id="job-list"></div>
@@ -166,12 +167,13 @@
 <footer id="site-footer" class="site-footer"></footer>
 
 <script src="assets/js/geo.js?v=20261123b"></script>
-<script src="assets/js/data.js?v=20261123b"></script>
+<script src="assets/js/data.js?v=20261217a"></script>
 <script src="assets/js/talent-data.js?v=20261123b"></script>
 <script src="assets/js/match.js?v=20261123b"></script>
-<script src="assets/js/talent-ui.js?v=20261123b"></script>
-<script src="assets/js/i18n.js?v=20261123b"></script>
-<script src="assets/js/app.js?v=20261123b"></script>
+<script src="assets/js/talent-ui.js?v=20261217a"></script>
+<script src="assets/js/i18n.js?v=20261217a"></script>
+<script src="assets/js/app.js?v=20261217a"></script>
+<script src="assets/js/career.js?v=20261217a"></script>
 <script>
 function checks(containerId, name, values, labels) {
   document.getElementById(containerId).innerHTML = values.map((v, i) =>
@@ -200,6 +202,7 @@ document.addEventListener("DOMContentLoaded", () => {
     `<label class="check-item"><input type="radio" name="age" value="" checked> همه زمان‌ها</label>`;
 
   applyURLParams();
+  initResumeMatch();
 
   document.querySelectorAll(".filters input, .filters select, #f-sort")
     .forEach(el => el.addEventListener("input", render));
@@ -218,6 +221,23 @@ function applyURLParams() {
     const v = qs(n); if (!v) return;
     const cb = document.querySelector(`input[name="${n}"][value="${v}"]`); if (cb) cb.checked = true;
   });
+}
+
+/* کارجوی واردشده: آگهی‌ها به‌طور پیش‌فرض متناسب با رزومه‌ی خودش می‌آیند */
+let RM = null;
+function initResumeMatch() {
+  if (Auth.persona !== "seeker") return;
+  const r = MyResume.get(), host = document.getElementById("resume-match");
+  if (!(r.targetRoles || []).length) {
+    host.innerHTML = `<div class="rm-bar"><div><b>آگهی‌های متناسب با خودتان را ببینید</b><small>با مشخص‌کردن عنوان شغلی و مهارت‌ها در رزومه، این فهرست بر اساس شما مرتب می‌شود.</small></div><a class="btn btn-sm btn-primary" href="dashboard.html#resume">تکمیل رزومه</a></div>`;
+    return;
+  }
+  RM = { r, only: !location.search, by: new Map(AioRole.rankJobs(r, AIO_JOBS).map((x, i) => [x.job.id, Object.assign(x, { i })])) };
+  document.getElementById("f-sort").insertAdjacentHTML("afterbegin", '<option value="match" selected>متناسب با رزومه‌ی من</option>');
+  host.innerHTML = `<div class="rm-bar"><div><b>بر اساس رزومه‌ی شما: ${r.targetRoles.map(x => TUI.e(TUI.name.role(x))).join("، ")}${r.city ? " · " + TUI.e(r.city) : ""}</b>
+      <small>آگهی‌های هم‌عنوان اول می‌آیند و درصد تطبیق کنار هر آگهی نوشته شده است. <a href="dashboard.html#resume">ویرایش رزومه</a></small></div>
+    <label class="check-item inline"><input type="checkbox" id="rm-only" ${RM.only ? "checked" : ""}> فقط آگهی‌های متناسب با من</label></div>`;
+  document.getElementById("rm-only").onchange = ev => { RM.only = ev.target.checked; render(); };
 }
 
 const getChecked = name => [...document.querySelectorAll(`input[name="${name}"]:checked`)].map(i => i.value);
@@ -250,10 +270,18 @@ function currentFilters() {
 
 function render() {
   const f = currentFilters();
-  const list = sortJobs(filterJobs(f), document.getElementById("f-sort").value);
+  const sort = document.getElementById("f-sort").value;
+  let list = sortJobs(filterJobs(f), sort);
+  if (RM) {
+    if (RM.only) list = list.filter(j => AioRole.fits(RM.by.get(j.id)));
+    if (sort === "match") list.sort((a, b) => RM.by.get(a.id).i - RM.by.get(b.id).i);
+  }
 
   document.getElementById("count").textContent = fa(list.length);
-  document.getElementById("job-list").innerHTML = list.map(jobCardHTML).join("");
+  document.getElementById("job-list").innerHTML = list.map(j => {
+    const x = RM && RM.by.get(j.id);
+    return x ? jobCardHTML(j).replace('<div class="job-meta">', `<div class="job-meta">${x.rel === "exact" ? '<span class="chip teal">هم‌عنوان شما</span>' : ""}${AioRole.badge(x)}${x.m.blockers.length ? `<span class="chip amber">کم دارید: ${TUI.e(x.m.blockers.slice(0, 2).map(b => b.replace(/^(مهارت الزامی|مدرک|گواهی دوره): /, "")).join("، "))}${x.m.blockers.length > 2 ? " و …" : ""}</span>` : ""}`) : jobCardHTML(j);
+  }).join("");
   document.getElementById("empty").style.display = list.length ? "none" : "block";
   renderChips(f);
 }
@@ -295,6 +323,7 @@ function resetFilters() {
   document.getElementById("f-prov").value = "";
   document.getElementById("f-dept").value = "";
   bindProvinceCity("f-prov", "f-city", render);
+  if (RM) { RM.only = false; document.getElementById("rm-only").checked = false; }
   render();
 }
 

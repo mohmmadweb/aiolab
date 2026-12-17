@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ورود | آیولب</title>
-<meta name="description" content="ورود به حساب کاربری آیولب — پلتفرم تخصصی کاریابی پرسنل آزمایشگاه.">
+<meta name="description" content="ورود به حساب کاربری آیولب — پلتفرم تخصصی استخدام پرسنل آزمایشگاه.">
 <meta name="theme-color" content="#0d9488">
 <meta name="robots" content="noindex, nofollow">
 <link rel="canonical" href="https://demo.aiolab.ir/login.html">
@@ -12,11 +12,11 @@
 <meta property="og:site_name" content="آیولب">
 <meta property="og:locale" content="fa_IR">
 <meta property="og:title" content="ورود | آیولب">
-<meta property="og:description" content="ورود به حساب کاربری آیولب — پلتفرم تخصصی کاریابی پرسنل آزمایشگاه.">
+<meta property="og:description" content="ورود به حساب کاربری آیولب — پلتفرم تخصصی آزمایشگاه تشخیص پزشکی.">
 <meta property="og:url" content="https://demo.aiolab.ir/login.html">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='4' y='4' width='40' height='40' rx='12' fill='%230d9488'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-<link rel="stylesheet" href="assets/css/style.css?v=20261207a">
+<link rel="stylesheet" href="assets/css/style.css?v=20261217a">
 </head>
 <body data-page="login.html">
 
@@ -26,30 +26,43 @@
   <div class="auth-form-wrap">
     <form class="auth-form" onsubmit="doLogin(event)">
       <h1>ورود به آیولب</h1>
-      <p class="sub">به پلتفرم تخصصی کاریابی آزمایشگاهی خوش آمدید</p>
+      <p class="sub">به پلتفرم تخصصی آزمایشگاه تشخیص پزشکی خوش آمدید</p>
 
       <div class="demo-note">
-        <b>حالت دمو:</b> این نسخه پروتوتایپ است و به سرور متصل نیست. با هر ایمیل و رمزی می‌توانید وارد شوید.
+        <b>حالت دمو:</b> این نسخه به سرور متصل نیست. برای دیدن پنل هر گروه، نوع کاربر را انتخاب کنید و
+        <button type="button" class="link-btn" id="demo-in" onclick="demoLogin()">با حساب نمونه وارد شوید</button>.
       </div>
 
       <div class="role-switch four">
         <button type="button" id="rb-seeker" class="active" onclick="setRole('seeker')">کارجو</button>
         <button type="button" id="rb-lab" onclick="setRole('lab')">آزمایشگاه</button>
         <button type="button" id="rb-company" onclick="setRole('company')">شرکت</button>
-        <button type="button" id="rb-teacher" onclick="setRole('teacher')">آموزشگاه</button>
+        <button type="button" id="rb-teacher" onclick="setRole('teacher')">آموزش</button>
       </div>
 
+      <div class="role-hint" id="login-hint" hidden></div>
+
       <div class="form-field">
-        <label>ایمیل یا شماره موبایل</label>
-        <input type="text" id="email" placeholder="example@mail.com" required>
+        <label for="email">ایمیل یا شماره موبایل</label>
+        <input type="text" id="email" placeholder="09xxxxxxxxx یا example@mail.com" autocomplete="username" required>
       </div>
       <div class="form-field">
-        <label>رمز عبور</label>
-        <input type="password" id="pass" placeholder="••••••••" required>
+        <label for="pass">رمز عبور</label>
+        <input type="password" id="pass" placeholder="••••••••" autocomplete="current-password" required>
+        <button type="button" class="link-btn" onclick="openReset()">رمز عبور را فراموش کرده‌اید؟</button>
       </div>
+      <div class="auth-msg" id="login-msg" role="alert" hidden></div>
 
       <button class="btn btn-primary btn-block btn-lg" type="submit">ورود</button>
       <div class="alt-link">حساب کاربری ندارید؟ <a href="register.html" id="reg-link">ثبت‌نام کنید</a></div>
+      <a class="expo-link" href="products.html"><span class="ic-inline" id="expo-ic"></span><span><b>نمایشگاه دائمی تجهیزات پزشکی</b><small>فقط می‌خواهید دستگاه‌ها و محصولات را ببینید؟ بدون ثبت‌نام وارد شوید.</small></span></a>
+    </form>
+
+    <!-- بازیابی رمز: با موبایل (پیامک) یا ایمیل (لینک) -->
+    <form class="auth-form" id="reset-form" onsubmit="resetNext(event)" hidden>
+      <h1>بازیابی رمز عبور</h1>
+      <div id="reset-body"></div>
+      <div class="alt-link"><button type="button" class="link-btn" onclick="closeReset()">بازگشت به ورود</button></div>
     </form>
   </div>
 
@@ -83,12 +96,12 @@
 <footer id="site-footer" class="site-footer"></footer>
 
 <script src="assets/js/geo.js?v=20261123b"></script>
-<script src="assets/js/data.js?v=20261123b"></script>
+<script src="assets/js/data.js?v=20261217a"></script>
 <script src="assets/js/talent-data.js?v=20261123b"></script>
 <script src="assets/js/match.js?v=20261123b"></script>
-<script src="assets/js/talent-ui.js?v=20261123b"></script>
-<script src="assets/js/i18n.js?v=20261123b"></script>
-<script src="assets/js/app.js?v=20261123b"></script>
+<script src="assets/js/talent-ui.js?v=20261217a"></script>
+<script src="assets/js/i18n.js?v=20261217a"></script>
+<script src="assets/js/app.js?v=20261217a"></script>
 <script>
 let role = "seeker";
 const ROLE_ALIAS = { employer: "lab", supplier: "company", volunteer: "seeker" };
@@ -101,10 +114,85 @@ function setRole(r) {
   ["seeker", "lab", "company", "teacher"].forEach(x =>
     document.getElementById("rb-" + x).classList.toggle("active", x === r));
   document.getElementById("reg-link").href = "register.html" + (r === "seeker" ? "" : "?role=" + r);
+  document.getElementById("expo-ic").innerHTML = ICONS.machine;
+  const h = document.getElementById("login-hint");
+  h.hidden = r !== "company";
+  h.textContent = "شرکت‌ها با همین ورود، دستگاه‌ها و محصولات خود را در نمایشگاه دائمی تجهیزات تعریف می‌کنند.";
 }
+
+/* ارقام فارسی و عربی هم پذیرفته می‌شود */
+const toEn = s => String(s || "").trim().replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
+const isPhone = v => /^09\d{9}$/.test(v), isMail = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+const esc = TUI.e;
+function msg(html) { const m = document.getElementById("login-msg"); m.hidden = !html; m.innerHTML = html || ""; }
+
 function doLogin(e) {
   e.preventDefault();
-  const email = document.getElementById("email").value.trim();
+  const id = toEn(document.getElementById("email").value);
+  if (!isPhone(id) && !isMail(id)) return msg("شماره موبایل باید ۱۱ رقم و با ۰۹ شروع شود، یا یک ایمیل کامل وارد کنید.");
+  const acc = Store.get("accounts", []).find(a => a.id === id);
+  if (!acc) {
+    const what = isPhone(id) ? "شماره" : "ایمیل";
+    return msg(`حسابی با این ${what} پیدا نشد. اگر هنوز عضو نشده‌اید، اول ثبت‌نام کنید.
+      <span class="am-act"><a class="btn btn-sm btn-primary" href="register.html?role=${role}${isPhone(id) ? "&phone=" + id : ""}">ثبت‌نام با همین ${what}</a></span>`);
+  }
+  Auth.login(acc.user.name, acc.user.role, acc.user);
+  if (acc.org) Store.set("my_org_id", acc.org);
+  goHome(personaHome().href);
+}
+
+/* ---------- بازیابی رمز (دمو: کد همین‌جا نمایش داده می‌شود؛ نسخه‌ی اصلی: پیامک / ایمیل واقعی) ---------- */
+let RS = null, rsT = null;
+function openReset() {
+  RS = { step: "id", id: toEn(document.getElementById("email").value) };
+  document.querySelector(".auth-form").hidden = true; document.getElementById("reset-form").hidden = false; drawReset();
+}
+function closeReset() { clearInterval(rsT); document.getElementById("reset-form").hidden = true; document.querySelector(".auth-form").hidden = false; msg(""); }
+function drawReset(err) {
+  const b = document.getElementById("reset-body"), er = err ? `<div class="auth-msg" role="alert">${err}</div>` : "";
+  if (RS.step === "id") b.innerHTML = `<p class="sub">شماره موبایل یا ایمیلی را که با آن ثبت‌نام کرده‌اید وارد کنید. برای موبایل کد پیامکی و برای ایمیل لینک بازیابی فرستاده می‌شود.</p>
+    <div class="form-field"><label for="rs-id">شماره موبایل یا ایمیل</label><input type="text" id="rs-id" value="${esc(RS.id)}" placeholder="09xxxxxxxxx یا example@mail.com" required></div>${er}
+    <button class="btn btn-primary btn-block btn-lg" type="submit">ادامه</button>`;
+  if (RS.step === "code") b.innerHTML = `<p class="sub">کد ۵ رقمی به <b dir="ltr">${esc(RS.id)}</b> پیامک شد.</p>
+    <div class="demo-note"><b>حالت دمو:</b> پیامک واقعی فرستاده نمی‌شود؛ کد شما: <b dir="ltr">${RS.code}</b></div>
+    <div class="form-field"><label for="rs-code">کد پیامک‌شده</label><input type="text" id="rs-code" inputmode="numeric" maxlength="5" dir="ltr" required></div>
+    <div class="form-field"><label for="rs-pass">رمز عبور جدید</label><input type="password" id="rs-pass" minlength="8" placeholder="حداقل ۸ کاراکتر" autocomplete="new-password" required></div>${er}
+    <button class="btn btn-primary btn-block btn-lg" type="submit">ثبت رمز جدید</button>
+    <button type="button" class="btn btn-ghost btn-block" id="rs-again"></button>`;
+  if (RS.step === "mail") b.innerHTML = `<div class="auth-msg ok">لینک بازیابی برای <b dir="ltr">${esc(RS.id)}</b> ارسال شد و تا ۳۰ دقیقه معتبر است.</div>
+    <p class="sub">اگر تا چند دقیقه نرسید، پوشه‌ی «هرزنامه / Spam» را ببینید یا با شماره موبایل بازیابی کنید.</p>
+    <button type="button" class="btn btn-ghost btn-block" id="rs-again"></button>
+    <button type="button" class="btn btn-outline btn-block" onclick="RS={step:'id',id:''};drawReset()">بازیابی با شماره موبایل</button>`;
+  if (RS.step === "done") b.innerHTML = `<div class="auth-msg ok">رمز عبور جدید ثبت شد. حالا با همین رمز وارد شوید.</div>`;
+  b.querySelectorAll("input[type=password]").forEach(addPassEye);
+  clearInterval(rsT);
+  const again = document.getElementById("rs-again");
+  if (again) {
+    let n = 60; const t = () => { again.disabled = n > 0; again.textContent = n > 0 ? "ارسال دوباره تا " + fa(n) + " ثانیه دیگر" : "ارسال دوباره"; if (n-- <= 0) clearInterval(rsT); };
+    t(); rsT = setInterval(t, 1000); again.onclick = sendReset;
+  }
+  const f = b.querySelector("input"); if (f) f.focus();
+}
+function sendReset() { if (isPhone(RS.id)) { RS.step = "code"; RS.code = String(10000 + Math.floor(Math.random() * 90000)); } else RS.step = "mail"; drawReset(); }
+function resetNext(e) {
+  e.preventDefault();
+  if (RS.step === "id") {
+    RS.id = toEn(document.getElementById("rs-id").value);
+    if (!isPhone(RS.id) && !isMail(RS.id)) return drawReset("شماره موبایل ۱۱ رقمی یا ایمیل کامل وارد کنید.");
+    return sendReset();
+  }
+  if (RS.step === "code") {
+    if (toEn(document.getElementById("rs-code").value) !== RS.code) return drawReset("کد واردشده درست نیست.");
+    RS.step = "done"; document.getElementById("email").value = RS.id; drawReset();
+  }
+}
+
+function goHome(to) {
+  const back = Store.get("after_login", null);
+  if (back) { Store.set("after_login", null); location.href = back; return; }
+  location.href = to;
+}
+function demoLogin() {
   /* دمو: هر نقش به یک حساب نمونه وصل می‌شود */
   const DEMO = {
     seeker:  { name: "علی رضایی",          role: "seeker",   to: "dashboard.html" },
@@ -113,11 +201,9 @@ function doLogin(e) {
     teacher: { name: "دکتر مریم احمدی",     role: "teacher",  extra: { acct: "personal" }, to: "teach.html" }
   };
   const d = DEMO[role] || DEMO.seeker;
-  Auth.login(role === "seeker" || role === "teacher" ? d.name : (email.split("@")[0] || d.name), d.role, d.extra);
+  Auth.login(d.name, d.role, d.extra);
   if (d.org) Store.set("my_org_id", d.org);
-  const back = Store.get("after_login", null);
-  if (back) { Store.set("after_login", null); location.href = back; return; }
-  location.href = d.to;
+  goHome(d.to);
 }
 </script>
 </body>

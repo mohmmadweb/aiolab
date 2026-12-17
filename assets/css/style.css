@@ -2728,3 +2728,150 @@ table.data.spec-table { min-width: 0; }
 .dash-tabs button { flex-shrink: 0; background: none; border: none; border-bottom: 2.5px solid transparent; padding: 10px 14px; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--navy-500); cursor: pointer; white-space: nowrap; }
 .dash-tabs button:hover { color: var(--navy-800); }
 .dash-tabs button.on { color: var(--teal-700); border-bottom-color: var(--teal-600); }
+
+/* ==========================================
+   دور ۵ — کامنت‌های کارفرما (۱۴۰۵/۰۹)
+   ========================================== */
+/* رادیو و چک‌باکس داخل فرم: قانون عمومی «input { width:100% }» در سافاری آن‌ها را می‌کشید */
+.form-field input[type=radio], .form-field input[type=checkbox] { width: 18px; height: 18px; flex: 0 0 18px; padding: 0; margin: 0; border: 0; accent-color: var(--teal-600); }
+.form-field .seg-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.form-field .seg-pick label { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; padding: 12px; line-height: 1.7; border: 1.5px solid var(--navy-200); }
+.form-field .seg-pick label.on { border-color: var(--teal-600); background: var(--teal-50); color: var(--teal-800); }
+@media (max-width: 420px) { .form-field .seg-pick { grid-template-columns: 1fr; } }
+[hidden] { display: none !important; }
+
+/* ورود و ثبت‌نام */
+.link-btn { background: none; border: 0; padding: 0; font: inherit; color: var(--teal-700); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.form-field .link-btn { font-size: 12.5px; margin-top: 10px; font-weight: 600; }
+.pass-wrap { position: relative; }
+.pass-wrap input { padding-inline-end: 48px !important; }
+.pass-eye { position: absolute; inset-block: 0; inset-inline-end: 0; width: 46px; display: grid; place-items: center; background: none; border: 0; color: var(--navy-500); cursor: pointer; }
+.pass-eye svg { width: 20px; height: 20px; }
+.pass-eye:hover { color: var(--teal-700); }
+.auth-msg { background: var(--rose-100); color: #9f1239; border-radius: var(--radius-sm); padding: 12px 14px; font-size: 13.5px; line-height: 1.9; margin-bottom: 16px; }
+.auth-msg.ok { background: var(--teal-50); color: var(--teal-800); border: 1px solid var(--teal-100); }
+.auth-msg a:not(.btn) { color: inherit; font-weight: 700; text-decoration: underline; }
+.auth-msg .am-act { display: block; margin-top: 10px; }
+.expo-link { display: flex; align-items: center; gap: 12px; margin-top: 22px; padding: 14px 16px; border: 1.5px solid var(--navy-200); border-radius: var(--radius-sm); background: #fff; color: var(--navy-800); }
+.expo-link:hover { border-color: var(--teal-600); }
+.expo-link b { display: block; font-size: 14.5px; }
+.expo-link small { display: block; font-size: 12.5px; color: var(--navy-500); line-height: 1.8; }
+.vertical-bar .vb-label { color: #cbd5e1; margin-inline-start: 8px; }
+
+/* منوی مرحله‌ای خدمات */
+.sm-lead { text-align: center; color: var(--navy-600); margin-bottom: 20px; }
+.sm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+.sm-card { display: flex; gap: 14px; align-items: flex-start; text-align: start; padding: 18px; background: #fff; border: 1.5px solid var(--navy-200); border-radius: var(--radius); font: inherit; cursor: pointer; transition: border-color .15s; }
+.sm-card:hover, .sm-card:focus-visible { border-color: var(--teal-600); }
+.sm-card .gh-ic { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; flex: none; }
+.sm-card .gh-ic svg { width: 22px; height: 22px; }
+.sm-txt b { display: block; font-size: 15.5px; color: var(--navy-900); }
+.sm-txt small { display: block; font-size: 13px; color: var(--navy-500); line-height: 1.8; margin: 4px 0 8px; }
+.sm-txt em { font-style: normal; font-size: 12.5px; font-weight: 700; color: var(--teal-700); }
+.sm-crumb { margin-bottom: 18px; }
+#svc-groups, #seeker-services, #resume-builder { scroll-margin-top: 130px; }
+.svc-how { margin-bottom: 14px; font-size: 13px; color: var(--navy-600); }
+.svc-how summary { cursor: pointer; font-weight: 700; color: var(--teal-700); }
+.svc-how ol, .steps-num { margin: 10px 20px 0; line-height: 2; list-style: persian; }
+.steps-num { margin-bottom: 14px; font-size: 13.5px; color: var(--navy-600); }
+.steps-num.row { display: flex; flex-wrap: wrap; gap: 2px 34px; margin-bottom: 0; }
+
+/* ذخیره‌ی آگهی و نشان‌کردن دوره */
+.jc-save { background: none; border: 0; padding: 6px; margin: -6px 0; color: var(--navy-400); cursor: pointer; line-height: 0; border-radius: 8px; }
+.jc-save svg { width: 20px; height: 20px; }
+.jc-save:hover, .jc-save.on { color: var(--teal-700); }
+.jc-save.on svg, .cc-wish.on svg { fill: currentColor; }
+.cc-wish { position: absolute; bottom: 10px; inset-inline-end: 12px; width: 36px; height: 36px; display: grid; place-items: center; background: #fff; border: 1px solid var(--navy-200); border-radius: 50%; color: var(--navy-500); cursor: pointer; }
+.cc-wish svg { width: 18px; height: 18px; opacity: 1; }
+.cc-wish:hover, .cc-wish.on { color: var(--rose-500); border-color: var(--rose-500); }
+.rec-item { display: flex; flex-direction: column; min-width: 0; }
+.rec-item .course-card { flex: 1; }
+.rec-item > small { margin-top: 8px; font-size: 12.5px; color: var(--teal-700); line-height: 1.8; }
+.empty-inline .ic-inline { vertical-align: middle; }
+.rm-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; padding: 14px 18px; margin-bottom: 14px; background: var(--teal-50); border: 1px solid var(--teal-100); border-radius: var(--radius-sm); }
+.rm-bar b { display: block; font-size: 14.5px; color: var(--navy-900); }
+.rm-bar small { font-size: 12.5px; color: var(--navy-600); line-height: 1.9; }
+.rm-bar .check-item { margin: 0; font-weight: 600; color: var(--navy-800); }
+
+/* رزومه: روش تکمیل و گام‌به‌گام */
+.rm-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+.rm-card { text-align: start; font: inherit; background: #fff; border: 1.5px solid var(--navy-200); border-radius: var(--radius-sm); padding: 16px; cursor: pointer; }
+.rm-card.on { border-color: var(--teal-600); background: var(--teal-50); }
+.rm-card b { font-size: 14.5px; color: var(--navy-900); margin-inline-end: 8px; }
+.rm-card small { display: block; margin-top: 8px; font-size: 12.5px; color: var(--navy-600); line-height: 1.9; }
+.rm-smart { margin-bottom: 18px; }
+.rg-top { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.rg-act { display: flex; justify-content: space-between; gap: 10px; margin: 14px 0; }
+.form-field label.check-item.rb-all, .rb-all { margin-top: 12px; }
+
+/* دعوت به چالش و کارنامه‌ی ۱۰۰۰ امتیازی */
+.ch-invite { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+.ch-invite > div { flex: 1 1 240px; }
+.ch-invite p { font-size: 13px; color: var(--navy-500); margin-top: 4px; }
+a.dash-stat { color: inherit; display: block; }
+a.dash-stat:hover { border-color: var(--teal-500); }
+.cr-top { display: grid; grid-template-columns: 1.6fr 1.2fr 1fr 1fr; gap: 16px; }
+.cr-top span { display: block; font-size: 12.5px; }
+.cr-top b { font-size: 15.5px; color: var(--navy-900); line-height: 1.8; }
+.cr-row { display: grid; grid-template-columns: 150px minmax(60px, 1fr) 92px 250px; gap: 14px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--navy-100); font-size: 13.5px; }
+.cr-row:last-child { border-bottom: 0; }
+.cr-bar { height: 10px; border-radius: 5px; background: var(--navy-200); overflow: hidden; }
+.cr-bar i { display: block; height: 100%; background: var(--amber-500); }
+.cr-row.ok .cr-bar i { background: var(--teal-600); }
+.cr-pts { color: var(--navy-600); white-space: nowrap; }
+.cr-act { display: flex; gap: 6px; justify-content: flex-end; align-items: center; }
+@media (max-width: 900px) {
+  .rm-grid { grid-template-columns: 1fr; }
+  .cr-top { grid-template-columns: 1fr 1fr; }
+  .cr-row { grid-template-columns: 1fr auto; gap: 8px 12px; }
+  .cr-bar { grid-column: 1 / -1; order: 3; }
+  .cr-act { grid-column: 1 / -1; order: 4; justify-content: flex-start; }
+}
+
+/* آزمون: زمان هر سؤال */
+.q-time { height: 5px; border-radius: 3px; background: var(--navy-100); overflow: hidden; margin-bottom: 16px; }
+.q-time i { display: block; height: 100%; width: 100%; background: var(--amber-500); }
+.eb-timer { white-space: nowrap; }
+span.qn { display: inline-grid; place-items: center; cursor: default; }
+
+/* MBTI: دو سر هر ترجیح با درصد خودش */
+.mb-row { grid-template-columns: 128px 1fr 128px; }
+.mb-side { display: flex; flex-direction: column; color: var(--navy-500); line-height: 1.6; }
+.mb-side.end { text-align: end; }
+.mb-side b { font-size: 14px; }
+.mb-side.win { color: var(--teal-800); font-weight: 700; }
+.mb-side.win b { font-size: 17px; text-decoration: underline; text-underline-offset: 5px; }
+.mb-track { display: flex; gap: 2px; background: #fff; height: 18px; border-radius: 9px; }
+.mb-track i, .mb-track i.win { background: var(--navy-200); }
+.mb-track i.win { background: var(--teal-600); }
+.mb-even { font-size: 12.5px; color: var(--navy-500); text-align: center; margin: -4px 0 10px; }
+.mbti-why { background: var(--navy-50); border-radius: var(--radius-sm); padding: 16px 18px; margin: 16px 0; font-size: 13.5px; color: var(--navy-600); line-height: 2; }
+.mbti-why ul { margin: 6px 20px; }
+.mbti-why b { color: var(--navy-800); }
+@media (max-width: 620px) { .mb-row { grid-template-columns: 84px 1fr 84px; gap: 8px; } }
+
+/* جامعه، مجله، آکادمی */
+.cm-about { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding: 26px 0 10px; }
+.cm-about b { margin-inline-start: 8px; font-size: 15px; color: var(--navy-900); }
+.cm-about .ic-inline { vertical-align: middle; }
+.cm-about p { font-size: 13.5px; color: var(--navy-600); line-height: 1.9; margin-top: 6px; }
+.cm-rule { font-size: 12.5px; margin-bottom: 16px; }
+@media (max-width: 800px) { .cm-about { grid-template-columns: 1fr; gap: 14px; } }
+.cta-acts { display: flex; gap: 10px; flex-wrap: wrap; }
+.academy-teach { margin-top: 14px; font-size: 13.5px; color: rgba(255,255,255,.85); }
+.academy-teach a { color: #fff; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.create-cta .steps-num { color: var(--navy-600); font-size: 13px; }
+#teach-cta { scroll-margin-top: 130px; }
+.te-table input, .te-table select { width: 100%; min-width: 90px; padding: 8px 10px; border: 1.5px solid var(--navy-200); border-radius: 8px; font: inherit; font-size: 13px; background: #fff; }
+.header-inner > .logo + .header-actions { margin-inline-start: auto; }
+.exam-bar .eb-q { border: 0; padding: 0; margin: 0; background: none; }
+.eb-timer { direction: rtl; unicode-bidi: isolate; }
+.rm-card { display: flex; flex-direction: column; justify-content: flex-start; }
+.rm-card .rm-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rm-card b { margin: 0; }
+.cm-about a { color: var(--teal-700); font-weight: 700; }
+#tables-ed > .panel { margin-top: 18px; }
+#rec-why { margin-bottom: 14px; }
+.ob-ring b { color: #fff; }
+table.data .chip { white-space: nowrap; }
+.status.review, .status.review:last-child { display: inline-block; padding: 3px 11px; border-bottom: 0; }

@@ -16,7 +16,7 @@
 <meta property="og:url" content="https://demo.aiolab.ir/services.html">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='4' y='4' width='40' height='40' rx='12' fill='%230d9488'/%3E%3Cpath d='M20 12v8.5L13.5 32a4 4 0 0 0 3.5 6h14a4 4 0 0 0 3.5-6L28 20.5V12' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-<link rel="stylesheet" href="assets/css/style.css?v=20261207a">
+<link rel="stylesheet" href="assets/css/style.css?v=20261217a">
 </head>
 <body data-page="services.html">
 
@@ -33,11 +33,9 @@
 <section class="section">
   <div class="container">
 
-    <!-- انتخاب نوع مشتری -->
+    <!-- ۱) شما کدام هستید؟  ۲) دسته‌ی خدمت  ۳) جزئیات و سفارش -->
+    <p class="sm-lead">اول بگویید خدمات را برای چه کسی می‌خواهید، بعد دسته را انتخاب کنید تا جزئیات همان دسته باز شود.</p>
     <div class="payer-tabs" id="payer-tabs"></div>
-
-    <!-- خلاصه آماری -->
-    <div class="stats-strip flat" id="svc-stats" style="margin-bottom:34px"></div>
 
     <!-- گروه‌های خدمات -->
     <div id="svc-groups"></div>
@@ -61,87 +59,27 @@
 <footer id="site-footer" class="site-footer"></footer>
 
 <script src="assets/js/geo.js?v=20261123b"></script>
-<script src="assets/js/data.js?v=20261123b"></script>
+<script src="assets/js/data.js?v=20261217a"></script>
 <script src="assets/js/talent-data.js?v=20261123b"></script>
 <script src="assets/js/match.js?v=20261123b"></script>
-<script src="assets/js/talent-ui.js?v=20261123b"></script>
-<script src="assets/js/i18n.js?v=20261123b"></script>
-<script src="assets/js/app.js?v=20261123b"></script>
+<script src="assets/js/talent-ui.js?v=20261217a"></script>
+<script src="assets/js/i18n.js?v=20261217a"></script>
+<script src="assets/js/app.js?v=20261217a"></script>
 <script>
-let activePayer = "all";
+let activePayer = "seeker";
 
 document.addEventListener("DOMContentLoaded", () => {
-  // اگر از لینک فوتر با #group آمده، همان گروه هدف قرار می‌گیرد
-  const hash = location.hash.slice(1);
-  const g = hash ? serviceGroup(hash) : null;
+  activePayer = { lab: "lab", company: "supplier" }[Auth.persona] || "seeker";
+  const g = serviceGroup(location.hash.slice(1));   /* لینک مستقیم: services.html#resume */
   if (g) activePayer = g.payer;
-
-  renderTabs();
-  renderStats();
-  renderGroups();
-
-  if (g) setTimeout(() => document.getElementById("g-" + g.id)?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
+  draw(g && g.id);
 });
+window.addEventListener("hashchange", () => { const g = serviceGroup(location.hash.slice(1)); if (g) { activePayer = g.payer; draw(g.id); } });
 
-function renderTabs() {
-  const tabs = [{ id: "all", short: "همه خدمات", icon: "flask" }].concat(AIO_PAYERS);
-  document.getElementById("payer-tabs").innerHTML = tabs.map(p => {
-    const n = p.id === "all" ? AIO_SERVICES.length : servicesFor(p.id).length;
-    return `<button class="payer-tab ${p.id === activePayer ? "on" : ""}" onclick="setPayer('${p.id}')">
-      ${ICONS[p.icon] || ICONS.flask}
-      <span>${p.short || p.name}</span>
-      <span class="cnt">(${fa(n)})</span>
-    </button>`;
-  }).join("");
-}
-
-function setPayer(id) {
-  activePayer = id;
-  renderTabs(); renderStats(); renderGroups();
-  document.getElementById("svc-groups").scrollIntoView({ behavior: "smooth", block: "start" });
-}
-
-function visibleServices() {
-  return activePayer === "all" ? AIO_SERVICES : servicesFor(activePayer);
-}
-
-function renderStats() {
-  const list = visibleServices();
-  const priced = list.filter(s => s.price);
-  const min = priced.length ? Math.min(...priced.map(s => s.price)) : 0;
-  const free = list.filter(s => s.price === 0).length;
-  const items = [
-    { ic: "briefcase", n: fa(list.length), t: "خدمت قابل ارائه" },
-    { ic: "chart",     n: fa(new Set(list.map(s => s.group)).size), t: "جریان درآمدی" },
-    { ic: "shield",    n: free ? fa(free) : "—", t: "خدمت رایگان" },
-    { ic: "clock",     n: priced.length ? priceShort({ price: min }) : "—", t: "شروع قیمت از" }
-  ];
-  const tint = [["#ccfbf1","#0f766e"],["#e0f2fe","#0369a1"],["#ede9fe","#6d28d9"],["#fef3c7","#92400e"]];
-  document.getElementById("svc-stats").innerHTML = items.map((s, i) => `
-    <div class="stat-card">
-      <div class="ic" style="background:${tint[i][0]};color:${tint[i][1]}">${ICONS[s.ic]}</div>
-      <div><b>${s.n}</b><span>${s.t}</span></div>
-    </div>`).join("");
-}
-
-function renderGroups() {
-  const groups = AIO_SERVICE_GROUPS.filter(g => activePayer === "all" || g.payer === activePayer);
-  document.getElementById("svc-groups").innerHTML = groups.map(g => {
-    const list = servicesOf(g.id);
-    if (!list.length) return "";
-    const p = payerMeta(g.payer);
-    return `
-      <div class="svc-group" id="g-${g.id}">
-        <div class="svc-group-head">
-          <span class="gh-ic" style="background:${g.bg};color:${g.color}">${ICONS[g.icon] || ICONS.flask}</span>
-          <div>
-            <h2>${g.name} <span class="chip sm">${p ? p.name : ""}</span></h2>
-            <p>${g.desc}</p>
-          </div>
-        </div>
-        <div class="svc-grid">${list.map(s => serviceCardHTML(s)).join("")}</div>
-      </div>`;
-  }).join("");
+function draw(open) {
+  document.getElementById("payer-tabs").innerHTML = AIO_PAYERS.map(p => `<button class="payer-tab ${p.id === activePayer ? "on" : ""}" onclick="activePayer='${p.id}';draw()">
+      ${ICONS[p.icon] || ICONS.flask}<span>${p.short || p.name}</span></button>`).join("");
+  serviceMenu(document.getElementById("svc-groups"), groupsFor(activePayer), open);
 }
 </script>
 </body>

@@ -16,7 +16,7 @@
 <meta property="og:url" content="https://demo.aiolab.ir/courses.html">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='4' y='4' width='40' height='40' rx='12' fill='%230d9488'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-<link rel="stylesheet" href="assets/css/style.css?v=20261207a">
+<link rel="stylesheet" href="assets/css/style.css?v=20261217a">
 </head>
 <body data-page="courses.html">
 
@@ -34,6 +34,7 @@
       <button class="btn btn-primary" type="submit">جستجو</button>
     </form>
     <div class="academy-trend"><span>پرجستجو:</span><span id="trend-skills"></span></div>
+    <p class="academy-teach">مدرس یا آموزشگاه هستید؟ <a href="#teach-cta">دوره‌ی خود را اینجا منتشر کنید</a></p>
     <div class="stats-strip flat" id="acad-stats"></div>
   </div>
 </section>
@@ -154,10 +155,11 @@
       </div>
     </div>
     <div class="instr-grid" id="instr-grid"></div>
-    <div class="create-cta">
+    <div class="create-cta" id="teach-cta">
       <span class="cc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg></span>
-      <div class="cc-txt"><b>آموزشگاه یا مدرس هستید؟</b><span>دوره‌تان را در پنج گام بسازید؛ آیولب بازبینی و منتشر می‌کند و سهم شما ماهانه تسویه می‌شود.</span></div>
-      <a class="btn btn-primary" href="course-builder.html">+ ساخت دوره جدید</a>
+      <div class="cc-txt"><b>این دوره‌ها را چه کسی تعریف می‌کند؟</b><span>مدرسان، آموزشگاه‌ها و مراکز آموزشی عضو آیولب، از «پنل آموزش» خودشان:</span>
+        <ol class="steps-num row"><li>ثبت‌نام با نوع «آموزش»</li><li>تکمیل پروفایل و مجوزها</li><li>ساخت دوره و تعیین نوبت و قیمت</li><li>بازبینی آیولب و انتشار در همین صفحه</li></ol></div>
+      <a class="btn btn-primary" id="teach-btn" href="register.html?role=teacher">تدریس در آیولب</a>
     </div>
   </div>
 </section>
@@ -255,12 +257,12 @@
 <footer id="site-footer" class="site-footer"></footer>
 
 <script src="assets/js/geo.js?v=20261123b"></script>
-<script src="assets/js/data.js?v=20261123b"></script>
+<script src="assets/js/data.js?v=20261217a"></script>
 <script src="assets/js/talent-data.js?v=20261123b"></script>
 <script src="assets/js/match.js?v=20261123b"></script>
-<script src="assets/js/talent-ui.js?v=20261123b"></script>
-<script src="assets/js/i18n.js?v=20261123b"></script>
-<script src="assets/js/app.js?v=20261123b"></script>
+<script src="assets/js/talent-ui.js?v=20261217a"></script>
+<script src="assets/js/i18n.js?v=20261217a"></script>
+<script src="assets/js/app.js?v=20261217a"></script>
 <script src="assets/js/academy-extra.js?v=20261207a"></script>
 <script>
 function checks(containerId, name, values, labels) {
@@ -271,6 +273,7 @@ const getChecked = name => [...document.querySelectorAll(`input[name="${name}"]:
 const getRadio = name => (document.querySelector(`input[name="${name}"]:checked`) || {}).value || "";
 
 document.addEventListener("DOMContentLoaded", () => {
+  if (Auth.persona === "teacher") { const b = document.getElementById("teach-btn"); b.href = "course-builder.html"; b.textContent = "ساخت دوره جدید"; }
   /* آمار هیرو */
   const totalStudents = AIO_COURSES.reduce((s, c) => s + c.students, 0);
   const stats = [

@@ -16,7 +16,7 @@
 <meta property="og:url" content="https://demo.aiolab.ir/register.html">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='4' y='4' width='40' height='40' rx='12' fill='%230d9488'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-<link rel="stylesheet" href="assets/css/style.css?v=20261207a">
+<link rel="stylesheet" href="assets/css/style.css?v=20261217a">
 </head>
 <body data-page="register.html">
 
@@ -29,16 +29,16 @@
       <p class="sub">در کمتر از یک دقیقه عضو آیولب شوید</p>
 
       <div class="demo-note">
-        <b>حالت دمو:</b> اطلاعات شما جایی ذخیره نمی‌شود؛ فقط برای نمایش پروتوتایپ است.
+        <b>حالت دمو:</b> اطلاعات فقط در همین مرورگر می‌ماند و به سروری فرستاده نمی‌شود.
       </div>
 
       <div class="role-switch four">
         <button type="button" id="rb-seeker" class="active" onclick="setRole('seeker')">کارجو</button>
         <button type="button" id="rb-lab" onclick="setRole('lab')">آزمایشگاه</button>
         <button type="button" id="rb-company" onclick="setRole('company')">شرکت</button>
-        <button type="button" id="rb-teacher" onclick="setRole('teacher')">آموزشگاه</button>
+        <button type="button" id="rb-teacher" onclick="setRole('teacher')">آموزش</button>
       </div>
-      <div class="role-hint" id="role-hint">پرسنل آزمایشگاه که سابقه کاری دارد و دنبال موقعیت جدید است.</div>
+      <div class="role-hint" id="role-hint"></div>
 
       <div class="form-field" id="f-name">
         <label id="name-label">نام و نام خانوادگی</label>
@@ -52,6 +52,11 @@
           <label><input type="radio" name="stage" value="pro" checked onchange="setStage()"> سابقه کار دارم</label>
           <label><input type="radio" name="stage" value="student" onchange="setStage()"> دانشجو / تازه‌کار هستم</label>
         </div>
+      </div>
+      <!-- عنوان شغلی: رزومه، آگهی‌ها و دوره‌های پیشنهادی از همین‌جا شروع می‌شود -->
+      <div class="form-field" id="f-role">
+        <label for="job-role">عنوان شغلی شما <small class="muted">(اختیاری)</small></label>
+        <select id="job-role"></select>
       </div>
       <!-- ویژه داوطلب (کارجوی تازه‌کار) -->
       <div class="form-field" id="f-vol" style="display:none">
@@ -99,6 +104,7 @@
 
       <button class="btn btn-primary btn-block btn-lg" type="submit">ثبت‌نام</button>
       <div class="alt-link">قبلاً ثبت‌نام کرده‌اید؟ <a href="login.html">وارد شوید</a></div>
+      <a class="expo-link" href="products.html"><span class="ic-inline" id="expo-ic"></span><span><b>نمایشگاه دائمی تجهیزات پزشکی</b><small>فقط می‌خواهید دستگاه‌ها و محصولات را ببینید؟ بدون ثبت‌نام وارد شوید.</small></span></a>
     </form>
   </div>
 
@@ -118,17 +124,17 @@
 <footer id="site-footer" class="site-footer"></footer>
 
 <script src="assets/js/geo.js?v=20261123b"></script>
-<script src="assets/js/data.js?v=20261123b"></script>
+<script src="assets/js/data.js?v=20261217a"></script>
 <script src="assets/js/talent-data.js?v=20261123b"></script>
 <script src="assets/js/match.js?v=20261123b"></script>
-<script src="assets/js/talent-ui.js?v=20261123b"></script>
-<script src="assets/js/i18n.js?v=20261123b"></script>
-<script src="assets/js/app.js?v=20261123b"></script>
+<script src="assets/js/talent-ui.js?v=20261217a"></script>
+<script src="assets/js/i18n.js?v=20261217a"></script>
+<script src="assets/js/app.js?v=20261217a"></script>
 <script>
 let role = "seeker";
 const HINTS = {
-  seeker: "پرسنل آزمایشگاه که سابقه کاری دارد و دنبال موقعیت جدید است.",
-  student: "دانشجو، تازه‌فارغ‌التحصیل یا کسی که می‌خواهد تازه وارد بازار کار آزمایشگاه شود. مسیر شما با کارآموزی، آزمون مهارت و خودارزیابی شروع می‌شود.",
+  seeker: "برای همه‌ی کسانی که در آزمایشگاه کار می‌کنند یا می‌خواهند کار کنند؛ از دانشجو و تازه‌کار تا مسئول فنی. وضعیت خود را پایین‌تر مشخص کنید.",
+  student: "اولین تجربه‌ی کاری شماست؟ مسیر شما با کارآموزی، خودارزیابی و آزمون مهارت شروع می‌شود و نبود سابقه مانع ثبت رزومه نیست.",
   lab: "آزمایشگاه، بیمارستان یا مرکز پژوهشی: آگهی استخدام، بانک رزومه، یافتن محصول و تعمیرکار، و آموزش پرسنل.",
   company: "شرکت تولیدی، وارداتی، پخش یا خدماتی (تعمیر): معرفی شرکت و محصولات به آزمایشگاه‌ها، استخدام، تبلیغات و اسپانسری.",
   teacher: "مدرس یا آموزشگاه: ساخت دوره‌ی ویدئویی، متنی و اسلاید، برگزاری کلاس حضوری یا آنلاین، آزمون و گواهی.",
@@ -150,11 +156,15 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("center-type").innerHTML = Tax.list("labTypes").map(t => `<option value="${t.id}">${t.name}</option>`).join("");
   document.getElementById("ctype-pick").innerHTML = Tax.list("companyTypes").map(t =>
     `<button type="button" class="cp" data-v="${t.id}" title="${t.desc || ""}" onclick="this.classList.toggle('on')">${t.name}</button>`).join("");
+  document.getElementById("job-role").innerHTML = `<option value="">بعداً در رزومه مشخص می‌کنم</option>` +
+    AIO_ROLES.filter(x => x.id !== "intern").map(x => `<option value="${x.id}">${x.name}</option>`).join("");
+  if (/^09\d{9}$/.test(qs("phone") || "")) document.getElementById("phone").value = qs("phone");
   const q = qs("role");
   if (q === "volunteer") document.querySelector('input[name=stage][value=student]').checked = true;
   setRole(ROLE_ALIAS[q] || (NAMES[q] ? q : "seeker"));
 });
 
+document.addEventListener("DOMContentLoaded", () => document.getElementById("expo-ic").innerHTML = ICONS.machine);
 const stage = () => document.querySelector("input[name=stage]:checked").value;
 const acct = () => document.querySelector("input[name=acct]:checked").value;
 function setStage() { setRole("seeker"); }
@@ -169,6 +179,7 @@ function setRole(r) {
   document.getElementById("name").placeholder = ph;
   const show = (id, on) => document.getElementById(id).style.display = on ? "block" : "none";
   show("f-stage", r === "seeker");
+  show("f-role", r === "seeker" && stage() === "pro");
   show("f-vol", r === "seeker" && stage() === "student");
   show("f-field", r === "lab");
   show("f-ctype", r === "company");
@@ -178,14 +189,22 @@ function setRole(r) {
 function doRegister(e) {
   e.preventDefault();
   const name = document.getElementById("name").value.trim() || "کاربر آیولب";
+  const phone = document.getElementById("phone").value.trim().replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+  if (!/^09\d{9}$/.test(phone)) { toast("شماره موبایل باید ۱۱ رقم و با ۰۹ شروع شود"); document.getElementById("phone").focus(); return; }
+  if (role === "company" && !document.querySelector("#ctype-pick .cp.on")) { toast("نوع شرکت را انتخاب کنید (یک یا چند مورد)"); return; }
+  /* دمو: حساب در همین مرورگر ثبت می‌شود تا ورود بعدی با همین شماره کار کند (رمز ذخیره نمی‌شود) */
+  const remember = org => Store.set("accounts", [...Store.get("accounts", []).filter(a => a.id !== phone), { id: phone, user: Auth.user, org }]);
   if (role === "seeker") {
-    const st = stage();
-    Auth.login(name, st === "student" ? "volunteer" : "seeker", { stage: st });
+    const st = stage(), jr = document.getElementById("job-role").value;
+    /* حساب تازه با داشبورد خالی شروع می‌شود */
+    ["resume", "orders", "applications", "saved_jobs", "exam_results", "otw", "otw_ad", "certs", "courses", "wishlist", "mbti", "assess", "alerts", "ch_answers", "career_target"].forEach(k => localStorage.removeItem("aio_" + k));
+    Auth.login(name, st === "student" ? "volunteer" : "seeker", { stage: st, registered: true });
+    Store.set("resume_seed", { phone, provinceId: document.getElementById("prov").value, targetRoles: st === "student" ? ["intern"] : jr ? [jr] : [] });
+    remember();
     if (st === "student") Store.set("volunteer_status", document.getElementById("vol-status").value);
     location.href = "dashboard.html";
   } else if (role === "lab" || role === "company") {
     const types = [...document.querySelectorAll("#ctype-pick .cp.on")].map(b => b.dataset.v);
-    if (role === "company" && !types.length) { toast("نوع شرکت را انتخاب کنید (یک یا چند مورد)"); return; }
     Auth.login(name, "employer", { org: role });
     /* دمو: حساب تازه به سازمان نمونه‌ی هم‌نوع وصل می‌شود تا پنل خالی نباشد؛ نوع انتخابی روی همان ذخیره می‌شود */
     const id = role === "company" ? 5 : 1;
@@ -194,9 +213,11 @@ function doRegister(e) {
     if (role === "company") cur.companyTypes = types; else cur.labType = document.getElementById("center-type").value;
     cur.orgType = role;
     Store.set("org_" + id, cur);
+    remember(id);
     location.href = "employer.html#" + (role === "company" ? "orgprofile" : "addlab");
   } else {
     Auth.login(name, "teacher", { acct: acct() });
+    remember();
     location.href = "teach.html";
   }
 }

@@ -16,7 +16,7 @@
 <meta property="og:url" content="https://demo.aiolab.ir/dashboard.html">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='4' y='4' width='40' height='40' rx='12' fill='%230d9488'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-<link rel="stylesheet" href="assets/css/style.css?v=20261207a">
+<link rel="stylesheet" href="assets/css/style.css?v=20261217a">
 <style>body{background:var(--navy-50)}</style>
 </head>
 <body data-page="dashboard.html">
@@ -76,12 +76,9 @@
         <div class="bar"><i id="pw-bar" style="width:0%"></i></div>
         <small>هرچه رزومه‌ی آیتمی‌تان کامل‌تر باشد (سوابق با تاریخ، مهارت با سطح، مدارک و زبان)، در جستجوی کارفرمایان و تطبیق هوشمند بالاتر دیده می‌شوید.</small>
       </div>
-      <div class="dash-cards">
-        <div class="dash-stat"><b>۴</b><span>درخواست ارسال‌شده</span></div>
-        <div class="dash-stat"><b>۱</b><span>دعوت به مصاحبه</span></div>
-        <div class="dash-stat"><b>۲۸</b><span>بازدید پروفایل (۳۰ روز)</span> <span class="trend">▲ ۱۲٪</span></div>
-        <div class="dash-stat"><b>۳</b><span>آگهی ذخیره‌شده</span></div>
+      <div class="dash-cards" id="ov-stats">
       </div>
+      <div id="ch-invite"></div>
       <h2 style="font-size:17px;margin:8px 0 14px">فرصت‌های پیشنهادی برای شما <span class="chip teal">تطبیق هوشمند</span></h2>
       <div class="job-grid" id="suggested"></div>
     </section>
@@ -90,6 +87,7 @@
     <section id="sec-resume">
       <h1 class="dash-title">رزومه حرفه‌ای من</h1>
       <p class="dash-sub">رزومه‌ی آیولب آیتمی است: به‌جای نوشتن متن، از فهرست‌های استاندارد انتخاب کنید تا کارفرمایان دقیق پیدایتان کنند و موتور تطبیق، پوزیشن‌های مناسب را به شما پیشنهاد دهد.</p>
+      <div id="resume-modes"></div>
       <div id="resume-builder"></div>
     </section>
 
@@ -103,8 +101,9 @@
     <!-- ===== چالش‌های علمی من ===== -->
     <section id="sec-challenges">
       <h1 class="dash-title">چالش‌های علمی من</h1>
-      <p class="dash-sub">سؤال هفتگی و ماهانه؛ سه پاسخ برتر با نام و پروفایل روی سایت نمایش داده می‌شود. <a href="challenges.html">چالش‌های باز</a></p>
-      <div id="my-challenges"></div>
+      <p class="dash-sub">سؤال هفتگی و ماهانه؛ سه پاسخ برتر با نام و پروفایل روی سایت نمایش داده می‌شود. شرکت برای همه‌ی اعضا آزاد است.</p>
+      <div class="panel"><h2>شرکت‌های من</h2><div id="my-challenges"></div></div>
+      <div class="panel"><h2>چالش‌های باز</h2><div id="open-challenges"></div></div>
     </section>
 
     <!-- ===== پیشنهادهای شغلی (تطبیق) ===== -->
@@ -117,6 +116,7 @@
     <!-- ===== Applications ===== -->
     <section id="sec-applications">
       <h1 class="dash-title">درخواست‌های من</h1>
+      <p class="dash-sub">هر آگهی استخدامی که برایش «ارسال درخواست همکاری» بزنید، همین‌جا با وضعیتش ثبت می‌شود.</p>
       <div class="table-wrap">
         <table class="data">
           <thead><tr><th>موقعیت شغلی</th><th>کارفرما</th><th>تاریخ ارسال</th><th>وضعیت</th></tr></thead>
@@ -171,18 +171,18 @@
         <div id="my-courses"></div>
       </div>
       <div class="panel">
+        <h2>پیشنهاد آکادمی برای شما</h2>
+        <p id="rec-why"></p>
+        <div class="course-grid" id="rec-courses"></div>
+        <a class="btn btn-outline" href="courses.html" style="margin-top:14px">مشاهده همه دوره‌ها</a>
+      </div>
+      <div class="panel">
         <h2>علاقه‌مندی‌ها</h2>
         <div class="course-grid" id="my-wishlist"></div>
       </div>
-      <div class="panel">
-        <div class="syllabus-head"><div><h2>دوره‌های ساخته‌شده من</h2><p>مدرس هستید؟ دوره‌تان را در آکادمی منتشر کنید</p></div>
-          <a class="btn btn-sm btn-outline" href="course-builder.html">+ ساخت دوره جدید</a></div>
+      <div class="panel" id="created-panel" hidden>
+        <div class="syllabus-head"><div><h2>دوره‌های ساخته‌شده من</h2></div></div>
         <div id="my-created"></div>
-      </div>
-      <div class="panel">
-        <h2>پیشنهاد آکادمی برای شما <span class="chip teal">بر اساس پروفایل و خودارزیابی</span></h2>
-        <div class="course-grid" id="rec-courses"></div>
-        <a class="btn btn-outline" href="courses.html" style="margin-top:14px">مشاهده همه دوره‌ها</a>
       </div>
     </section>
 
@@ -209,46 +209,22 @@
 
     <!-- ===== Saved ===== -->
     <section id="sec-saved">
-      <h1 class="dash-title">آگهی‌های ذخیره‌شده</h1>
+      <h1 class="dash-title">آگهی‌های استخدام ذخیره‌شده</h1>
+      <p class="dash-sub">آگهی‌های استخدام آزمایشگاه‌ها و شرکت‌ها که نشان کرده‌اید. آگهی خودتان («آماده به کار») جداست و در بخش <a href="#otwad" onclick="showSec('otwad');return false">آگهی آماده به کار</a> دیده می‌شود.</p>
       <div class="job-grid" id="saved-jobs"></div>
     </section>
 
     <!-- ===== Career path ===== -->
     <section id="sec-career">
       <h1 class="dash-title">مسیر ارتقاء شغلی</h1>
-      <div class="panel">
-        <h2>شغل هدف: سوپروایزر آزمایشگاه </h2>
-        <p>بر اساس تحلیل پروفایل شما، برای رسیدن به شغل هدف این موارد پیشنهاد می‌شود:</p>
-        <div style="margin-top:18px;display:flex;flex-direction:column;gap:12px">
-          <div style="display:flex;gap:12px;align-items:center;background:var(--teal-50);border-radius:10px;padding:14px 16px">
-            <span class="ic-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-3.5 8-10V5l-8-3-8 3v7c0 6.5 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span>
-            <div style="flex:1"><b style="font-size:14px">مهارت کنترل کیفیت — دارید</b><div style="font-size:12.5px;color:var(--navy-500)">پوشش کامل با سوابق فعلی</div></div>
-          </div>
-          <div style="display:flex;gap:12px;align-items:center;background:var(--amber-100);border-radius:10px;padding:14px 16px">
-            <span class="ic-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg></span>
-            <div style="flex:1"><b style="font-size:14px">دوره «مدیریت آزمایشگاه» — پیشنهادی</b><div style="font-size:12.5px;color:var(--navy-500)">۱۶ ساعت · دارای گواهی</div></div>
-            <a href="course.html?id=8" class="btn btn-sm btn-outline">مشاهده دوره</a>
-          </div>
-          <div style="display:flex;gap:12px;align-items:center;background:var(--sky-100);border-radius:10px;padding:14px 16px">
-            <span class="ic-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg></span>
-            <div style="flex:1"><b style="font-size:14px">آزمون مهارت QC — پیشنهادی</b><div style="font-size:12.5px;color:var(--navy-500)">دریافت نشان تخصصی برای پروفایل</div></div>
-            <a href="exam.html?id=2" class="btn btn-sm btn-outline">شرکت در آزمون</a>
-          </div>
-          <div style="display:flex;gap:12px;align-items:center;background:var(--violet-100);border-radius:10px;padding:14px 16px">
-            <span class="ic-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></span>
-            <div style="flex:1"><b style="font-size:14px">۱ سال تجربه سرپرستی — در انتظار</b><div style="font-size:12.5px;color:var(--navy-500)">میانگین فاصله شما تا شغل هدف: ~۱۸ ماه</div></div>
-          </div>
-        </div>
-      </div>
+      <p class="dash-sub">از روی عنوان شغلی رزومه‌ی شما ساخته می‌شود. هر بخش بارم مشخصی از ۱۰۰۰ امتیاز دارد و با نمره‌ی آزمون همان بخش پر می‌شود.</p>
+      <div id="career-box"></div>
     </section>
 
     <!-- ===== خدمات ویژه کارجو (R13, R14, R15..R20) ===== -->
     <section id="sec-services">
       <h1 class="dash-title">خدمات ویژه من</h1>
-      <div class="panel" style="margin-bottom:18px">
-        <p>خدماتی که شانس استخدام شما را بالا می‌برند: از رزومه هوشمند و آزمون گواهی‌دار
-           تا مصاحبه تخصصی و مشاوره مسیر شغلی.</p>
-      </div>
+      <p class="dash-sub">اول دسته‌ی خدمت را انتخاب کنید تا جزئیات، قیمت و مراحل بعد از سفارش آن را ببینید.</p>
       <div id="seeker-services"></div>
     </section>
 
@@ -284,14 +260,15 @@
 <footer id="site-footer" class="site-footer"></footer>
 
 <script src="assets/js/geo.js?v=20261123b"></script>
-<script src="assets/js/data.js?v=20261123b"></script>
+<script src="assets/js/data.js?v=20261217a"></script>
 <script src="assets/js/talent-data.js?v=20261123b"></script>
 <script src="assets/js/match.js?v=20261123b"></script>
-<script src="assets/js/talent-ui.js?v=20261123b"></script>
-<script src="assets/js/i18n.js?v=20261123b"></script>
-<script src="assets/js/app.js?v=20261123b"></script>
-<script src="assets/js/challenges.js?v=20261123b"></script>
-<script src="assets/js/resume-builder.js?v=20261123b"></script>
+<script src="assets/js/talent-ui.js?v=20261217a"></script>
+<script src="assets/js/i18n.js?v=20261217a"></script>
+<script src="assets/js/app.js?v=20261217a"></script>
+<script src="assets/js/career.js?v=20261217a"></script>
+<script src="assets/js/challenges.js?v=20261217a"></script>
+<script src="assets/js/resume-builder.js?v=20261217a"></script>
 <script>
 const NAV_ITEMS = [
   ["overview", "پیشخوان", "home"],
@@ -303,22 +280,14 @@ const NAV_ITEMS = [
   ["courses", "دوره‌های من", "grad"],
   ["certs", "گواهی و خودارزیابی", "shield"],
   ["challenges", "چالش‌های علمی من", "trophy"],
-  ["saved", "آگهی‌های ذخیره‌شده", "bookmark"],
+  ["saved", "آگهی‌های استخدام ذخیره‌شده", "bookmark"],
   ["career", "مسیر ارتقاء شغلی", "path"],
   ["services", "خدمات ویژه من", "briefcase"],
   ["subscription", "اشتراک من", "shield"],
   ["orders", "سفارش‌های من", "bookmark"],
   ["notifications", "اعلان‌ها", "bell"]
 ];
-/* رزومه‌ی ساخت‌یافته (دمو: حافظه‌ی مرورگر؛ نسخه‌ی اصلی: سرور) — بار اول با نمونه‌ی «علی رضایی» پر می‌شود */
-function loadResume() {
-  const saved = Store.get("resume", null);
-  if (saved) return saved;
-  const s = JSON.parse(JSON.stringify(AIO_CANDIDATES[0]));
-  delete s.id; delete s.certs; delete s.updated;
-  s.name = (Auth.user || {}).name || s.name;
-  return s;
-}
+const loadResume = MyResume.get;
 
 document.addEventListener("DOMContentLoaded", () => {
   const u = requireLogin();
@@ -335,39 +304,133 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   nav.querySelector("button").innerHTML = ICONS.logout + " خروج از حساب";
 
-  if (location.hash) showSec(location.hash.slice(1));
-
-  ResumeBuilder.mount(document.getElementById("resume-builder"), {
+  const RB = ResumeBuilder.mount(document.getElementById("resume-builder"), {
     load: loadResume,
     save: r => Store.set("resume", r),
-    onSaved: () => { toast("رزومه ذخیره شد ✓ پیشنهادهای شغلی به‌روز شد"); renderMatches(); }
+    onSaved: () => { toast("رزومه ذخیره شد ✓ آگهی‌ها، دوره‌ها و مسیر شغلی شما به‌روز شد"); refreshAll(); }
   });
+  window.RB = RB;
   renderMatches();
-  document.getElementById("apps-body").innerHTML = AIO_MY_APPLICATIONS.map(a => `
-    <tr><td><b>${a.job}</b></td><td>${a.lab}</td><td>${a.date}</td><td><span class="status ${a.status}">${a.statusText}</span></td></tr>`).join("");
-  document.getElementById("saved-jobs").innerHTML = AIO_JOBS.slice(0, 3).map(jobCardHTML).join("");
-
+  renderApps(); renderSaved(); renderCareer(); renderResumeModes();
   renderOTW();
   initOnboard();
   renderOtwAd();
-  if (typeof ChallengeMine !== "undefined") ChallengeMine.mount(document.getElementById("my-challenges"));
+  ChallengeMine.mount(document.getElementById("my-challenges"));
+  renderChallengeInvite();
   initAlerts();
   initCerts();
   initSeekerServices();
   renderMyCourses();
 
-  document.getElementById("notifs").innerHTML = [
+  document.getElementById("notifs").innerHTML = (MyResume.isSample() ? [
     [ICONS.star, "شما به مصاحبه «کارشناس هماتولوژی» در آزمایشگاه نور دعوت شدید.", "۲ ساعت پیش"],
     [ICONS.briefcase, "۳ آگهی جدید مطابق با پروفایل شما منتشر شد.", "دیروز"],
     [ICONS.search, "آزمایشگاه دانش مشهد رزومه شما را مشاهده کرد.", "۲ روز پیش"],
     [ICONS.doc, "دوره پیشنهادی: کنترل کیفیت در آزمایشگاه بالینی", "۴ روز پیش"],
     [ICONS.settings, "پروفایل خود را کامل کنید تا در جستجوها بالاتر بیایید.", "۱ هفته پیش"]
-  ].map(([ic, txt, t]) => `
+  ] : [[ICONS.settings, "به آیولب خوش آمدید. رزومه‌ی خود را کامل کنید تا آگهی‌ها، دوره‌ها و مسیر شغلی متناسب با شما ساخته شود.", "امروز"]]).map(([ic, txt, t]) => `
     <div style="display:flex;gap:14px;align-items:flex-start;padding:14px 22px;border-bottom:1px solid var(--navy-100)">
       <span class="ic-inline">${ic}</span>
       <div style="flex:1"><div style="font-size:14px;color:var(--navy-800)">${txt}</div><div style="font-size:12px;color:var(--navy-400);margin-top:3px">${t}</div></div>
     </div>`).join("");
+  if (location.hash) openHash(location.hash.slice(1));
 });
+
+/* #resume-guided و #resume-smart: بخش رزومه با روش انتخاب‌شده باز می‌شود */
+function openHash(h) {
+  const m = /^resume-(guided|smart)$/.exec(h || "");
+  if (m) setResumeMode(m[1]);
+  showSec(m ? "resume" : h);
+}
+window.addEventListener("hashchange", () => openHash(location.hash.slice(1)));
+function refreshAll() { renderMatches(); renderCareer(); renderMyCourses(); renderOtwAd(); initOnboard(); }
+
+/* ---------- روش تکمیل رزومه: دستی، گام‌به‌گام (رایگان)، هوشمند ---------- */
+const RESUME_MODES = [
+  ["manual", "خودم پر می‌کنم", "رایگان", "همه‌ی بخش‌ها یک‌جا باز است؛ مناسب کسی که می‌داند چه می‌خواهد بنویسد یا فقط یک مورد را اصلاح می‌کند."],
+  ["guided", "رزومه‌ساز سایت", "رایگان", "بخش‌به‌بخش جلو می‌رود، چیزی جا نمی‌ماند و در پایان نسخه‌ی آماده‌ی چاپ می‌گیرید."],
+  ["smart", "رزومه‌ساز هوشمند", "", "دستیار هوشمند متن را بازنویسی می‌کند و مهارت‌های جاافتاده را بر اساس آگهی‌های بازار پیشنهاد می‌دهد."]
+];
+function setResumeMode(m) {
+  Store.set("resume_mode", m); renderResumeModes();
+}
+function renderResumeModes() {
+  const cur = Store.get("resume_mode", "manual"), s = service("R13");
+  document.getElementById("resume-modes").innerHTML = `
+    <div class="rm-grid" role="radiogroup" aria-label="روش تکمیل رزومه">${RESUME_MODES.map(([id, t, p, d]) => `
+      <button type="button" class="rm-card ${cur === id ? "on" : ""}" role="radio" aria-checked="${cur === id}" onclick="setResumeMode('${id}')">
+        <span class="rm-h"><b>${t}</b> <span class="chip ${p ? "teal" : "amber"}">${p || priceShort(s)}</span></span><small>${d}</small></button>`).join("")}</div>
+    ${cur === "smart" ? `<div class="panel rm-smart"><h2>${s.title}</h2>
+      <p>اول رزومه را پایین همین صفحه کامل و ذخیره کنید؛ بعد سفارش دهید.</p>
+      <ol class="steps-num">${s.how.map(x => `<li>${x}</li>`).join("")}</ol>
+      ${MyOrders.has("R13", s.title) ? `<span class="chip amber">سفارش ثبت شده — در انتظار پرداخت</span> <a href="#orders" onclick="showSec('orders');return false">سفارش‌های من</a>`
+        : `<button type="button" class="btn btn-primary" onclick="orderService('R13');renderResumeModes()">سفارش رزومه‌ساز هوشمند — ${priceText(s)}</button>`}</div>` : ""}`;
+  if (window.RB) RB.setGuided(cur === "guided");
+}
+
+/* ---------- درخواست‌ها، آگهی‌های ذخیره‌شده، آمار ---------- */
+const myApps = () => [...MyApps.all(), ...(MyResume.isSample() ? AIO_MY_APPLICATIONS : [])];
+function renderApps() {
+  const list = myApps();
+  document.getElementById("apps-body").innerHTML = list.length ? list.map(a => `
+    <tr><td><b>${a.jobId ? `<a href="job.html?id=${+a.jobId}">${TUI.e(a.job)}</a>` : TUI.e(a.job)}</b></td><td>${TUI.e(a.lab)}</td><td>${a.date}</td><td><span class="status ${a.status}">${a.statusText}</span></td></tr>`).join("")
+    : `<tr><td colspan="4"><div class="empty-inline">هنوز درخواستی نفرستاده‌اید. <a href="jobs.html">فرصت‌های شغلی متناسب با رزومه‌ی شما</a></div></td></tr>`;
+  renderStats();
+}
+function renderSaved() {
+  const list = MySaved.all().map(id => AIO_JOBS.find(j => +j.id === id)).filter(Boolean);
+  document.getElementById("saved-jobs").innerHTML = list.length ? list.map(jobCardHTML).join("")
+    : `<div class="empty-inline" style="grid-column:1/-1">هنوز آگهی‌ای ذخیره نکرده‌اید. روی هر آگهی استخدام، نشان <span class="ic-inline">${ICONS.bookmark}</span> یا دکمه‌ی «ذخیره آگهی» را بزنید تا اینجا بیاید. <a href="jobs.html">دیدن آگهی‌ها</a></div>`;
+  renderStats();
+}
+function renderStats() {
+  const apps = myApps();
+  document.getElementById("ov-stats").innerHTML = [
+    [apps.length, "درخواست ارسال‌شده", "applications"], [apps.filter(a => a.status === "interview").length, "دعوت به مصاحبه", "applications"],
+    [MyCourses.all().length, "دوره‌ی در حال یادگیری", "courses"], [MySaved.all().length, "آگهی ذخیره‌شده", "saved"]
+  ].map(([n, t, sec]) => `<a class="dash-stat" href="#${sec}" onclick="showSec('${sec}');return false"><b>${fa(n)}</b><span>${t}</span></a>`).join("");
+}
+
+/* ---------- دعوت به چالش علمی ---------- */
+function renderChallengeInvite() {
+  const open = challenges().filter(c => c.status === "open"), mine = CH.entries();
+  const row = c => `<div class="order-item"><span class="oi-code">${CH_PERIODS[c.period]}</span>
+      <div class="oi-body"><b>${TUI.e(c.title)}</b><small>جایزه: ${TUI.e(c.prize)} · ورودیه ${fa(c.fee)} تومان · مهلت ${TUI.e(c.deadline)}</small></div>
+      <a class="btn btn-sm btn-primary" href="challenges.html#ch-${c.id}">${mine[c.id] ? "مشاهده" : "شرکت در چالش"}</a></div>`;
+  document.getElementById("open-challenges").innerHTML = open.length ? open.map(row).join("") : `<div class="empty-inline">الان چالش بازی نیست.</div>`;
+  const c = open.find(x => !mine[x.id]);
+  document.getElementById("ch-invite").innerHTML = c ? `<div class="panel ch-invite"><span class="ic-inline">${ICONS.trophy}</span>
+      <div><b>چالش علمی ${CH_PERIODS[c.period]}: ${TUI.e(c.title)}</b><p>به یک سؤال تخصصی پاسخ دهید؛ سه پاسخ برتر جایزه می‌گیرند و با نام و پروفایل روی سایت دیده می‌شوند.</p></div>
+      <a class="btn btn-sm btn-primary" href="challenges.html#ch-${c.id}">شرکت در چالش</a></div>` : "";
+}
+
+/* ---------- مسیر ارتقاء شغلی: کارنامه‌ی ۱۰۰۰ امتیازی ---------- */
+function renderCareer() {
+  const r = loadResume(), box = document.getElementById("career-box"), k = AioCareer.of(r);
+  if (!k) { box.innerHTML = `<div class="empty-inline">اول در <a href="#resume" onclick="showSec('resume');return false">رزومه</a> عنوان شغلی موردنظر خود را انتخاب کنید تا مسیر شما ساخته شود.</div>`; return; }
+  const ok = k.rows.filter(x => x.ok), gap = k.rows.filter(x => !x.ok), tgt = k.next ? AioRole.meta(k.next) : null;
+  const enrolled = new Set(MyCourses.all().map(e => e.id)), certC = new Set(MyCerts.all().filter(c => c.type === "course").map(c => +c.courseId));
+  const tgtCourses = (tgt ? tgt.courses : k.meta.courses).map(course).filter(Boolean);
+  box.innerHTML = `
+    <div class="panel cr-top">
+      <div><span class="muted">عنوان فعلی</span><b>${TUI.e(r.grade && AioRole.gradeObj(r.grade) ? AioRole.gradeName(r) : TUI.name.role(k.role))}</b></div>
+      <div><span class="muted">پست بعدی پیشنهادی</span><b>${k.next ? TUI.e(TUI.name.role(k.next)) : "تسلط بر همه‌ی بخش‌ها"}</b></div>
+      <div><span class="muted">امتیاز کل</span><b>${fa(k.total)} از ${fa(k.max)}</b></div>
+      <div><span class="muted">بخش‌های تأییدشده</span><b>${fa(ok.length)} از ${fa(k.rows.length)}</b></div>
+    </div>
+    <div class="panel"><h2>کارنامه‌ی ${TUI.e(k.table.name)}</h2>
+      <p class="muted" style="margin-bottom:14px">${ok.length ? "در این بخش‌ها تأیید شده‌اید: " + ok.map(x => TUI.e(x.name)).join("، ") + "." : "هنوز در هیچ بخشی آزمون قبولی ندارید؛ با هر آزمون، امتیاز همان بخش پر می‌شود."}</p>
+      <div class="cr-rows">${k.rows.map(x => `<div class="cr-row ${x.ok ? "ok" : ""}">
+        <b>${TUI.e(x.name)}</b>
+        <div class="cr-bar" role="img" aria-label="${fa(x.pts)} از ${fa(x.w)}"><i style="width:${x.w ? x.pts / x.w * 100 : 0}%"></i></div>
+        <span class="cr-pts">${fa(x.pts)} از ${fa(x.w)}</span>
+        <span class="cr-act">${x.ok ? '<span class="chip teal">تأییدشده</span>' : x.ex ? `<a class="btn btn-sm btn-primary" href="exam.html?id=${x.ex.id}">${x.score == null ? "شرکت در آزمون" : "آزمون دوباره"}</a>` : '<span class="chip">آزمون به‌زودی</span>'}
+          ${x.ok ? "" : `<a class="btn btn-sm btn-ghost" href="courses.html?cat=${x.cat}">دوره‌ها</a>`}</span></div>`).join("")}</div></div>
+    <div class="panel"><h2>${k.next ? "برای رسیدن به «" + TUI.e(TUI.name.role(k.next)) + "»" : "برای تکمیل توانمندی‌ها"}</h2>
+      <p class="muted" style="margin-bottom:14px">${gap.length ? "فاصله‌ی شما: " + gap.map(x => TUI.e(x.name)).join("، ") + ". این دوره‌ها را بگذرانید:" : "همه‌ی بخش‌ها تأیید شده‌اند؛ این دوره‌ها شما را برای پست بعدی آماده می‌کنند:"}</p>
+      ${tgtCourses.map(c => `<div class="order-item"><div class="oi-body"><b>${c.title}</b><small>${fa(c.hours)} ساعت · ${c.level} · ${provider(c.providerId).name}</small></div>
+        ${certC.has(c.id) ? '<span class="chip teal">گذرانده‌اید</span>' : enrolled.has(c.id) ? `<a class="btn btn-sm btn-outline" href="learn.html?id=${c.id}">ادامه</a>` : `<a class="btn btn-sm btn-outline" href="course.html?id=${c.id}">مشاهده دوره</a>`}</div>`).join("")}</div>`;
+}
 
 /* ---------- دوره‌های من (آکادمی) ---------- */
 function renderMyCourses() {
@@ -392,40 +455,28 @@ function renderMyCourses() {
   : `<div class="empty-inline">هنوز در دوره‌ای ثبت‌نام نکرده‌اید. <a href="courses.html">آکادمی آیولب</a> را ببینید — سه دوره رایگان دارد.</div>`;
 
   const created = MyCreated.all(), st = { draft: "پیش‌نویس", pending: "در انتظار بازبینی", published: "منتشرشده" };
-  document.getElementById("my-created").innerHTML = created.length ? created.map(c => `
+  document.getElementById("created-panel").hidden = !created.length;
+  document.getElementById("my-created").innerHTML = created.map(c => `
     <div class="created-row"><div><b>${c.title || "بدون عنوان"} <span class="status-pill ${c.status}">${st[c.status]}</span></b><small>${courseCat(c.cat).name} · ${fa((c.syllabus || []).length)} ماژول</small></div>
-      <div class="cr-act"><a class="btn btn-sm btn-outline" href="course.html?draft=${c.id}">پیش‌نمایش</a><a class="btn btn-sm btn-primary" href="course-builder.html?id=${c.id}">ویرایش</a></div></div>`).join("")
-    : `<div class="empty-inline">هنوز دوره‌ای نساخته‌اید.</div>`;
+      <div class="cr-act"><a class="btn btn-sm btn-outline" href="course.html?draft=${c.id}">پیش‌نمایش</a><a class="btn btn-sm btn-primary" href="course-builder.html?id=${c.id}">ویرایش</a></div></div>`).join("");
 
   const wl = MyWishlist.all().map(course).filter(Boolean);
   document.getElementById("my-wishlist").innerHTML = wl.length ? wl.map(c => courseCardHTML(c, { compact: true })).join("")
-    : `<div class="empty-inline" style="grid-column:1/-1">دوره‌ای را نشان نکرده‌اید.</div>`;
+    : `<div class="empty-inline" style="grid-column:1/-1">هنوز دوره‌ای را نشان نکرده‌اید. روی کارت هر دوره در <a href="courses.html">آکادمی</a>، نشان <span class="ic-inline">${ICONS.heart}</span> را بزنید تا برای بعد اینجا بماند.</div>`;
 
-  /* پیشنهاد: حوزه‌های ضعیف خودارزیابی → دسته دوره؛ در غیر این صورت هماتولوژی (تخصص پروفایل دمو) */
-  const map = { qc: "qc", safety: "safety", soft: "soft", digital: "lis", growth: "soft", tech: "hematology" };
-  const a = MyAssess.get();
-  const cats = a ? [...a.groups].sort((x, y) => x.pct - y.pct).slice(0, 2).map(g => map[g.id]) : ["hematology", "qc"];
-  const enrolled = new Set(MyCourses.all().map(e => e.id));
-  const rec = sortCourses(AIO_COURSES.filter(c => cats.includes(c.cat) && !enrolled.has(c.id)), "rating").slice(0, 3);
-  document.getElementById("rec-courses").innerHTML = rec.map(c => courseCardHTML(c, { compact: true })).join("");
+  const r = loadResume(), rec = recommendCourses(r, 3), roles = r.targetRoles || [];
+  document.getElementById("rec-why").innerHTML = roles.length
+    ? `بر اساس رزومه‌ی شما: ${roles.map(x => "«" + TUI.e(TUI.name.role(x)) + "»").join(" و ")}${r.city ? "، " + TUI.e(r.city) : ""}${MyAssess.get() ? " و نتیجه‌ی خودارزیابی" : ""}`
+    : `برای پیشنهاد دقیق، عنوان شغلی و شهر را در <a href="#resume" onclick="showSec('resume');return false">رزومه</a> مشخص کنید.`;
+  document.getElementById("rec-courses").innerHTML = rec.length
+    ? rec.map(x => `<div class="rec-item">${courseCardHTML(x.c, { compact: true })}<small>${x.why.join(" · ")}</small></div>`).join("")
+    : sortCourses(AIO_COURSES.filter(c => c.level === "مقدماتی"), "popular").slice(0, 3).map(c => courseCardHTML(c, { compact: true })).join("");
 }
 
 /* ---------- خدمات کارجو (از مدل درآمدی) ---------- */
 function initSeekerServices() {
   // گروه‌های خدمات کارجو، بدون اشتراک‌ها (که بخش جدا دارند)
-  const groups = groupsFor("seeker");
-  document.getElementById("seeker-services").innerHTML = groups.map(g => {
-    const list = servicesOf(g.id);
-    if (!list.length) return "";
-    return `
-      <div class="svc-group" id="sg-${g.id}">
-        <div class="svc-group-head">
-          <span class="gh-ic" style="background:${g.bg};color:${g.color}">${ICONS[g.icon] || ICONS.flask}</span>
-          <div><h2>${g.name}</h2><p>${g.desc}</p></div>
-        </div>
-        <div class="svc-grid">${list.map(x => serviceCardHTML(x)).join("")}</div>
-      </div>`;
-  }).join("");
+  serviceMenu(document.getElementById("seeker-services"), groupsFor("seeker"));
 
   document.getElementById("seeker-plans").innerHTML =
     AIO_SERVICES.filter(x => x.plan && x.payer === "seeker").map(x => `
@@ -450,14 +501,15 @@ function renderSeekerOrders() {
     <div class="order-item">
       <span class="oi-code">${o.code}</span>
       <div class="oi-body"><b>${o.title}</b><small>${o.unit} · ثبت: ${o.date}</small></div>
-      <span class="oi-price">${o.price === 0 ? "رایگان" : fa(o.price) + " تومان"}</span>
+      <span class="chip ${o.status === "paid" ? "teal" : "amber"}">${o.status === "paid" ? "پرداخت‌شده" : o.price === 0 ? "فعال" : "در انتظار پرداخت"}</span>
+      <span class="oi-price">${o.price === 0 ? "رایگان" : o.price == null ? "توافقی" : fa(o.price) + " تومان"}</span>
       <button class="btn btn-sm btn-ghost" onclick="cancelOrder(${i})">حذف</button>
     </div>`).join("")
     : `<p class="muted">هنوز سفارشی ثبت نکرده‌اید. از بخش
        <a href="#services" onclick="showSec('services')">خدمات ویژه من</a> شروع کنید.</p>`;
 }
 
-function cancelOrder(i) { MyOrders.remove(i); renderSeekerOrders(); toast("سفارش حذف شد"); }
+function cancelOrder(i) { MyOrders.remove(i); renderSeekerOrders(); renderResumeModes(); document.querySelectorAll("[data-svc-menu]").forEach(h => h._draw()); toast("سفارش حذف شد"); }
 
 function showSec(sec) {
   document.querySelectorAll(".dash-main > section").forEach(s => s.classList.remove("active"));
@@ -465,6 +517,9 @@ function showSec(sec) {
   if (el) el.classList.add("active");
   document.querySelectorAll("#dash-nav a").forEach(a => a.classList.toggle("active", a.dataset.sec === sec));
   window.scrollTo({ top: 0 });
+  // موبایل: زبانه‌ی فعال در نوار افقی دیده شود
+  const nav = document.getElementById("dash-nav"), on = nav && nav.querySelector("a.active");
+  if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft += on.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - on.offsetWidth) / 2;
 }
 
 /* ---------- تطبیق رزومه با آگهی‌های عمومی ---------- */
@@ -476,21 +531,21 @@ function renderMatches() {
   const cur = p.current || p.last;
   document.getElementById("p-sub").textContent = [cur ? TUI.name.role(cur.role) : TUI.name.role((r.targetRoles || [])[0]), r.city].filter(Boolean).join(" · ");
   const jobs = aioPositions().filter(j => !j.internal && !j.mine);
-  const res = AioMatch.jobsFor(r, jobs);
+  const all = AioRole.rankJobs(r, jobs), res = all.map(x => AioRole.fits(x) || x.m.fit !== "none" ? x : Object.assign({}, x, { hide: true }));
   const row = (x, i) => `<details class="tl-row" style="display:block;cursor:default" data-i="${i}">
       <summary style="display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;cursor:pointer;list-style:none">
-        <div><b>${TUI.e(x.job.title)}</b><small>${TUI.e(x.job.orgName || "")} · ${TUI.e(x.job.city)} · ${TUI.e(x.job.salary || "")}</small></div>
-        ${TUI.fitBadge(x.m)}${TUI.ring(x.m, 50)}</summary>
+        <div><b>${TUI.e(x.job.title)}</b>${x.rel === "exact" ? ' <span class="chip teal sm">هم‌عنوان شما</span>' : ""}<small>${TUI.e(x.job.orgName || "")} · ${TUI.e(x.job.city)} · ${TUI.e(x.job.salary || "")}</small></div>
+        ${AioRole.badge(x)}${TUI.ring(x.m, 50)}</summary>
       <div style="margin-top:14px">${TUI.breakdown(x.m)}
         <div class="fb-actions"><a class="btn btn-sm btn-primary" href="job.html?id=${x.job.id}">مشاهده و ارسال رزومه</a></div></div></details>`;
   document.getElementById("my-matches").innerHTML = res.length
     ? `<div class="tl-summary"><div><b>${fa(res.filter(x => x.m.fit === "high").length)}</b><span>تطبیق بالا</span></div><div><b>${fa(res.filter(x => x.m.fit === "mid").length)}</b><span>تطبیق متوسط</span></div>
        <div><b>${fa(res.filter(x => x.m.eligible).length)}</b><span>واجد شرایط الزامی</span></div><div><b>${p.expMonths ? AioDate.durText(p.expMonths) : "—"}</b><span>سابقه‌ی محاسبه‌شده</span></div></div>`
-      + res.filter(x => x.m.fit !== "none").map(row).join("")
-      + (res.some(x => x.m.fit === "none") ? `<p class="muted" style="margin-top:10px">${fa(res.filter(x => x.m.fit === "none").length)} آگهی دیگر با رزومه‌ی شما ارتباط کمی دارند و نمایش داده نشدند.</p>` : "")
+      + res.filter(x => !x.hide).map(row).join("")
+      + (res.some(x => x.hide) ? `<p class="muted" style="margin-top:10px">${fa(res.filter(x => x.hide).length)} آگهی دیگر با رزومه‌ی شما ارتباط کمی دارند و نمایش داده نشدند.</p>` : "")
     : '<div class="empty-inline">آگهی فعالی برای تطبیق وجود ندارد.</div>';
-  const top = res.filter(x => x.m.fit !== "none").slice(0, 4);
-  document.getElementById("suggested").innerHTML = top.map(x => jobCardHTML(x.job).replace('<div class="foot">', `<div class="foot"><span>${TUI.fitBadge(x.m)}</span>`)).join("")
+  const top = res.filter(x => !x.hide).slice(0, 4);
+  document.getElementById("suggested").innerHTML = top.map(x => jobCardHTML(x.job).replace('<div class="foot">', `<div class="foot"><span>${AioRole.badge(x)}</span>`)).join("")
     || '<div class="empty-inline" style="grid-column:1/-1">رزومه‌تان را کامل کنید تا پیشنهادها ظاهر شوند.</div>';
 }
 /* وضعیت «آماده به کار» تنها یک منبع حقیقت دارد: حافظه محلی.
@@ -516,6 +571,7 @@ function renderOtwAd() {
       <div class="form-field"><label>زمان آمادگی</label>${TUI.picker({ options: TUI.O.availability(), value: ad.availability, onChange: v => ad.availability = v })}</div>
       <div class="form-field full"><label>پیام کوتاه به کارفرما</label><textarea rows="2" maxlength="200" id="otw-note" placeholder="مثلاً: ۶ سال کار مستقل با Sysmex XN؛ شیفت عصر را ترجیح می‌دهم">${TUI.e(ad.note)}</textarea></div>
     </div>
+    ${on ? `<p class="auth-msg ok">آگهی شما منتشر شده و کارفرمایان آن را می‌بینند؛ نقش‌ها: ${ad.roles.map(x => TUI.e(TUI.name.role(x))).join("، ") || "—"}</p>` : ""}
     <p class="muted" style="font-size:13px">محل کار فعلی شما (از رزومه): ${cur.length ? cur.map(x => x.orgId ? `<a href="lab.html?id=${x.orgId}">${TUI.e(x.orgName)}</a>` : TUI.e(x.orgName)).join("، ") + " — اگر هم‌زمان در چند جا کار می‌کنید، همه را در سوابق رزومه با «تا امروز» ثبت کنید." : 'ثبت نشده — در <a href="#resume" onclick="showSec(\'resume\')">رزومه</a> سابقه‌ی فعلی را با «تا امروز» اضافه کنید.'}</p>
     <div class="fb-actions"><button type="button" class="btn btn-primary" id="otw-save">${on ? "به‌روزرسانی آگهی" : "انتشار آگهی آماده به کار"}</button>
       ${on ? '<button type="button" class="btn btn-ghost" id="otw-off">برداشتن آگهی</button>' : ""}<span class="chip ${on ? "teal" : ""}">${on ? "فعال — کارفرمایان می‌بینند" : "غیرفعال"}</span></div></div>`;

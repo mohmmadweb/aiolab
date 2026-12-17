@@ -16,7 +16,7 @@
 <meta property="og:url" content="https://demo.aiolab.ir/community.html">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='4' y='4' width='40' height='40' rx='12' fill='%230d9488'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-<link rel="stylesheet" href="assets/css/style.css?v=20261207a">
+<link rel="stylesheet" href="assets/css/style.css?v=20261217a">
 </head>
 <body data-page="community.html">
 
@@ -26,10 +26,18 @@
   <div class="container">
     <div class="breadcrumb"><a href="index.html">خانه</a> / جامعه آزمایشگاهی</div>
     <h1>جامعه آزمایشگاهی آیولب </h1>
-    <p>شبکه اجتماعی تخصصی پرسنل آزمایشگاه — تجربه به اشتراک بگذار، ارتباط بساز، دیده شو</p>
+    <p>جای پرسش و پاسخ و تبادل تجربه میان همکاران آزمایشگاه؛ هر عضو آیولب می‌تواند بنویسد</p>
   </div>
 </div>
 
+<div class="container">
+  <div class="cm-about">
+    <div><span class="ic-inline" data-ic="comment"></span><b>سؤال کاری بپرسید</b><p>مشکل فنی، روش انجام آزمایش یا تجربه با یک دستگاه؛ همکاران پاسخ می‌دهند.</p></div>
+    <div><span class="ic-inline" data-ic="users"></span><b>در گروه تخصصی خود باشید</b><p>مسئولین فنی، هماتولوژی، تازه‌کارها و تجهیزات، هرکدام گروه خود را دارند.</p></div>
+    <div><span class="ic-inline" data-ic="doc"></span><b>فرق آن با مجله</b><p>«در آزمایشگاه چه می‌گذرد؟» را تحریریه می‌نویسد؛ اینجا را خود اعضا. <a href="magazine.html">رفتن به مجله</a></p></div>
+  </div>
+  <p class="muted cm-rule">فقط موضوعات مرتبط با کار آزمایشگاه؛ نام و مشخصات بیماران را منتشر نکنید.</p>
+</div>
 <div class="container feed-layout">
   <main>
     <!-- new post -->
@@ -60,14 +68,15 @@
 <footer id="site-footer" class="site-footer"></footer>
 
 <script src="assets/js/geo.js?v=20261123b"></script>
-<script src="assets/js/data.js?v=20261123b"></script>
+<script src="assets/js/data.js?v=20261217a"></script>
 <script src="assets/js/talent-data.js?v=20261123b"></script>
 <script src="assets/js/match.js?v=20261123b"></script>
-<script src="assets/js/talent-ui.js?v=20261123b"></script>
-<script src="assets/js/i18n.js?v=20261123b"></script>
-<script src="assets/js/app.js?v=20261123b"></script>
+<script src="assets/js/talent-ui.js?v=20261217a"></script>
+<script src="assets/js/i18n.js?v=20261217a"></script>
+<script src="assets/js/app.js?v=20261217a"></script>
 <script>
 document.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll("[data-ic]").forEach(x => x.innerHTML = ICONS[x.dataset.ic]);
   const u = Auth.user;
   if (u) document.getElementById("me-avatar").textContent = u.name.charAt(0);
   renderFeed();

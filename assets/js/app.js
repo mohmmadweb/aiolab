@@ -36,6 +36,8 @@ const ICONS = {
   star:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg>',
   trophy:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3a3 3 0 0 1-3 4M7 5H4a3 3 0 0 0 3 4"/></svg>',
   wrench:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>',
+  eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  eyeOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 5.2A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17.5 17.5 0 0 1-3.2 4M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a10 10 0 0 0 4.5-1.1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></svg>',
   send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>'
 };
 
@@ -97,6 +99,11 @@ const MyAlerts  = { all: () => Store.get("alerts", []), add: a => Store.push("al
                     remove(i) { const a = MyAlerts.all(); a.splice(i, 1); Store.set("alerts", a); } };
 const MyMBTI    = { get: () => Store.get("mbti", null),  set: r => Store.set("mbti", r) };
 const MyAssess  = { get: () => Store.get("assess", null), set: r => Store.set("assess", r) };
+/* آگهی‌های استخدام ذخیره‌شده و درخواست‌های ارسال‌شده‌ی کارجو */
+const MySaved   = { all: () => Store.get("saved_jobs", []), has: id => MySaved.all().includes(+id),
+                    toggle(id) { const a = MySaved.all(), i = a.indexOf(+id); i < 0 ? a.unshift(+id) : a.splice(i, 1); Store.set("saved_jobs", a); return i < 0; } };
+const MyApps    = { all: () => Store.get("applications", []), has: id => MyApps.all().some(a => +a.jobId === +id),
+                    add(a) { if (MyApps.has(a.jobId)) return false; Store.set("applications", [a, ...MyApps.all()]); return true; } };
 const MyLabs    = { all: () => Store.get("mylabs", []),  add: l => Store.push("mylabs", l) };
 
 
@@ -119,7 +126,7 @@ const AIO_SITEMAP = [
   { path: "labs.html",           title: "آزمایشگاه‌ها روی نقشه",        parent: "index.html",      group: "company" },
   { path: "lab.html",            title: "پروفایل مرکز",                 parent: "labs.html",       dynamic: true },
   { path: "companies.html",      title: "شرکت‌ها",                      parent: "index.html",      group: "company" },
-  { path: "products.html",       title: "محصولات و تجهیزات",            parent: "companies.html",  group: "company" },
+  { path: "products.html",       title: "نمایشگاه دائمی تجهیزات پزشکی", parent: "companies.html",  group: "company" },
   { path: "ads.html",            title: "آگهی محصولات و خدمات",          parent: "companies.html",  group: "company" },
   { path: "challenges.html",     title: "چالش علمی",                    parent: "index.html",      group: "seeker" },
   { path: "teach.html",          title: "پنل آموزشگاه",                 parent: "index.html",      auth: "teacher" },
@@ -176,7 +183,7 @@ const AIO_FOOTER = [
       ["exams.html", "آزمون و گواهینامه"], ["challenges.html", "چالش علمی هفتگی و ماهانه"], ["services.html#advice", "مشاوره شغلی"] ] },
   { title: "آزمایشگاه‌ها، شرکت‌ها و آموزش", links: [
       ["login.html?role=lab", "ثبت آگهی استخدام"], ["employer.html#resumes", "بانک رزومه"], ["register.html?role=company", "ثبت شرکت و محصولات"],
-      ["ads.html", "آگهی محصولات شرکت‌ها"], ["products.html?tab=repair", "یافتن تعمیرکار دستگاه"], ["register.html?role=teacher", "تدریس در آیولب"], ["pricing.html", "تعرفه‌ها"] ] },
+      ["ads.html", "آگهی محصولات شرکت‌ها"], ["products.html", "نمایشگاه دائمی تجهیزات"], ["products.html?tab=repair", "یافتن تعمیرکار دستگاه"], ["register.html?role=teacher", "تدریس در آیولب"], ["pricing.html", "تعرفه‌ها"] ] },
   { title: "آیولب", links: [
       ["about.html", "درباره ما"], ["contact.html", "تماس با ما"], ["faq.html", "سؤالات پرتکرار"], ["services.html", "خدمات آیولب"],
       ["reports.html", "گزارش بازار کار"], ["magazine.html", "مجله آیولب"], ["admin.html", "پنل مدیریت سایت (دمو)"] ] }
@@ -190,7 +197,7 @@ const AIO_NAV = [
   { key: "nav.labs", label: "آزمایشگاه‌ها", children: [
       { href: "labs.html",    label: "آزمایشگاه‌ها روی نقشه", desc: "نقشه سراسری مراکز عضو", icon: "pin" },
       { href: "companies.html", label: "شرکت‌ها",           desc: "تولیدکننده، واردکننده و توزیع‌کننده", icon: "building" },
-      { href: "products.html",  label: "محصولات و تجهیزات", desc: "جستجوی پارامتریک دستگاه، کیت و مواد مصرفی", icon: "machine" },
+      { href: "products.html",  label: "نمایشگاه دائمی تجهیزات", desc: "دیدن دستگاه، کیت و مواد مصرفی؛ بدون ثبت‌نام", icon: "machine" },
       { href: "ads.html", label: "آگهی محصولات", desc: "پیشنهادهای ویژه‌ی شرکت‌ها", icon: "star" },
       { href: "products.html?tab=repair", label: "یافتن تعمیرکار", desc: "چه کسی دستگاه شما را تعمیر می‌کند؟", icon: "wrench" },
       { href: "ranking.html", label: "رتبه‌بندی مراکز",       desc: "امتیاز کاربران و میانگین حقوق", icon: "chart" }
@@ -205,8 +212,8 @@ const AIO_NAV = [
       { href: "challenges.html", label: "چالش علمی", desc: "سؤال هفتگی و ماهانه، جایزه و دیده‌شدن", icon: "star" }
   ]},
   { key: "nav.content", label: "جامعه و محتوا", children: [
-      { href: "magazine.html",  label: "در آزمایشگاه چه می‌گذرد؟", desc: "مجله تخصصی آیولب", icon: "doc" },
-      { href: "community.html", label: "جامعه آزمایشگاهی", desc: "شبکه حرفه‌ای پرسنل آزمایشگاه", icon: "users" },
+      { href: "magazine.html",  label: "در آزمایشگاه چه می‌گذرد؟", desc: "اخبار و دانش آزمایشگاه به قلم تحریریه", icon: "doc" },
+      { href: "community.html", label: "جامعه آزمایشگاهی", desc: "پرسش، پاسخ و تجربه‌ی همکاران", icon: "users" },
       { href: "faq.html",       label: "سؤالات پرتکرار",   desc: "پاسخ کوتاه به پرسش‌های رایج", icon: "comment" }
   ]},
   { key: "nav.services", label: "خدمات و تعرفه", children: [
@@ -284,18 +291,25 @@ function renderHeader(active) {
       ${langBtn}${msgBtn}`;
   }
 
-  /* نوار عمودی‌های برند aio — فشرده */
-  const verticals = (typeof AIO_VERTICALS !== "undefined") ? `
+  /* نوار باریک بالا — فاز یک: فقط نام آیولب */
+  const verticals = `
     <div class="vertical-bar">
       <div class="container">
-        <span class="vb-label">خانواده آیو</span>
-        ${AIO_VERTICALS.map(v => `
-          <a class="vb-item ${v.active ? "active" : "soon"}" href="${v.active ? "index.html" : "about.html#verticals"}"
-             title="${v.slug}${v.active ? "" : " — به‌زودی"}"
-             ${v.active ? "" : 'onclick="toast(\'این بخش به‌زودی راه‌اندازی می‌شود\');return false"'}
-             style="--vc:${v.color}">${v.name}</a>`).join("")}
+        <a class="vb-item active" href="index.html" style="--vc:var(--teal-600)">آیولب</a>
+        <span class="vb-label">پلتفرم تخصصی آزمایشگاه تشخیص پزشکی</span>
       </div>
-    </div>` : "";
+    </div>`;
+
+  /* ورود و ثبت‌نام: تا نوع کاربر مشخص نشده، منوی اصلی و دکمه‌های تکراری نمایش داده نمی‌شود */
+  if (!u && (active === "login.html" || active === "register.html")) {
+    document.getElementById("site-header").innerHTML = `
+      ${verticals}
+      <div class="container header-inner">
+        <a href="index.html" class="logo">${LOGO_SVG}<span>آیو<b>لب</b></span></a>
+        <div class="header-actions">${langBtn}<a href="index.html" class="btn btn-ghost">صفحه اصلی</a></div>
+      </div>`;
+    return;
+  }
 
   /* همان دکمه‌های ورود، داخل منوی موبایل هم تکرار می‌شوند تا در عرض کم چیزی از دست نرود */
   const mobileCta = u ? `
@@ -344,7 +358,7 @@ function renderFooter() {
       <div class="footer-grid">
         <div>
           <a href="index.html" class="logo">${LOGO_SVG}<span>آیو<b>لب</b></span></a>
-          <p>آیولب، پلتفرم تخصصی کاریابی و توسعه شغلی پرسنل آزمایشگاه‌های تشخیص طبی و پژوهشی ایران. اتصال هوشمند کارجویان و آزمایشگاه‌ها.</p>
+          <p>آیولب، پلتفرم تخصصی آزمایشگاه تشخیص پزشکی؛ استخدام، نمایشگاه تجهیزات و آموزش در یک جا.</p>
         </div>
         ${AIO_FOOTER.map(col => `
         <div>
@@ -382,6 +396,8 @@ function timeAgo(days) {
 }
 
 const fa = n => Number(n).toLocaleString("fa-IR");
+/* تاریخ شمسی امروز (یا چند روز بعد/قبل) به شکل ۱۴۰۵/۰۹/۲۶ */
+const faDate = (days = 0) => new Date(Date.now() + days * 864e5).toLocaleDateString("fa-IR-u-ca-persian", { year: "numeric", month: "2-digit", day: "2-digit" });
 
 /* ستاره‌های امتیاز */
 function starsHTML(rating, size) {
@@ -425,8 +441,20 @@ function jobCardHTML(j) {
       <div class="foot">
         <span class="salary">${j.salary}</span>
         <span class="time">${timeAgo(j.days)}</span>
+        ${Auth.persona === "seeker" || !Auth.user ? `<button type="button" class="jc-save ${MySaved.has(j.id) ? "on" : ""}" onclick="saveJob(event,${+j.id})" aria-label="ذخیره آگهی" title="ذخیره آگهی">${ICONS.bookmark}</button>` : ""}
       </div>
     </a>`;
+}
+
+/* ذخیره / برداشتن آگهی استخدام */
+function saveJob(ev, id) {
+  if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+  if (!requireLogin()) return;
+  const on = MySaved.toggle(id);
+  document.querySelectorAll(".jc-save").forEach(b => { if ((b.getAttribute("onclick") || "").includes("," + id + ")")) b.classList.toggle("on", on); });
+  toast(on ? "آگهی ذخیره شد؛ در داشبورد، بخش «آگهی‌های استخدام ذخیره‌شده»" : "آگهی از ذخیره‌شده‌ها برداشته شد");
+  if (typeof renderSaved === "function") renderSaved();
+  return on;
 }
 
 function labCardHTML(l) {
@@ -578,7 +606,7 @@ const payModelName = id => { const m = AIO_PAY_MODELS.find(x => x.id === id); re
 function serviceCardHTML(s, opts) {
   opts = opts || {};
   const g = serviceGroup(s.group) || {};
-  const free = s.price === 0;
+  const free = s.price === 0, ordered = MyOrders.has(s.code, s.title);
   return `
     <div class="svc-card ${s.highlight ? "featured" : ""} ${free ? "is-free" : ""}" id="svc-${s.code}">
       ${s.highlight ? '<span class="svc-badge">پیشنهاد آیولب</span>' : ""}
@@ -602,8 +630,10 @@ function serviceCardHTML(s, opts) {
         ${s.limited ? '<span class="chip sm warn">ظرفیت محدود</span>' : ""}
       </div>
       ${s.note ? `<p class="svc-note">${s.note}</p>` : ""}
+      ${s.how ? `<details class="svc-how"><summary>بعد از سفارش چه می‌شود؟</summary><ol>${s.how.map(x => `<li>${x}</li>`).join("")}</ol></details>` : ""}
+      ${ordered ? `<a class="btn btn-ghost btn-block" href="${Auth.user.role === "employer" ? "employer.html" : "dashboard.html"}#orders" onclick="if(typeof showSec==='function'){showSec('orders');return false}">ثبت شده؛ مشاهده در سفارش‌ها</a>` : `
       <button class="btn ${s.highlight ? "btn-primary" : "btn-outline"} btn-block"
-              onclick="orderService('${s.code}')">${opts.cta || (free ? "فعال‌سازی" : "سفارش این خدمت")}</button>
+              onclick="orderService('${s.code}')">${s.cta || opts.cta || (free ? "فعال‌سازی" : "سفارش این خدمت")}</button>`}
     </div>`;
 }
 
@@ -623,7 +653,9 @@ function serviceRowHTML(s) {
 /* سفارش خدمت — دمو: در localStorage ثبت و توست نمایش داده می‌شود */
 const MyOrders = {
   all: () => Store.get("orders", []),
-  add: o => Store.push("orders", o),
+  has: (code, title) => !!Auth.user && MyOrders.all().some(o => o.code === code && o.title === title && o.status === "pending"),
+  /* هر خدمتِ در انتظار پرداخت فقط یک بار در فهرست می‌آید */
+  add: o => (o.status === "pending" && MyOrders.has(o.code, o.title)) ? false : Store.push("orders", o),
   remove(i) { const a = MyOrders.all(); a.splice(i, 1); Store.set("orders", a); }
 };
 
@@ -636,13 +668,44 @@ function orderService(code) {
     setTimeout(() => location.href = "login.html" + role, 1200);
     return;
   }
-  MyOrders.add({ code: s.code, title: s.title, price: s.price, unit: s.unit, date: "امروز", status: "pending" });
+  /* ابزاری که داخل سایت است (مثل رزومه‌ساز رایگان) سفارش نیست؛ مستقیم باز می‌شود */
+  if (s.open) { location.href = s.open; if (typeof openHash === "function") openHash(s.open.split("#")[1]); return; }
+  if (!MyOrders.add({ code: s.code, title: s.title, price: s.price, unit: s.unit, date: "امروز", status: "pending" })) {
+    toast(`«${s.title}» قبلاً ثبت شده و در «سفارش‌های من» است`); return;
+  }
   toast(s.price === 0
     ? `«${s.title}» فعال شد ✓`
     : `«${s.title}» به سفارش‌های شما افزوده شد ✓ (پرداخت در نسخه متصل به درگاه)`);
   // اگر صفحه فهرست سفارش‌ها را نشان می‌دهد، بلافاصله تازه شود
   if (typeof renderEmployerOrders === "function") renderEmployerOrders();
   if (typeof renderSeekerOrders   === "function") renderSeekerOrders();
+  document.querySelectorAll("[data-svc-menu]").forEach(h => h._draw && h._draw());
+}
+
+/* منوی مرحله‌ای خدمات: اول دسته‌ها، با انتخاب هر دسته جزئیات همان دسته */
+function serviceMenu(host, groups, open) {
+  let cur = open || null;
+  host.dataset.svcMenu = "1";
+  host._open = id => { cur = id; host._draw(); };
+  host._draw = () => {
+    const g = cur && groups.find(x => x.id === cur);
+    host.innerHTML = g ? `
+      <div class="sm-crumb"><button type="button" class="btn btn-sm btn-outline" data-sm="">بازگشت به همه‌ی دسته‌ها</button></div>
+      <div class="svc-group" id="g-${g.id}">
+        <div class="svc-group-head"><span class="gh-ic" style="background:${g.bg};color:${g.color}">${ICONS[g.icon] || ICONS.flask}</span>
+          <div><h2>${g.name}</h2><p>${g.desc}</p></div></div>
+        <div class="svc-grid">${servicesOf(g.id).map(s => serviceCardHTML(s)).join("")}</div>
+      </div>` : `
+      <div class="sm-grid">${groups.filter(x => servicesOf(x.id).length).map(x => {
+        const l = servicesOf(x.id), priced = l.filter(s => s.price), free = l.some(s => s.price === 0);
+        return `<button type="button" class="sm-card" data-sm="${x.id}">
+          <span class="gh-ic" style="background:${x.bg};color:${x.color}">${ICONS[x.icon] || ICONS.flask}</span>
+          <span class="sm-txt"><b>${x.name}</b><small>${x.desc}</small>
+          <em>${fa(l.length)} خدمت${free ? " · نسخه‌ی رایگان دارد" : priced.length ? " · از " + priceShort({ price: Math.min(...priced.map(s => s.price)) }) : ""}</em></span></button>`;
+      }).join("")}</div>`;
+    host.querySelectorAll("[data-sm]").forEach(b => b.onclick = () => { cur = b.dataset.sm || null; host._draw(); host.scrollIntoView({ block: "start" }); });
+  };
+  host._draw();
 }
 
 
@@ -704,6 +767,15 @@ const MyWishlist = {
   }
 };
 
+function wishCourse(ev, id) {
+  ev.preventDefault(); ev.stopPropagation();
+  if (!requireLogin()) return;
+  const on = MyWishlist.toggle(id);
+  document.querySelectorAll(`[data-wish="${id}"]`).forEach(b => b.classList.toggle("on", on));
+  toast(on ? "دوره به علاقه‌مندی‌ها اضافه شد؛ در داشبورد، بخش «دوره‌های من»" : "دوره از علاقه‌مندی‌ها حذف شد");
+  if (typeof renderMyCourses === "function") renderMyCourses();
+}
+
 function courseProgress(c) {
   const e = MyCourses.get(c.id);
   const total = courseLessons(c).length;
@@ -748,6 +820,7 @@ function courseCardHTML(c, opts) {
         ${ICONS[cat.icon] || ICONS.grad}
         ${tag}
         ${!c.price ? '<span class="crs-free">رایگان</span>' : ""}
+        ${typeof c.id === "number" && (!Auth.user || Auth.persona === "seeker") ? `<button type="button" class="cc-wish ${MyWishlist.has(c.id) ? "on" : ""}" data-wish="${c.id}" onclick="wishCourse(event,${c.id})" aria-label="افزودن به علاقه‌مندی‌ها" title="افزودن به علاقه‌مندی‌ها">${ICONS.heart}</button>` : ""}
       </div>
       <div class="cc-body">
         ${providerBadgeHTML(pv)}
@@ -854,6 +927,18 @@ function draftAsCourse(d) {
   });
 }
 
+/* نمایش / پنهان‌کردن رمز عبور (آیکن چشم) */
+function addPassEye(inp) {
+  if (inp.closest(".pass-wrap")) return;
+  const w = document.createElement("div"); w.className = "pass-wrap";
+  inp.replaceWith(w); w.appendChild(inp);
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "pass-eye";
+  const draw = () => { const show = inp.type === "text"; b.innerHTML = show ? ICONS.eyeOff : ICONS.eye; b.setAttribute("aria-label", show ? "پنهان‌کردن رمز" : "نمایش رمز"); b.title = b.getAttribute("aria-label"); };
+  b.onclick = () => { inp.type = inp.type === "text" ? "password" : "text"; draw(); inp.focus(); };
+  draw(); w.appendChild(b);
+}
+
 /* ---------- Page bootstrap ---------- */
 document.addEventListener("DOMContentLoaded", () => {
   const page = document.body.dataset.page || "";
@@ -861,6 +946,10 @@ document.addEventListener("DOMContentLoaded", () => {
   if (document.getElementById("site-footer")) renderFooter();
   if (typeof I18N !== "undefined") I18N.apply();
   injectBreadcrumbLD();
+  document.querySelectorAll("input[type=password]").forEach(addPassEye);
+  /* گزینه‌ی انتخاب‌شده‌ی رادیوها با کلاس هم مشخص می‌شود (سافاری قدیمی :has ندارد) */
+  const seg = () => document.querySelectorAll(".seg-pick label").forEach(l => l.classList.toggle("on", !!(l.querySelector("input") || {}).checked));
+  seg(); document.addEventListener("change", seg);
   /* آزمایشگاه‌ها دوره ثبت نمی‌کنند: دکمه‌های «ساخت دوره» برایشان نمایش داده نمی‌شود */
   /* ساخت دوره فقط برای پرسونای «آموزشگاه»؛ برای کارجو، آزمایشگاه و شرکتِ واردشده دکمه‌اش پنهان است */
   if (Auth.user && Auth.persona !== "teacher") document.querySelectorAll('a[href^="course-builder.html"]').forEach(a => a.hidden = true);

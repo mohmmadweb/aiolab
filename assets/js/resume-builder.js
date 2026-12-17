@@ -8,7 +8,7 @@ const ResumeBuilder = (() => {
   const { e, fa, name, O } = TUI;
   const clone = o => JSON.parse(JSON.stringify(o || {}));
   const EMPTY = { name: "", phone: "", gender: "", birth: "", provinceId: "", city: "", relocate: false, provinces: [], military: "",
-    targetRoles: [], seniority: "", wantTypes: [], wantShifts: [], salaryMin: "", salaryMax: "", availability: "", availableFrom: "",
+    targetRoles: [], seniority: "", wantTypes: [], wantShifts: [], grade: "", salaryMin: "", salaryMax: "", availability: "", availableFrom: "",
     experience: [], education: [], skills: [], licenses: [], langs: [], summary: "" };
 
   /* درصد تکمیل رزومه — برای «قدرت پروفایل» */
@@ -39,6 +39,17 @@ const ResumeBuilder = (() => {
       devs.forEach(d => { if (!R.skills.some(s => s.id === d && !s.device)) R.skills.push({ id: d, lvl: Math.max(...R.skills.filter(s => s.device === d).map(s => +s.lvl || 3)) }); });
     }
     let edit = null;   /* { kind, idx, d } فرم باز */
+    /* گزینه‌ها بر اساس عنوان شغلی محدود می‌شوند (career.js)؛ «نمایش همه» محدودیت را برمی‌دارد */
+    const RO = typeof AioRole !== "undefined" ? AioRole : null;
+    let all = false, guided = false, step = 0;
+    const skillFilter = (roles, sel) => { if (!RO || all) return () => true; const ok = RO.skillOk(roles, R.grade); return o => ok(o[0]) || (sel || []).includes(o[0]); };
+    const roleOpts = sel => { const o = O.roles(); if (!RO || all || !R.targetRoles.length) return o; const rel = RO.relRoles(R.targetRoles); return o.filter(x => rel.includes(x[0]) || x[0] === sel); };
+    const gradeOpts = () => RO ? RO.grades(R.targetRoles).map(g => [g[0], g[1]]) : O.seniority();
+    const gradeVal = () => { if (!RO) return R.seniority; const g = RO.grades(R.targetRoles); if (g.some(x => x[0] === R.grade)) return R.grade; const m = g.filter(x => x[2] === +R.seniority); return m.length === 1 ? m[0][0] : ""; };
+    const setGrade = v => { if (!RO) { R.seniority = +v; return; } const g = RO.grades(R.targetRoles).find(x => x[0] === v); R.grade = v; R.seniority = g ? g[2] : ""; draw(); };
+    /* با تغییر عنوان شغلی، رده‌ای که دیگر معنا ندارد پاک می‌شود */
+    const syncGrade = () => { if (!RO) return; const g = RO.grades(R.targetRoles), v = gradeVal(); if (v) { R.grade = v; R.seniority = g.find(x => x[0] === v)[2]; } else { R.grade = ""; R.seniority = ""; } };
+    const allToggle = () => RO && R.targetRoles.length ? `<label class="check-item inline rb-all"><input type="checkbox" data-all ${all ? "checked" : ""}> نمایش همه‌ی گزینه‌ها، نه فقط مرتبط با «${e(R.targetRoles.map(name.role).join("، "))}»</label>` : "";
 
     const yearSel = (key, val, from, to, ph) => {
       const opt = []; for (let y = to; y >= from; y--) opt.push(`<option value="${y + 621}" ${+val === y + 621 ? "selected" : ""}>${fa(y)}</option>`);
@@ -70,14 +81,15 @@ const ResumeBuilder = (() => {
         <div class="form-field"><label>نام محل کار *</label>${d.orgType === "other"
           ? `<input type="text" data-f="orgName" maxlength="120" value="${e(d.orgName || "")}" placeholder="نام رسمی مجموعه">`
           : pick("orgId", { options: orgOpts, value: d.orgId || "", placeholder: "از فهرست مراکز انتخاب کنید", after: v => { const o = AIO_LABS.find(l => String(l.id) === String(v)); d.orgId = +v; d.orgName = o ? o.name : ""; if (o && !d.city) d.city = o.city; } }, d)}</div>
-        <div class="form-field"><label>عنوان شغلی *</label>${pick("role", { options: O.roles(), value: d.role || "", placeholder: "انتخاب عنوان", after: v => { const r = AIO_ROLES.find(x => x.id === v); if (r && !d.dept) { d.dept = r.dept; draw(); } } }, d)}</div>
+        <div class="form-field"><label>عنوان شغلی *</label>${pick("role", { options: roleOpts(d.role), value: d.role || "", placeholder: "انتخاب عنوان", after: v => { const r = AIO_ROLES.find(x => x.id === v); if (r && !d.dept) d.dept = r.dept; draw(); } }, d)}</div>
         <div class="form-field"><label>بخش *</label>${pick("dept", { options: O.depts(), value: d.dept || "" }, d)}</div>
         <div class="form-field"><label>نوع همکاری</label>${pick("type", { options: O.jobTypes(), value: d.type || "" }, d)}</div>
         <div class="form-field"><label>شهر</label>${pick("city", { options: O.cities(), value: d.city || "" }, d)}</div>
         <div class="form-field"><label>تاریخ شروع *</label><span data-date="start">${TUI.monthYear({ value: d.start })}</span></div>
         <div class="form-field"><label>تاریخ پایان</label>${d.current ? '<span class="muted" style="padding:9px 0;display:block">تا اکنون</span>' : `<span data-date="end">${TUI.monthYear({ value: d.end })}</span>`}
           <label class="check-item inline" style="margin-top:6px"><input type="checkbox" data-c="current" ${d.current ? "checked" : ""}> هنوز اینجا کار می‌کنم</label></div>
-        <div class="form-field full"><label>مهارت‌ها و دستگاه‌هایی که در این سمت به کار بردید</label>${pick("skills", { multi: true, options: O.skills(), value: d.skills || [], addLabel: "مهارت" }, d)}</div>
+        <div class="form-field full"><label>مهارت‌ها و دستگاه‌هایی که در این سمت به کار بردید</label>${pick("skills", { multi: true, options: O.skills().filter(skillFilter(d.role ? [d.role] : R.targetRoles, d.skills)), value: d.skills || [], addLabel: "مهارت" }, d)}
+          ${allToggle()}</div>
         </div>${formActions()}</div>`;
     }
     function eduForm(d) {
@@ -134,7 +146,7 @@ const ResumeBuilder = (() => {
       const lvRow = (label, i, del) => `<div class="rb-skill"><span>${label}</span>
           <span class="sd-lv"><span data-lvl="skills:${i}">${TUI.levels({ value: R.skills[i].lvl })}</span><button type="button" class="btn btn-sm btn-ghost danger" data-del="${del}" aria-label="حذف">×</button></span></div>`;
       host.innerHTML = `
-      <div class="panel"><h2>محاسبه‌ی خودکار از روی رزومه</h2>
+      <div class="panel rb-calc"><h2>محاسبه‌ی خودکار از روی رزومه</h2>
         <p class="muted" style="font-size:13px">سن از تاریخ تولد و سابقه از تاریخ‌های شروع و پایان هر سمت (با حذف هم‌پوشانی‌ها، مثل لینکدین) محاسبه می‌شود و با گذر زمان خودکار به‌روز است.</p>
         <div class="rb-live" data-live></div></div>
 
@@ -151,8 +163,8 @@ const ResumeBuilder = (() => {
       </div></div>
 
       <div class="panel rb-section"><h2>هدف شغلی و ترجیحات</h2><div class="form-grid">
-        <div class="form-field full"><label>عنوان‌های شغلی موردنظر *</label>${pick("targetRoles", { multi: true, options: O.roles(), value: R.targetRoles, addLabel: "عنوان شغلی" })}</div>
-        <div class="form-field"><label>رده شغلی فعلی</label>${pick("seniority", { options: O.seniority(), value: R.seniority, after: v => R.seniority = +v })}</div>
+        <div class="form-field full"><label>عنوان‌های شغلی موردنظر *</label>${pick("targetRoles", { multi: true, options: O.roles(), value: R.targetRoles, addLabel: "عنوان شغلی", after: () => { syncGrade(); closePop(); draw(); } })}</div>
+        <div class="form-field"><label>رده شغلی فعلی</label>${TUI.picker({ options: gradeOpts(), value: gradeVal(), placeholder: R.targetRoles.length ? "انتخاب کنید" : "ابتدا عنوان شغلی", onChange: v => { setGrade(v); live(); } })}</div>
         <div class="form-field"><label>زمان آمادگی شروع</label>${pick("availability", { options: O.availability(), value: R.availability, after: () => draw() })}</div>
         ${R.availability === "date" ? `<div class="form-field"><label>آماده از تاریخ</label><span data-date="availableFrom" data-full>${TUI.fullDate({ value: R.availableFrom, back: 0, minAge: -2 })}</span></div>` : ""}
         <div class="form-field"><label>نوع همکاری</label>${pick("wantTypes", { multi: true, options: O.jobTypes(), value: R.wantTypes })}</div>
@@ -182,13 +194,14 @@ const ResumeBuilder = (() => {
           <div class="sd-head"><b>دستگاه: ${e(name.skill(b.device))}</b><button type="button" class="btn btn-sm btn-ghost danger" data-deldev="${e(b.device)}">حذف دستگاه</button></div>
           ${b.base ? lvRow("کار با دستگاه (کلی)", b.base.i, "skills:" + b.base.i) : ""}
           ${b.items.map(({ s: x, i }) => lvRow(e(name.skill(x.id)), i, "skills:" + i)).join("")}
-          <div class="sd-add">${TUI.picker({ multi: true, options: O.plainSkills().filter(o => !b.items.some(({ s: x }) => x.id === o[0])), value: [], addLabel: "مهارت روی این دستگاه",
+          <div class="sd-add">${TUI.picker({ multi: true, options: O.plainSkills().filter(skillFilter(R.targetRoles)).filter(o => !b.items.some(({ s: x }) => x.id === o[0])), value: [], addLabel: "مهارت روی این دستگاه",
             onChange: v => { v.forEach(id => { if (!R.skills.some(x => x.id === id && x.device === b.device)) R.skills.push({ id, lvl: 3, device: b.device }); }); draw(); } })}</div></div>`
           : `<div class="sd-block sd-plain"><div class="sd-head"><b>مهارت‌های بدون دستگاه خاص</b></div>
           ${b.items.map(({ s: x, i }) => lvRow(e(name.skill(x.id)), i, "skills:" + i)).join("") || '<div class="empty-inline">موردی ندارد.</div>'}
-          <div class="sd-add">${TUI.picker({ multi: true, options: O.plainSkills().filter(o => !b.items.some(({ s: x }) => x.id === o[0])), value: [], addLabel: "مهارت",
+          <div class="sd-add">${TUI.picker({ multi: true, options: O.plainSkills().filter(skillFilter(R.targetRoles)).filter(o => !b.items.some(({ s: x }) => x.id === o[0])), value: [], addLabel: "مهارت",
             onChange: v => { v.forEach(id => { if (!R.skills.some(x => x.id === id && !x.device)) R.skills.push({ id, lvl: 3 }); }); draw(); } })}</div></div>`).join("")}
-        <div class="sd-newdev">${TUI.picker({ options: O.devices().filter(o => !blocks.some(b => b.device === o[0])), value: "", placeholder: "+ افزودن دستگاه", onChange: v => { if (v && !R.skills.some(x => x.id === v && !x.device)) R.skills.push({ id: v, lvl: 3 }); draw(); } })}</div>
+        <div class="sd-newdev">${TUI.picker({ options: O.devices().filter(skillFilter(R.targetRoles)).filter(o => !blocks.some(b => b.device === o[0])), value: "", placeholder: "+ افزودن دستگاه", onChange: v => { if (v && !R.skills.some(x => x.id === v && !x.device)) R.skills.push({ id: v, lvl: 3 }); draw(); } })}</div>
+        ${allToggle()}
       </div>
 
       <div class="panel rb-section"><div class="syllabus-head"><div><h2>مدارک، پروانه‌ها و گواهی‌ها</h2><p>مدرکی که تاریخ انقضایش گذشته باشد خودکار «منقضی» نمایش داده می‌شود.</p></div><button type="button" class="btn btn-sm btn-outline" data-add="lic">+ افزودن مدرک</button></div>
@@ -207,15 +220,42 @@ const ResumeBuilder = (() => {
       <div class="panel rb-section"><h2>خلاصه حرفه‌ای <small class="muted" style="font-weight:400">(اختیاری، حداکثر ۴۰۰ نویسه)</small></h2>
         <textarea data-f="summary" rows="3" maxlength="400" style="width:100%">${e(R.summary)}</textarea></div>
 
-      <div class="panel"><h2>رزومه PDF <small class="muted" style="font-weight:400">(اختیاری)</small></h2>
+      <div class="panel rb-file"><h2>رزومه PDF <small class="muted" style="font-weight:400">(اختیاری)</small></h2>
         <p style="margin-bottom:12px">موتور تطبیق فقط از داده‌های ساخت‌یافته‌ی بالا استفاده می‌کند؛ فایل PDF فقط ضمیمه‌ی درخواست‌هاست.</p>
-        ${opts.filePanel ? opts.filePanel() : `<button type="button" class="btn btn-outline" onclick="toast('بارگذاری فایل در نسخه متصل به سرور فعال است')">بارگذاری فایل PDF</button>`}</div>
+        ${opts.filePanel ? opts.filePanel() : `<button type="button" class="btn btn-outline" onclick="toast('بارگذاری فایل در نسخه متصل به سرور فعال است')">بارگذاری فایل PDF</button>`}
+        <button type="button" class="btn btn-outline" style="margin-inline-start:8px" data-print>نسخه‌ی چاپی رزومه</button></div>
 
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px">
         <span class="muted" style="font-size:13px">${R.updated ? "آخرین ذخیره: " + e(AioDate.toJ(R.updated)) : "هنوز ذخیره نشده"}</span>
         <button type="button" class="btn btn-primary btn-lg" data-save>ذخیره رزومه</button></div>`;
       live();
+      guide();
       if (opts.afterDraw) opts.afterDraw();
+    }
+    const closePop = () => document.querySelectorAll(".tp-pop").forEach(x => x.remove());
+
+    /* رزومه‌ساز گام‌به‌گام: هر بار یک بخش؛ در گام آخر فایل و نسخه‌ی چاپی */
+    function guide() {
+      if (!guided) return;
+      const secs = [...host.querySelectorAll(".rb-section")], n = secs.length;
+      step = Math.max(0, Math.min(step, n - 1));
+      secs.forEach((s, i) => s.hidden = i !== step);
+      host.querySelector(".rb-file").hidden = step !== n - 1;
+      host.querySelector(".rb-calc").hidden = step !== n - 1;
+      const t = s => s.querySelector("h2").firstChild.textContent.trim();
+      const nav = document.createElement("div"); nav.className = "panel rb-guide";
+      nav.innerHTML = `<div class="rg-top"><b>گام ${fa(step + 1)} از ${fa(n)}: ${e(t(secs[step]))}</b><span class="muted">تکمیل رزومه: ${fa(completeness(R))}٪</span></div>
+        <div class="eb-progress"><i style="width:${(step + 1) / n * 100}%"></i></div>`;
+      host.prepend(nav);
+      const act = document.createElement("div"); act.className = "rg-act";
+      act.innerHTML = `<button type="button" class="btn btn-outline" data-step="-1" ${step ? "" : "disabled"}>گام قبلی</button>
+        ${step < n - 1 ? `<button type="button" class="btn btn-primary" data-step="1">گام بعدی${step < n - 2 ? ": " + e(t(secs[step + 1])) : ""}</button>` : ""}`;
+      secs[step].after(act);
+      const sv = host.querySelector("[data-save]"); if (step < n - 1) sv.className = "btn btn-outline";
+    }
+    function printable() {
+      const w = window.open(URL.createObjectURL(new Blob([TUI.resumeHTML(clone(R))], { type: "text/html;charset=utf-8" })), "_blank");
+      if (w) w.addEventListener("load", () => w.print());
     }
 
     /* ---------- رویدادها ---------- */
@@ -230,6 +270,7 @@ const ResumeBuilder = (() => {
       const t = ev.target;
       const inForm = edit && t.closest(".rb-form");
       if (t.dataset.f && t.tagName === "SELECT") { (inForm ? edit.d : R)[t.dataset.f] = t.dataset.num !== undefined ? (t.value ? +t.value : "") : t.value; if (t.dataset.f === "orgType") { edit.d.orgId = ""; edit.d.orgName = ""; draw(); } live(); return; }
+      if (t.dataset.all !== undefined) { all = t.checked; draw(); return; }
       if (t.dataset.c) { (inForm ? edit.d : R)[t.dataset.c] = t.checked; draw(); return; }
       const dt = t.closest("[data-date]");
       if (dt) { const v = TUI.dateVal(dt.querySelector(".tui-date")); (inForm ? edit.d : R)[dt.dataset.date] = v; live(); return; }
@@ -237,7 +278,9 @@ const ResumeBuilder = (() => {
       if (lv) { const [arr, i] = lv.dataset.lvl.split(":"); R[arr][+i].lvl = +t.dataset.value || +lv.querySelector(".tui-levels").dataset.value; live(); }
     });
     host.addEventListener("click", ev => {
-      const b = ev.target.closest("[data-add],[data-edit],[data-del],[data-deldev],[data-act],[data-save]"); if (!b) return;
+      const b = ev.target.closest("[data-add],[data-edit],[data-del],[data-deldev],[data-act],[data-save],[data-step],[data-print]"); if (!b) return;
+      if (b.dataset.print !== undefined) return printable();
+      if (b.dataset.step) { if (edit) return toast("ابتدا فرم باز را تأیید یا لغو کنید"); step += +b.dataset.step; draw(); host.scrollIntoView({ block: "start" }); return; }
       if (b.dataset.deldev) { const d = b.dataset.deldev; R.skills = R.skills.filter(x => x.device !== d && !(x.id === d && !x.device)); draw(); return; }
       if (b.dataset.add) { edit = { kind: b.dataset.add, idx: null, d: b.dataset.add === "exp" ? { orgType: "lab", skills: [] } : {} }; draw(); }
       else if (b.dataset.edit) { const [k, i] = b.dataset.edit.split(":"); const src = R[{ exp: "experience", edu: "education", lic: "licenses" }[k]][+i];
@@ -259,7 +302,7 @@ const ResumeBuilder = (() => {
       }
     });
     draw();
-    return { get data() { return R; } };
+    return { get data() { return R; }, setGuided(v) { if (guided === !!v) return; guided = !!v; step = 0; draw(); } };
   }
   return { mount, completeness, validate, EMPTY };
 })();

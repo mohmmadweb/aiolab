@@ -16,7 +16,7 @@
 <meta property="og:url" content="https://demo.aiolab.ir/admin.html">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='4' y='4' width='40' height='40' rx='12' fill='%230d9488'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-<link rel="stylesheet" href="assets/css/style.css?v=20261207a">
+<link rel="stylesheet" href="assets/css/style.css?v=20261217a">
 <style>body{background:var(--navy-50)}</style>
 </head>
 <body data-page="admin.html">
@@ -50,6 +50,7 @@
     <section id="sec-docKinds"><h1 class="dash-title">انواع مدارک</h1><div data-ed="docKinds"></div></section>
     <section id="sec-proposals"><h1 class="dash-title">پیشنهادهای کاربران</h1><p class="dash-sub">برند، محصول یا دستگاهی که شرکت‌ها در فرم‌ها اضافه کرده‌اند و هنوز در فهرست رسمی نیست.</p><div id="prop-list"></div></section>
     <section id="sec-documents"><h1 class="dash-title">بررسی مدارک سازمان‌ها</h1><p class="dash-sub">پس از تأیید، نشان «مدارک تأییدشده» روی صفحه‌ی شرکت یا مرکز نمایش داده می‌شود.</p><div id="doc-list"></div></section>
+    <section id="sec-roles"><h1 class="dash-title">عنوان‌های شغلی و بارم</h1><p class="dash-sub">اینجا مشخص می‌کنید با انتخاب هر عنوان شغلی در رزومه، چه رده‌ها، مهارت‌ها و دستگاه‌هایی پیشنهاد شود و پست بعدی و دوره‌های آن چه باشد. بارم ۱۰۰۰ امتیازی «مسیر ارتقاء شغلی» هم پایین همین صفحه است.</p><div id="roles-ed"></div><div id="tables-ed"></div></section>
     <section id="sec-challenges"><h1 class="dash-title">چالش‌های علمی، داوری و اسپانسرها</h1><div id="ch-admin"></div></section>
   </main>
 </div>
@@ -57,13 +58,14 @@
 <footer id="site-footer" class="site-footer"></footer>
 
 <script src="assets/js/geo.js?v=20261123b"></script>
-<script src="assets/js/data.js?v=20261123b"></script>
+<script src="assets/js/data.js?v=20261217a"></script>
 <script src="assets/js/talent-data.js?v=20261123b"></script>
 <script src="assets/js/match.js?v=20261123b"></script>
-<script src="assets/js/talent-ui.js?v=20261123b"></script>
-<script src="assets/js/i18n.js?v=20261123b"></script>
-<script src="assets/js/app.js?v=20261123b"></script>
-<script src="assets/js/challenges.js?v=20261123b"></script>
+<script src="assets/js/talent-ui.js?v=20261217a"></script>
+<script src="assets/js/i18n.js?v=20261217a"></script>
+<script src="assets/js/app.js?v=20261217a"></script>
+<script src="assets/js/career.js?v=20261217a"></script>
+<script src="assets/js/challenges.js?v=20261217a"></script>
 <script src="assets/js/marketplace.js?v=20261123b"></script>
 <script>
 const e = s => TUI.e(s);
@@ -71,7 +73,7 @@ const NAV_ITEMS = [
   ["overview", "پیشخوان", "home"], ["companyTypes", "نوع شرکت", "building"], ["labTypes", "نوع آزمایشگاه", "flask"],
   ["groups", "گروه‌های محصول", "filter"], ["categories", "دسته‌ها و ویژگی‌ها", "settings"], ["items", "تعریف محصول / دستگاه", "machine"],
   ["brands", "برندها و سازندگان", "star"], ["docKinds", "انواع مدارک", "doc"], ["proposals", "پیشنهادهای کاربران", "comment"],
-  ["documents", "بررسی مدارک", "shield"], ["challenges", "چالش علمی و اسپانسری", "trophy"]
+  ["documents", "بررسی مدارک", "shield"], ["roles", "عنوان‌های شغلی و بارم", "path"], ["challenges", "چالش علمی و اسپانسری", "trophy"]
 ];
 const ASKS = [["products", "محصولات"], ["brands", "نماینده‌ی کدام برندها"], ["repairs", "خدمات تعمیر"]];
 const KINDS = [["test", "آزمایش / کیت"], ["device", "دستگاه"], ["supply", "مصرفی"], ["software", "نرم‌افزار"], ["service", "خدمت"]];
@@ -220,6 +222,69 @@ function documents() {
   };
 }
 
+/* ---------- عنوان شغلی ← رده، بخش، مهارت، پست بعدی، دوره ---------- */
+function rolesEditor(host) {
+  let id = "technical-manager", D;
+  const load = () => { const m = AioRole.meta(id); D = { names: (m.grades && m.grades.length ? m.grades.map(g => g.name) : m.v.map(v => AIO_SENIORITY.find(s => s.v === v).name)).join("\n"),
+    depts: [...m.depts], extra: [...(m.extra || [])], rel: [...m.rel], next: m.next || "", courses: m.courses.map(String), table: m.table }; };
+  const O = TUI.O;
+  const draw = () => {
+    host.innerHTML = `<div class="panel"><div class="form-grid">
+      <div class="form-field full"><label for="re-role">عنوان شغلی</label><select id="re-role">${AIO_ROLES.map(r => `<option value="${r.id}" ${r.id === id ? "selected" : ""}>${e(r.name)}</option>`).join("")}</select></div>
+      <div class="form-field full"><label for="re-names">رده‌های این عنوان (هر خط یک رده)</label><textarea id="re-names" rows="4">${e(D.names)}</textarea></div>
+      <div class="form-field full"><label>بخش‌هایی که مهارت‌ها و دستگاه‌هایشان پیشنهاد شود</label>${TUI.picker({ multi: true, options: O.depts(), value: D.depts, addLabel: "بخش", onChange: v => D.depts = v })}</div>
+      <div class="form-field full"><label>مهارت یا دستگاه اضافه (بیرون از بخش‌های بالا)</label>${TUI.picker({ multi: true, options: O.skills(), value: D.extra, addLabel: "مهارت / دستگاه", onChange: v => D.extra = v })}</div>
+      <div class="form-field full"><label>عنوان‌های نزدیک (در سوابق کاری و آگهی‌های مشابه)</label>${TUI.picker({ multi: true, options: O.roles(), value: D.rel, addLabel: "عنوان", onChange: v => D.rel = v })}</div>
+      <div class="form-field"><label>پست بعدی در مسیر ارتقا</label>${TUI.picker({ options: [["", "ندارد"], ...O.roles()], value: D.next, placeholder: "ندارد", onChange: v => D.next = v })}</div>
+      <div class="form-field"><label>جدول بارم</label>${TUI.picker({ options: Object.keys(AIO_CAREER_TABLES).map(k => [k, AioCareer.table(k).name]), value: D.table, onChange: v => D.table = v })}</div>
+      <div class="form-field full"><label>دوره‌های پیشنهادی (به ترتیب اولویت)</label>${TUI.picker({ multi: true, options: AIO_COURSES.map(c => [c.id, c.title]), value: D.courses, addLabel: "دوره", onChange: v => D.courses = v })}</div>
+      </div><div class="fb-actions"><button type="button" class="btn btn-primary" data-save>ذخیره این عنوان</button><button type="button" class="btn btn-ghost" data-reset>بازگشت به پیش‌فرض</button></div></div>`;
+    host.querySelector("#re-role").onchange = ev => { id = ev.target.value; load(); draw(); };
+    host.querySelector("[data-save]").onclick = () => {
+      const names = [...new Set(host.querySelector("#re-names").value.split("\n").map(x => x.trim()).filter(Boolean))];
+      if (!names.length) return toast("حداقل یک رده بنویسید");
+      const m = AioRole.meta(id), old = m.grades || [], std = n => AIO_SENIORITY.find(s => s.name === n);
+      const all = Store.get("role_meta", {}), top = Math.max(...(old.length ? old.map(g => g.v) : m.v));
+      /* رده‌های استاندارد شناسه‌ی ثابت خود را نگه می‌دارند تا رزومه‌های قبلی به‌هم نریزند */
+      const grades = names.map((n, i) => old.find(g => g.name === n) || (std(n) ? { id: "s" + std(n).v, v: std(n).v, name: n } : { id: id + "-" + Date.now().toString(36) + i, v: top, name: n }));
+      all[id] = { grades, depts: D.depts, extra: D.extra, rel: D.rel, next: D.next, courses: D.courses.map(Number), table: D.table };
+      Store.set("role_meta", all); toast("ذخیره شد ✓ رزومه‌ساز، آگهی‌ها و مسیر شغلی به‌روز شد");
+    };
+    host.querySelector("[data-reset]").onclick = () => { const all = Store.get("role_meta", {}); delete all[id]; Store.set("role_meta", all); load(); draw(); toast("به پیش‌فرض برگشت"); };
+  };
+  load(); draw();
+}
+/* ---------- بارم ۱۰۰۰ امتیازی ---------- */
+function tablesEditor(host) {
+  let id = "clinical", rows;
+  const load = () => rows = JSON.parse(JSON.stringify(AioCareer.table(id).rows));
+  const sum = () => rows.reduce((s, x) => s + (+x.w || 0), 0);
+  const draw = () => {
+    host.innerHTML = `<div class="panel"><h2>بارم ۱۰۰۰ امتیازی</h2>
+      <div class="form-field"><label for="te-id">جدول</label><select id="te-id">${Object.keys(AIO_CAREER_TABLES).map(k => `<option value="${k}" ${k === id ? "selected" : ""}>${e(AioCareer.table(k).name)}</option>`).join("")}</select></div>
+      <div class="table-wrap"><table class="data te-table"><thead><tr><th>بخش</th><th>بارم</th><th>آزمونی که امتیاز را پر می‌کند</th><th>دوره‌های جبرانی</th><th></th></tr></thead><tbody>${rows.map((x, i) => `<tr data-i="${i}">
+        <td><input type="text" data-k="name" value="${e(x.name)}" aria-label="نام بخش"></td><td><input type="number" min="0" max="1000" data-k="w" value="${+x.w}" aria-label="بارم"></td>
+        <td><select data-k="exam" aria-label="آزمون"><option value="">هنوز ندارد</option>${AIO_EXAMS.map(q => `<option value="${q.id}" ${+x.exam === q.id ? "selected" : ""}>${e(q.title)}</option>`).join("")}</select></td>
+        <td><select data-k="cat" aria-label="دسته دوره">${AIO_COURSE_CATS.map(c => `<option value="${c.id}" ${x.cat === c.id ? "selected" : ""}>${e(c.name)}</option>`).join("")}</select></td>
+        <td><button type="button" class="btn btn-sm btn-ghost danger" data-del="${i}">حذف</button></td></tr>`).join("")}</tbody></table></div>
+      <p style="margin:12px 0">جمع بارم: <b data-sum></b></p>
+      <div class="fb-actions"><button type="button" class="btn btn-outline" data-add>+ بخش</button><button type="button" class="btn btn-primary" data-save>ذخیره بارم</button><button type="button" class="btn btn-ghost" data-reset>بازگشت به پیش‌فرض</button></div></div>`;
+    const ss = () => host.querySelector("[data-sum]").textContent = fa(sum()) + (sum() === 1000 ? " از ۱۰۰۰" : " — باید دقیقاً ۱۰۰۰ شود");
+    ss();
+    host.querySelector("#te-id").onchange = ev => { id = ev.target.value; load(); draw(); };
+    host.querySelectorAll("[data-k]").forEach(el => el.oninput = () => { const x = rows[+el.closest("tr").dataset.i], k = el.dataset.k; x[k] = k === "w" ? +el.value : k === "exam" ? (+el.value || null) : el.value; ss(); });
+    host.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { rows.splice(+b.dataset.del, 1); draw(); });
+    host.querySelector("[data-add]").onclick = () => { rows.push({ name: "", w: 0, exam: null, cat: "hematology" }); draw(); };
+    host.querySelector("[data-save]").onclick = () => {
+      if (rows.some(x => !x.name.trim())) return toast("نام همه‌ی بخش‌ها را بنویسید");
+      if (sum() !== 1000) return toast("جمع بارم باید دقیقاً ۱۰۰۰ باشد");
+      const all = Store.get("career_tables", {}); all[id] = { rows }; Store.set("career_tables", all); toast("بارم ذخیره شد ✓");
+    };
+    host.querySelector("[data-reset]").onclick = () => { const all = Store.get("career_tables", {}); delete all[id]; Store.set("career_tables", all); load(); draw(); toast("به پیش‌فرض برگشت"); };
+  };
+  load(); draw();
+}
+
 function overview() {
   const pend = Tax.proposals().filter(p => p.status === "pending").length;
   const docs = AIO_LABS.map(l => orgFull(l.id)).flatMap(o => o.documents || []).filter(d => !d.status || d.status === "pending").length;
@@ -248,6 +313,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll("[data-ed]").forEach(h => listEditor(h, h.dataset.ed));
   categoryEditor(document.getElementById("cat-ed"));
   proposals(); documents(); overview();
+  rolesEditor(document.getElementById("roles-ed")); tablesEditor(document.getElementById("tables-ed"));
   if (typeof ChallengeAdmin !== "undefined") ChallengeAdmin.mount(document.getElementById("ch-admin"));
   showSec(location.hash ? location.hash.slice(1) : "overview");
 });

@@ -16,7 +16,7 @@
 <meta property="og:url" content="https://demo.aiolab.ir/exam.html">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='4' y='4' width='40' height='40' rx='12' fill='%230d9488'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-<link rel="stylesheet" href="assets/css/style.css?v=20261207a">
+<link rel="stylesheet" href="assets/css/style.css?v=20261217a">
 <style>body{background:var(--navy-50)}</style>
 </head>
 <body data-page="exams.html">
@@ -41,8 +41,8 @@
     <div class="ep-rules">
       <b>قوانین آزمون</b>
       <ul>
-        <li>آزمون زمان‌دار است؛ با پایان زمان، پاسخ‌ها به‌صورت خودکار ثبت می‌شود.</li>
-        <li>در هر لحظه می‌توانید بین سؤالات جابه‌جا شوید و پاسخ‌ها را تغییر دهید.</li>
+        <li>هر سؤال <b id="i-sec"></b> ثانیه زمان دارد؛ با پایان زمان، سؤال بعدی خودکار نمایش داده می‌شود.</li>
+        <li>تا وقتی زمان سؤال تمام نشده می‌توانید پاسخ را عوض کنید؛ بازگشت به سؤال قبلی ممکن نیست.</li>
         <li>در صورت کسب حد نصاب نمره، گواهی با کد رهگیری به رزومه شما اضافه می‌شود.</li>
         <li>نمره مردودی در پروفایل عمومی شما نمایش داده نمی‌شود؛ امکان شرکت مجدد پس از ۷ روز.</li>
       </ul>
@@ -57,8 +57,9 @@
         <span class="eb-q">سؤال <b id="q-now">۱</b> از <b id="q-total">۱۰</b></span>
         <div class="eb-progress"><i id="eb-fill"></i></div>
       </div>
-      <div class="eb-timer" id="timer">۰۰:۰۰</div>
+      <div class="eb-timer" id="timer" role="timer">۰</div>
     </div>
+    <div class="q-time"><i id="q-time"></i></div>
 
     <div class="q-nav" id="q-nav"></div>
 
@@ -68,9 +69,7 @@
     </div>
 
     <div class="q-actions">
-      <button class="btn btn-outline" onclick="move(-1)">سؤال قبلی</button>
-      <button class="btn btn-outline" onclick="move(1)">سؤال بعدی</button>
-      <button class="btn btn-primary" onclick="finishExam(false)">پایان و ثبت پاسخ‌ها</button>
+      <button class="btn btn-primary" id="q-next" onclick="nextQ()">سؤال بعدی</button>
     </div>
   </div>
 
@@ -80,7 +79,7 @@
     <div class="res-breakdown" id="res-breakdown"></div>
     <div class="res-actions">
       <a class="btn btn-outline" href="exams.html">بازگشت به آزمون‌ها</a>
-      <a class="btn btn-outline" href="dashboard.html#resume">مشاهده رزومه من</a>
+      <a class="btn btn-outline" href="dashboard.html#career">کارنامه‌ی ۱۰۰۰ امتیازی من</a>
       <a class="btn btn-primary" href="jobs.html">دیدن آگهی‌های مرتبط</a>
     </div>
   </div>
@@ -90,14 +89,16 @@
 <footer id="site-footer" class="site-footer"></footer>
 
 <script src="assets/js/geo.js?v=20261123b"></script>
-<script src="assets/js/data.js?v=20261123b"></script>
+<script src="assets/js/data.js?v=20261217a"></script>
 <script src="assets/js/talent-data.js?v=20261123b"></script>
 <script src="assets/js/match.js?v=20261123b"></script>
-<script src="assets/js/talent-ui.js?v=20261123b"></script>
-<script src="assets/js/i18n.js?v=20261123b"></script>
-<script src="assets/js/app.js?v=20261123b"></script>
+<script src="assets/js/talent-ui.js?v=20261217a"></script>
+<script src="assets/js/i18n.js?v=20261217a"></script>
+<script src="assets/js/app.js?v=20261217a"></script>
+<script src="assets/js/career.js?v=20261217a"></script>
 <script>
 let EX = null, answers = [], idx = 0, timeLeft = 0, timerId = null;
+const secPerQ = () => +EX.secPerQ || AIO_SEC_PER_Q;
 
 document.addEventListener("DOMContentLoaded", () => {
   EX = AIO_EXAMS.find(e => e.id === Number(qs("id"))) || AIO_EXAMS[0];
@@ -110,31 +111,39 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("i-desc").textContent = EX.desc;
   document.getElementById("i-meta").innerHTML = `
     <div><b>${fa(EX.questions.length)}</b><span>سؤال چندگزینه‌ای</span></div>
-    <div><b>${fa(EX.duration)}</b><span>دقیقه زمان</span></div>
+    <div><b>${fa(secPerQ())} ثانیه</b><span>زمان هر سؤال</span></div>
     <div><b>${fa(EX.passScore)}٪</b><span>حد نصاب قبولی</span></div>
     <div><b>${EX.level}</b><span>سطح آزمون</span></div>`;
+  document.getElementById("i-sec").textContent = fa(secPerQ());
   answers = new Array(EX.questions.length).fill(-1);
 });
 
 function startExam() {
-  if (!Auth.user) { toast("برای شرکت در آزمون ابتدا وارد حساب شوید"); setTimeout(() => location.href = "login.html", 1200); return; }
+  if (!Auth.user) { toast("برای شرکت در آزمون ابتدا وارد حساب شوید"); Store.set("after_login", "exam.html?id=" + EX.id); setTimeout(() => location.href = "login.html", 1200); return; }
   document.getElementById("intro").style.display = "none";
   document.getElementById("runner").style.display = "";
   document.getElementById("q-total").textContent = fa(EX.questions.length);
-  timeLeft = EX.duration * 60;
-  tick();
-  timerId = setInterval(tick, 1000);
-  showQ(0);
+  startQ(0);
+  const top = document.getElementById("runner").getBoundingClientRect().top + window.scrollY - 90;
+  window.scrollTo({ top: Math.max(0, top) });
 }
 
-function tick() {
-  const m = String(Math.floor(timeLeft / 60)).padStart(2, "0");
-  const s = String(timeLeft % 60).padStart(2, "0");
-  document.getElementById("timer").textContent = (m + ":" + s).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]);
-  document.getElementById("timer").classList.toggle("warn", timeLeft <= 60);
-  if (timeLeft <= 0) { clearInterval(timerId); finishExam(true); return; }
-  timeLeft--;
+/* زمان‌سنج هر سؤال جدا؛ بر اساس ساعت واقعی تا با کند شدن مرورگر در پس‌زمینه عقب نیفتد */
+let endAt = 0;
+function startQ(i) {
+  showQ(i);
+  endAt = Date.now() + secPerQ() * 1000;
+  clearInterval(timerId); tick(); timerId = setInterval(tick, 200);
 }
+function tick() {
+  timeLeft = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+  const t = document.getElementById("timer");
+  t.textContent = fa(timeLeft) + " ثانیه";
+  t.classList.toggle("warn", timeLeft <= 5);
+  document.getElementById("q-time").style.width = Math.max(0, (endAt - Date.now()) / (secPerQ() * 10)) + "%";
+  if (Date.now() >= endAt) nextQ();
+}
+function nextQ() { clearInterval(timerId); idx < EX.questions.length - 1 ? startQ(idx + 1) : finishExam(); }
 
 function showQ(i) {
   idx = Math.max(0, Math.min(EX.questions.length - 1, i));
@@ -147,22 +156,19 @@ function showQ(i) {
       <input type="radio" name="opt" ${answers[idx] === k ? "checked" : ""} onchange="pick(${k})">
       <span class="q-key">${"۱۲۳۴۵۶"[k]}</span><span>${o}</span>
     </label>`).join("");
+  document.getElementById("q-next").textContent = idx === EX.questions.length - 1 ? "پایان و ثبت پاسخ‌ها" : "سؤال بعدی";
   document.getElementById("q-nav").innerHTML = EX.questions.map((_, k) =>
-    `<button class="qn ${k === idx ? "cur" : ""} ${answers[k] > -1 ? "done" : ""}" onclick="showQ(${k})">${fa(k + 1)}</button>`).join("");
+    `<span class="qn ${k === idx ? "cur" : ""} ${answers[k] > -1 ? "done" : ""}">${fa(k + 1)}</span>`).join("");
 }
 
 function pick(k) { answers[idx] = k; showQ(idx); }
-function move(d) { showQ(idx + d); }
 
-function finishExam(auto) {
-  if (!auto) {
-    const empty = answers.filter(a => a === -1).length;
-    if (empty && !confirm(`${empty} سؤال بی‌پاسخ مانده است. مطمئنید می‌خواهید آزمون را ثبت کنید؟`)) return;
-  }
+function finishExam() {
   clearInterval(timerId);
   const correct = answers.filter((a, i) => a === EX.questions[i].answer).length;
   const score = Math.round(correct / EX.questions.length * 100);
   const passed = score >= EX.passScore;
+  if (Auth.persona === "seeker") MyExams.save(EX.id, score);   /* کارنامه‌ی ۱۰۰۰ امتیازی */
 
   document.getElementById("runner").style.display = "none";
   document.getElementById("result").style.display = "";
@@ -170,7 +176,7 @@ function finishExam(auto) {
   let code = "";
   if (passed) {
     code = "AIO-" + EX.id + "-" + String(Math.abs(hash(Auth.user.name + EX.id + score))).slice(0, 6);
-    MyCerts.add({ examId: EX.id, title: EX.title, badge: EX.badge, score, code, date: "۱۴۰۵/۰۴/۰۵", issuer: lab(EX.authorLabId).name });
+    MyCerts.add({ examId: EX.id, title: EX.title, badge: EX.badge, score, code, date: faDate(), issuer: lab(EX.authorLabId).name });
   }
 
   document.getElementById("res-hero").innerHTML = passed ? `
