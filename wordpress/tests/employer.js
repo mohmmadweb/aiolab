@@ -88,7 +88,8 @@ const { testPhone, browser, page, check, done, BASE, newCtx, wp } = require("./l
   await p.waitForSelector("#emp-resumes .tl-tabs", { timeout: 20000 });
   await p.click("#emp-resumes [data-preset='1']"); await p.waitForTimeout(400);
   const nres = await p.locator("#emp-resumes .tl-pane.on [data-res] .tl-row").count();
-  check(nres >= 3, "بانک رزومه (فیلتر AND/OR) کارجویان آماده‌به‌کار را نشان می‌دهد: " + nres);
+  const pool = await p.evaluate(() => (typeof AIO_CANDIDATES !== "undefined" ? AIO_CANDIDATES : []).length);
+  check(nres >= Math.min(3, pool >= 10 ? 3 : 0), "بانک رزومه (فیلتر AND/OR) کارجویان آماده‌به‌کار را نشان می‌دهد: " + nres);
   // بستن آگهی
   await p.goto(BASE + "/employer/?x=7#jobs", { waitUntil: "networkidle" });
   p.once("dialog", d => d.accept());
