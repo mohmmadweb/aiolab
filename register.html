@@ -16,7 +16,7 @@
 <meta property="og:url" content="https://demo.aiolab.ir/register.html">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='4' y='4' width='40' height='40' rx='12' fill='%230d9488'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-<link rel="stylesheet" href="assets/css/style.css?v=20261217a">
+<link rel="stylesheet" href="assets/css/style.css?v=20261219a">
 </head>
 <body data-page="register.html">
 
@@ -72,8 +72,8 @@
 
       <!-- ویژه آزمایشگاه: نوع مرکز از فهرست پویا -->
       <div class="form-field" id="f-field" style="display:none">
-        <label>نوع مرکز</label>
-        <select id="center-type"></select>
+        <label>نوع آزمایشگاه * <small class="muted">(یک یا چند مورد؛ مثلاً تشخیص طبی و ژنتیک)</small></label>
+        <div class="chips-pick" id="center-pick"></div>
       </div>
       <!-- ویژه شرکت: نوع شرکت (چندانتخابی، از فهرست پویا) -->
       <div class="form-field" id="f-ctype" style="display:none">
@@ -89,13 +89,19 @@
         </div>
       </div>
 
-      <div class="form-field">
+      <div class="form-field" id="f-prov">
         <label>استان</label>
         <select id="prov"></select>
+      </div>
+      <!-- شرکت می‌تواند در چند استان فعال باشد -->
+      <div class="form-field" id="f-provs" style="display:none">
+        <label>استان‌های فعالیت * <small class="muted">(یک یا چند مورد)</small></label>
+        <div class="chips-pick chips-sm" id="prov-pick"></div>
       </div>
       <div class="form-field">
         <label>شماره موبایل</label>
         <input type="tel" id="phone" placeholder="09xxxxxxxxx" required>
+        <small class="muted" id="phone-note" style="display:none">هر شماره موبایل و ایمیل فقط به یک حساب وصل می‌شود. اگر با همین شماره قبلاً حساب کارجو ساخته‌اید، برای آزمایشگاه یا شرکت شماره و ایمیل خود مجموعه را وارد کنید.</small>
       </div>
       <div class="form-field">
         <label>رمز عبور</label>
@@ -123,13 +129,13 @@
 
 <footer id="site-footer" class="site-footer"></footer>
 
-<script src="assets/js/geo.js?v=20261123b"></script>
-<script src="assets/js/data.js?v=20261217a"></script>
-<script src="assets/js/talent-data.js?v=20261123b"></script>
-<script src="assets/js/match.js?v=20261123b"></script>
-<script src="assets/js/talent-ui.js?v=20261217a"></script>
-<script src="assets/js/i18n.js?v=20261217a"></script>
-<script src="assets/js/app.js?v=20261217a"></script>
+<script src="assets/js/geo.js?v=20261219a"></script>
+<script src="assets/js/data.js?v=20261219a"></script>
+<script src="assets/js/talent-data.js?v=20261219a"></script>
+<script src="assets/js/match.js?v=20261219a"></script>
+<script src="assets/js/talent-ui.js?v=20261219a"></script>
+<script src="assets/js/i18n.js?v=20261219a"></script>
+<script src="assets/js/app.js?v=20261219a"></script>
 <script>
 let role = "seeker";
 const HINTS = {
@@ -153,7 +159,10 @@ const ROLE_ALIAS = { employer: "lab", supplier: "company", volunteer: "seeker" }
 document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("prov").innerHTML = `<option value="">استان خود را انتخاب کنید</option>` +
     AIO_PROVINCES.map(p => `<option value="${p.id}">${p.name}</option>`).join("");
-  document.getElementById("center-type").innerHTML = Tax.list("labTypes").map(t => `<option value="${t.id}">${t.name}</option>`).join("");
+  document.getElementById("center-pick").innerHTML = Tax.list("labTypes").map(t =>
+    `<button type="button" class="cp" data-v="${t.id}" onclick="this.classList.toggle('on')">${t.name}</button>`).join("");
+  document.getElementById("prov-pick").innerHTML = AIO_PROVINCES.map(p =>
+    `<button type="button" class="cp" data-v="${p.id}" onclick="this.classList.toggle('on')">${p.name}</button>`).join("");
   document.getElementById("ctype-pick").innerHTML = Tax.list("companyTypes").map(t =>
     `<button type="button" class="cp" data-v="${t.id}" title="${t.desc || ""}" onclick="this.classList.toggle('on')">${t.name}</button>`).join("");
   document.getElementById("job-role").innerHTML = `<option value="">بعداً در رزومه مشخص می‌کنم</option>` +
@@ -184,7 +193,11 @@ function setRole(r) {
   show("f-field", r === "lab");
   show("f-ctype", r === "company");
   show("f-acct", r === "teacher");
+  show("f-prov", r !== "company");
+  show("f-provs", r === "company");
+  show("phone-note", r === "lab" || r === "company");
 }
+const picked = id => [...document.querySelectorAll("#" + id + " .cp.on")].map(b => b.dataset.v);
 
 function doRegister(e) {
   e.preventDefault();
@@ -192,6 +205,8 @@ function doRegister(e) {
   const phone = document.getElementById("phone").value.trim().replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
   if (!/^09\d{9}$/.test(phone)) { toast("شماره موبایل باید ۱۱ رقم و با ۰۹ شروع شود"); document.getElementById("phone").focus(); return; }
   if (role === "company" && !document.querySelector("#ctype-pick .cp.on")) { toast("نوع شرکت را انتخاب کنید (یک یا چند مورد)"); return; }
+  if (role === "company" && !picked("prov-pick").length) { toast("استان‌های فعالیت شرکت را انتخاب کنید (یک یا چند مورد)"); return; }
+  if (role === "lab" && !picked("center-pick").length) { toast("نوع آزمایشگاه را انتخاب کنید (یک یا چند مورد)"); return; }
   /* دمو: حساب در همین مرورگر ثبت می‌شود تا ورود بعدی با همین شماره کار کند (رمز ذخیره نمی‌شود) */
   const remember = org => Store.set("accounts", [...Store.get("accounts", []).filter(a => a.id !== phone), { id: phone, user: Auth.user, org }]);
   if (role === "seeker") {
@@ -210,7 +225,8 @@ function doRegister(e) {
     const id = role === "company" ? 5 : 1;
     Store.set("my_org_id", id);
     const cur = Store.get("org_" + id, {});
-    if (role === "company") cur.companyTypes = types; else cur.labType = document.getElementById("center-type").value;
+    if (role === "company") { cur.companyTypes = types; cur.provinces = picked("prov-pick"); cur.provinceId = cur.provinces[0]; }
+    else { cur.labTypes = picked("center-pick"); cur.labType = cur.labTypes[0]; }
     cur.orgType = role;
     Store.set("org_" + id, cur);
     remember(id);

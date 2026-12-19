@@ -17,7 +17,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='4' y='4' width='40' height='40' rx='12' fill='%230d9488'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="assets/css/style.css?v=20261217a">
+<link rel="stylesheet" href="assets/css/style.css?v=20261219a">
 </head>
 <body data-page="companies.html" data-orgtype="company">
 
@@ -54,7 +54,6 @@
       <select id="f-brand" aria-label="نماینده‌ی برند" title="نماینده‌ی برند"><option value="">نماینده‌ی هر برندی</option></select>
       <select id="f-sort" aria-label="مرتب‌سازی" title="مرتب‌سازی">
         <option value="rating">بیشترین امتیاز</option>
-        <option value="salary">بیشترین میانگین حقوق</option>
         <option value="jobs">بیشترین فرصت شغلی</option>
         <option value="name">نام (الفبا)</option>
       </select>
@@ -102,14 +101,14 @@
 <footer id="site-footer" class="site-footer"></footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="assets/js/geo.js?v=20261123b"></script>
-<script src="assets/js/data.js?v=20261217a"></script>
-<script src="assets/js/talent-data.js?v=20261123b"></script>
-<script src="assets/js/match.js?v=20261123b"></script>
-<script src="assets/js/talent-ui.js?v=20261217a"></script>
-<script src="assets/js/i18n.js?v=20261217a"></script>
-<script src="assets/js/app.js?v=20261217a"></script>
-<script src="assets/js/map.js?v=20261123b"></script>
+<script src="assets/js/geo.js?v=20261219a"></script>
+<script src="assets/js/data.js?v=20261219a"></script>
+<script src="assets/js/talent-data.js?v=20261219a"></script>
+<script src="assets/js/match.js?v=20261219a"></script>
+<script src="assets/js/talent-ui.js?v=20261219a"></script>
+<script src="assets/js/i18n.js?v=20261219a"></script>
+<script src="assets/js/app.js?v=20261219a"></script>
+<script src="assets/js/map.js?v=20261219a"></script>
 <script>
 let mapApi = null, currentList = [];
 /* این صفحه فقط یک نوع سازمان را نشان می‌دهد: آزمایشگاه‌ها (labs.html) یا شرکت‌ها (companies.html) */
@@ -161,14 +160,13 @@ function render() {
     (!f.city || l.city === f.city) &&
     (!f.sector || l.sector === f.sector) &&
     (!f.kind || l.orgKind === f.kind) &&
-    (!f.type || (ORG_TYPE === "company" ? orgCompanyTypes(l).includes(f.type) : l.labType === f.type)) &&
+    (!f.type || (ORG_TYPE === "company" ? orgCompanyTypes(l).includes(f.type) : orgLabTypes(l).includes(f.type))) &&
     (!f.group || (l.groups || []).includes(f.group)) &&
     (!f.brand || (l.represents || []).includes(f.brand)) &&
     (!f.verified || l.verified));
 
   const jobsOf = l => AIO_JOBS.filter(j => j.labId === l.id).length;
   if (f.sort === "rating") list.sort((a, b) => labScore(b) - labScore(a));
-  if (f.sort === "salary") list.sort((a, b) => b.avgSalary - a.avgSalary);
   if (f.sort === "jobs")   list.sort((a, b) => jobsOf(b) - jobsOf(a));
   if (f.sort === "name")   list.sort((a, b) => a.name.localeCompare(b.name, "fa"));
 
@@ -185,7 +183,6 @@ function render() {
         <span>${l.city} · ${l.tagline || sectorName(l.sector)}</span>
         <div class="ms-meta">
           ${starsHTML(l.rating)} <b>${fa(l.rating)}</b>
-          <i>·</i> میانگین حقوق ${fa(l.avgSalary)} م.ت
           <i>·</i> ${fa(AIO_JOBS.filter(j => j.labId === l.id).length)} آگهی
         </div>
       </div>

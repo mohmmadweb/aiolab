@@ -200,7 +200,7 @@ const AIO_NAV = [
       { href: "products.html",  label: "نمایشگاه دائمی تجهیزات", desc: "دیدن دستگاه، کیت و مواد مصرفی؛ بدون ثبت‌نام", icon: "machine" },
       { href: "ads.html", label: "آگهی محصولات", desc: "پیشنهادهای ویژه‌ی شرکت‌ها", icon: "star" },
       { href: "products.html?tab=repair", label: "یافتن تعمیرکار", desc: "چه کسی دستگاه شما را تعمیر می‌کند؟", icon: "wrench" },
-      { href: "ranking.html", label: "رتبه‌بندی مراکز",       desc: "امتیاز کاربران و میانگین حقوق", icon: "chart" }
+      { href: "ranking.html", label: "رتبه‌بندی مراکز",       desc: "امتیاز کاربران به مراکز", icon: "chart" }
   ]},
   { key: "nav.growth", label: "رشد حرفه‌ای", children: [
       { href: "dashboard.html#resume", label: "رزومه حرفه‌ای من", desc: "رزومه‌ساز تخصصی آزمایشگاه", icon: "doc" },
@@ -224,18 +224,34 @@ const AIO_NAV = [
   ]}
 ];
 
+/* منوی آزمایشگاه و شرکت: بخش‌های ویژه‌ی کارجو (فرصت شغلی، رزومه، آزمون، خودارزیابی، MBTI، مسیر یادگیری، چالش) دیده نمی‌شود
+   و به‌جایش «مدارک و پروانه‌ها» می‌آید؛ آکادمی می‌ماند تا دوره‌ی پرسنل را انتخاب کنند */
+const ORG_HIDDEN_NAV = ["jobs.html", "dashboard.html#resume", "exams.html", "assessment.html", "mbti.html", "courses.html#paths", "challenges.html"];
+function navFor(u) {
+  const org = u && ["lab", "company"].includes(Auth.persona);
+  if (!org) return AIO_NAV;
+  return AIO_NAV.filter(it => !ORG_HIDDEN_NAV.includes(it.href)).map(it => {
+    if (!it.children) return it;
+    const children = it.children.filter(c => !ORG_HIDDEN_NAV.includes(c.href));
+    if (it.key === "nav.growth") return Object.assign({}, it, { key: "", label: "آموزش و مدارک", children: [...children,
+      { href: "employer.html#orgprofile", label: "مدارک و پروانه‌ها", desc: "پروانه‌ی تأسیس، پروانه‌ی مسئول فنی و گواهی‌های مرکز", icon: "shield" }] });
+    if (it.key === "nav.content") return Object.assign({}, it, { children: children.map(c => c.href === "faq.html" ? Object.assign({}, c, { href: "faq.html?for=org" }) : c) });
+    return Object.assign({}, it, { children });
+  });
+}
+
 /* ---------- Header / Footer ---------- */
 function renderHeader(active) {
   const u = Auth.user;
   const isOn = href => active === href.split("#")[0];
 
-  const navHTML = AIO_NAV.map((item, i) => {
+  const navHTML = navFor(u).map((item, i) => {
     if (!item.children)
       return `<a href="${item.href}" data-i18n="${item.key}" class="nav-link ${isOn(item.href) ? "active" : ""}">${item.label}</a>`;
     const on = item.children.some(c => isOn(c.href));
     return `<div class="nav-group ${on ? "active" : ""}">
       <button class="nav-link" onclick="toggleNavGroup(event,${i})" aria-expanded="false">
-        <span data-i18n="${item.key}">${item.label}</span>
+        <span${item.key ? ` data-i18n="${item.key}"` : ""}>${item.label}</span>
         <svg class="ng-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
       </button>
       <div class="nav-menu">
@@ -465,7 +481,6 @@ function labCardHTML(l) {
       <h3>${l.name} ${l.verified ? "✓" : ""}</h3>
       <p>${l.type} · ${l.city}</p>
       <div class="lc-rate">${starsHTML(l.rating)}<b>${fa(l.rating)}</b><span>(${fa(l.ratingCount)} نظر)</span></div>
-      <div class="lc-salary">میانگین حقوق: <b>${fa(l.avgSalary)}</b> میلیون تومان</div>
       <span class="open-jobs">${fa(count)} فرصت شغلی فعال</span>
     </a>`;
 }

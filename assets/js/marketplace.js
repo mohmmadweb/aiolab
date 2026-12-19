@@ -9,6 +9,8 @@
    دمو: حافظه‌ی مرورگر + داده‌ی نمونه. وردپرس: window.MK_ADAPTER (market-wp.js) با همان متدها، روی REST و AIO_ME.market.
    متدهای نوشتن ممکن است Promise برگردانند؛ همه‌ی فراخوانی‌ها با Promise.resolve کار می‌کنند. */
 const MK_WP = (typeof window !== "undefined" && window.MK_ADAPTER) || null;
+/* نوع آزمایشگاه می‌تواند چند مورد باشد؛ داده‌ی قدیمی فقط labType دارد */
+const mkLabTypes = o => (o.labTypes && o.labTypes.length ? o.labTypes : (o.labType ? [o.labType] : []));
 const MK = Object.assign({
   url: {
     lab: id => "lab.html?id=" + id, product: id => "product.html?id=" + id,
@@ -190,7 +192,7 @@ function contactHTML(o) {
 /* نمای کارت ویزیت یک سازمان */
 function bizCardHTML(o, offer) {
   const e = TUI.e, co = o.orgType === "company";
-  const types = co ? orgCompanyTypes(o).map(t => Tax.name("companyTypes", t).split(" (")[0].split(" — ")[0]) : [o.labType ? Tax.name("labTypes", o.labType) : (o.type || "")];
+  const types = co ? orgCompanyTypes(o).map(t => Tax.name("companyTypes", t).split(" (")[0].split(" — ")[0]) : (mkLabTypes(o).length ? mkLabTypes(o).map(t => Tax.name("labTypes", t)) : [o.type || ""]);
   return `<div class="biz-card"><div class="bc-top"><span class="job-logo" style="background:${o.color}">${e((o.name || "؟").replace("شرکت ", "").replace("آزمایشگاه ", "").charAt(0))}</span>
     <div><a href="${MK.url.lab(o.id)}"><b>${e(o.name)}</b></a><small>${e(types.filter(Boolean).join("، "))} · ${e(o.city || "")}</small></div></div>
     ${offer ? `<p class="bc-offer">«${e(offer)}»</p>` : ""}${contactHTML(o)}</div>`;
@@ -419,7 +421,7 @@ const OrgPanel = (() => {
     const opt = (list, v) => list.map(([a, b]) => `<option value="${e(a)}" ${a === v ? "selected" : ""}>${e(b)}</option>`).join("");
     function draw() {
       const mine = Customers.of(o.id);
-      let list = labs().filter(l => (!f.q || l.name.includes(f.q)) && (!f.city || l.city === f.city) && (!f.type || l.labType === f.type)
+      let list = labs().filter(l => (!f.q || l.name.includes(f.q)) && (!f.city || l.city === f.city) && (!f.type || mkLabTypes(l).includes(f.type))
         && (!f.group || (l.groups || []).includes(f.group)) && (!f.item || (l.equipment || []).some(q => q.item === f.item))
         && (!f.brand || (l.equipment || []).some(q => q.brand === f.brand)) && (!f.mine || mine.some(c => +c.labId === l.id)) && (!f.fit || fitOf(l).length));
       list = list.sort((a, b) => fitOf(b).length - fitOf(a).length);
@@ -440,7 +442,7 @@ const OrgPanel = (() => {
           const c = mine.find(x => +x.labId === l.id), fit = fitOf(l), sent = Cards.between(o.id, l.id).pop();
           return `<div class="panel cust-row"><div class="cust-main">
             <a class="rep-org" href="${MK.url.lab(l.id)}"><span class="job-logo" style="background:${l.color}">${e(l.name.replace("آزمایشگاه ", "").charAt(0))}</span>
-              <span><b>${e(l.name)}</b><small>${e(l.labType ? Tax.name("labTypes", l.labType) : l.type)} · ${e(l.city)}</small></span></a>
+              <span><b>${e(l.name)}</b><small>${e(mkLabTypes(l).length ? mkLabTypes(l).map(t => Tax.name("labTypes", t)).join("، ") : l.type)} · ${e(l.city)}</small></span></a>
             ${c ? `<span class="chip ${c.tag === "customer" ? "teal" : "amber"}">${CUST_TAGS[c.tag]}</span>` : ""}</div>
             <div class="job-meta">${(l.equipment || []).map(q => `<span class="chip ${fit.includes(q) ? "teal" : ""}" title="${fit.includes(q) ? "مرتبط با خدمات/برندهای شما" : ""}">${e(equipLine(q))}</span>`).join("") || '<small class="muted">تجهیزات ثبت نشده</small>'}</div>
             ${c ? `<input type="text" maxlength="160" class="cust-note" data-note="${l.id}" value="${e(c.note || "")}" placeholder="یادداشت داخلی (فقط برای شما)">` : ""}
@@ -549,7 +551,7 @@ const OrgPanel = (() => {
       ["sponsor", "اسپانسری یک چالش علمی", typeof sponsorRequests !== "undefined" && sponsorRequests.ofOrg(o.id).length > 0]
     ] : [
       ["addlab", "ثبت مرکز روی نقشه", !!o.address],
-      ["orgprofile", "نوع مرکز، بخش‌ها، معرفی و گالری", !!(o.labType && (o.gallery || []).length)],
+      ["orgprofile", "معرفی، گالری و تماس", !!(o.about && (o.gallery || []).length)],
       ["orgprofile", "تجهیزات آزمایشگاه (شناسنامه)", (o.equipment || []).length > 0],
       ["orgprofile", "مدارک (پروانه بهره‌برداری)", (o.documents || []).length > 0],
       ["post", "آگهی استخدام", Store.get("positions", []).length > 0],

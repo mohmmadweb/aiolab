@@ -16,7 +16,7 @@
 <meta property="og:url" content="https://demo.aiolab.ir/employer.html">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='4' y='4' width='40' height='40' rx='12' fill='%230d9488'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-<link rel="stylesheet" href="assets/css/style.css?v=20261217a">
+<link rel="stylesheet" href="assets/css/style.css?v=20261219a">
 <style>body{background:var(--navy-50)}</style>
 </head>
 <body data-page="employer.html">
@@ -72,44 +72,20 @@
       <div class="panel">
         <h2>اطلاعات مرکز</h2>
         <div class="form-grid">
-          <div class="form-field full"><label>نوع سازمان *</label><div style="display:flex;gap:18px;flex-wrap:wrap">
-            <label class="check-item inline"><input type="radio" name="lb-otype" value="lab" checked> آزمایشگاه / مرکز تشخیصی و پژوهشی</label>
-            <label class="check-item inline"><input type="radio" name="lb-otype" value="company"> شرکت (تولید، واردات، توزیع، خدمات)</label></div></div>
-          <div class="form-field full"><label>نام سازمان *</label><input type="text" id="lb-name" placeholder="مثلاً: آزمایشگاه پاتوبیولوژی نور"></div>
-          <div class="form-field full"><label>حوزه فعالیت * <small class="muted">(یک یا چند مورد)</small></label><div class="chips-pick" id="lb-groups"></div></div>
-          <div class="form-field"><label>دسته سازمان * <small class="muted" id="lb-kind-hint"></small></label><select id="lb-kind"></select></div>
+          <div class="form-field full"><label>نوع سازمان</label><div class="ro-field" id="lb-otype-ro">آزمایشگاه</div>
+            <span hidden><input type="radio" name="lb-otype" value="lab" checked><input type="radio" name="lb-otype" value="company"></span></div>
+          <div class="form-field full"><label id="lb-name-label">نام آزمایشگاه *</label><input type="text" id="lb-name" placeholder="مثلاً: آزمایشگاه پاتوبیولوژی نور"></div>
+          <div class="form-field full"><label><span id="lb-kind-label">نوع آزمایشگاه</span> * <small class="muted">(یک یا چند مورد؛ همانی که هنگام ثبت‌نام انتخاب کردید)</small></label><div class="chips-pick" id="lb-kinds"></div></div>
+          <div class="form-field full"><label><span id="lb-groups-label">بخش‌های فعال</span> * <small class="muted">(یک یا چند مورد)</small></label><div class="chips-pick" id="lb-groups"></div></div>
           <div class="form-field"><label>بخش مالکیت *</label><select id="lb-sector"></select></div>
           <div class="form-field"><label>اندازه سازمان</label><select id="lb-size"></select></div>
           <div class="form-field"><label>استان *</label><select id="lb-prov" aria-label="استان"></select></div>
           <div class="form-field"><label>شهر *</label><select id="lb-city" aria-label="شهر"></select></div>
           <div class="form-field full"><label>آدرس دقیق</label><input type="text" id="lb-address" placeholder="خیابان، کوچه، پلاک"></div>
-          <div class="form-field full"><label>درباره مرکز</label><textarea id="lb-about" rows="3" placeholder="معرفی کوتاه مرکز، تخصص‌ها و تجهیزات شاخص"></textarea></div>
+          <div class="form-field full"><label id="lb-about-label">درباره آزمایشگاه</label><textarea id="lb-about" rows="3" placeholder="معرفی کوتاه مرکز، تخصص‌ها و تجهیزات شاخص"></textarea></div>
         </div>
       </div>
 
-      <!-- میانگین حقوق -->
-      <div class="panel salary-panel">
-        <h2>میانگین حقوق پرداختی مرکز</h2>
-        <p>این عدد به‌صورت شفاف در پروفایل عمومی مرکز شما و در رتبه‌بندی نمایش داده می‌شود. شفافیت حقوق، تعداد درخواست‌های باکیفیت را بالا می‌برد.</p>
-        <div class="form-grid cols-2">
-          <div class="form-field">
-            <label>میانگین حقوق ماهانه پرسنل (میلیون تومان) *</label>
-            <input type="number" id="lb-salary" step="0.5" min="0" max="500" placeholder="مثلاً: ۲۱٫۵" oninput="previewSalary()">
-          </div>
-          <div class="form-field">
-            <label>تاریخ به‌روزرسانی</label>
-            <input type="text" id="lb-salary-date" value="۱۴۰۵/۰۴/۰۵" readonly>
-          </div>
-        </div>
-        <div class="salary-preview" id="salary-preview">
-          <b>پیش‌نمایش:</b> میانگین حقوق این مرکز <b id="sp-val">—</b> میلیون تومان
-          <span id="sp-cmp"></span>
-        </div>
-        <div class="salary-note">
-          ℹ در نسخه‌های بعدی این عدد به‌صورت خودکار از ترکیب آگهی‌های ثبت‌شده، حقوق توافق‌شده استخدام‌های موفق و
-          گزارش‌های ناشناس پرسنل محاسبه می‌شود و مقدار دستی فقط به‌عنوان مقدار اولیه استفاده خواهد شد.
-        </div>
-      </div>
 
       <!-- نقشه -->
       <div class="panel">
@@ -347,19 +323,19 @@
 <footer id="site-footer" class="site-footer"></footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="assets/js/geo.js?v=20261123b"></script>
-<script src="assets/js/data.js?v=20261217a"></script>
-<script src="assets/js/talent-data.js?v=20261123b"></script>
-<script src="assets/js/match.js?v=20261123b"></script>
-<script src="assets/js/talent-ui.js?v=20261217a"></script>
-<script src="assets/js/i18n.js?v=20261217a"></script>
-<script src="assets/js/app.js?v=20261217a"></script>
-<script src="assets/js/map.js?v=20261123b"></script>
-<script src="assets/js/talent-center.js?v=20261123b"></script>
-<script src="assets/js/employer-talent.js?v=20261123b"></script>
-<script src="assets/js/challenges.js?v=20261217a"></script>
-<script src="assets/js/marketplace.js?v=20261123b"></script>
-<script src="assets/js/dash-groups.js?v=20261207b"></script>
+<script src="assets/js/geo.js?v=20261219a"></script>
+<script src="assets/js/data.js?v=20261219a"></script>
+<script src="assets/js/talent-data.js?v=20261219a"></script>
+<script src="assets/js/match.js?v=20261219a"></script>
+<script src="assets/js/talent-ui.js?v=20261219a"></script>
+<script src="assets/js/i18n.js?v=20261219a"></script>
+<script src="assets/js/app.js?v=20261219a"></script>
+<script src="assets/js/map.js?v=20261219a"></script>
+<script src="assets/js/talent-center.js?v=20261219a"></script>
+<script src="assets/js/employer-talent.js?v=20261219a"></script>
+<script src="assets/js/challenges.js?v=20261219a"></script>
+<script src="assets/js/marketplace.js?v=20261219a"></script>
+<script src="assets/js/dash-groups.js?v=20261219a"></script>
 <script>
 /* منوی پنل: گروه‌های مرتبط (assets/js/dash-groups.js) — طراحی آزمون، ساخت دوره و تعریف چالش فقط با پرسونای «آموزشگاه» است (teach.html) */
 
@@ -394,7 +370,7 @@ document.addEventListener("DOMContentLoaded", () => {
   /* آزمایشگاه‌ها دوره ثبت نمی‌کنند؛ فقط پرسنل خود را در دوره‌ها ثبت‌نام می‌کنند */
   { const cp = document.getElementById("my-created"); if (cp) cp.closest(".panel").hidden = true; const ts = document.getElementById("training-stats"); if (ts) ts.hidden = true; }
   /* شرکت و آزمایشگاه جدا هستند: در ثبت دفتر اصلی فقط نوع خود حساب */
-  document.querySelectorAll("[name=lb-otype]").forEach(r => { if (r.value !== persona) r.closest("label").hidden = true; else r.checked = true; });
+  document.querySelectorAll("[name=lb-otype]").forEach(r => { r.checked = r.value === persona; });
   if (typeof ChallengeSponsor !== "undefined") ChallengeSponsor.mount(document.getElementById("org-sponsor"), Store.get("my_org_id", 1));
   window.posForm = EmpTalent.positionForm(document.getElementById("pos-form"), () => { renderMyJobs(); showSec("jobs"); });
   TalentCenter.mount(document.getElementById("emp-talent"));
@@ -623,14 +599,21 @@ function initAddLab() {
   const opt = (id, arr, val, label) => document.getElementById(id).innerHTML =
     arr.map(x => `<option value="${val ? x[val] : x}">${label ? x[label] : x}</option>`).join("");
 
-  /* ترتیب: نوع سازمان (ثابت بر اساس حساب) ← حوزه فعالیت ← دسته سازمان (فهرست دسته از نوع سازمان، مرتب بر اساس حوزه‌های انتخابی) */
-  if (Auth.persona === "company") document.querySelector("[name=lb-otype][value=company]").checked = true;
+  /* نوع سازمان همان نوع حساب است؛ نوع آزمایشگاه/شرکت از ثبت‌نام می‌آید و چندانتخابی است */
+  const co = Auth.persona === "company";
+  if (co) document.querySelector("[name=lb-otype][value=company]").checked = true;
+  document.getElementById("lb-otype-ro").textContent = co ? "شرکت" : "آزمایشگاه";
+  document.getElementById("lb-name-label").textContent = co ? "نام شرکت *" : "نام آزمایشگاه *";
+  document.getElementById("lb-kind-label").textContent = co ? "نوع شرکت" : "نوع آزمایشگاه";
+  document.getElementById("lb-groups-label").textContent = co ? "حوزه فعالیت" : "بخش‌های فعال";
+  document.getElementById("lb-about-label").textContent = co ? "درباره شرکت" : "درباره آزمایشگاه";
   const me = orgFull(Store.get("my_org_id", 1)) || {};
   document.getElementById("lb-name").value = me.name || "";
-  document.getElementById("lb-groups").innerHTML = Tax.list("groups").map(g =>
-    `<button type="button" class="cp ${(me.groups || []).includes(g.id) ? "on" : ""}" data-g="${g.id}">${TUI.e(g.name)}</button>`).join("");
-  document.getElementById("lb-groups").onclick = ev => { const b = ev.target.closest(".cp"); if (b) { b.classList.toggle("on"); fillKind(); } };
-  fillKind(true);
+  const kinds = co ? orgCompanyTypes(me) : orgLabTypes(me);
+  document.getElementById("lb-kinds").innerHTML = Tax.list(co ? "companyTypes" : "labTypes").map(t =>
+    `<button type="button" class="cp ${kinds.includes(t.id) ? "on" : ""}" data-v="${t.id}" onclick="this.classList.toggle('on')">${TUI.e(t.name)}</button>`).join("");
+  document.getElementById("lb-groups").innerHTML = orgGroupsFor(co).map(g =>
+    `<button type="button" class="cp ${(me.groups || []).includes(g.id) ? "on" : ""}" data-g="${g.id}" onclick="this.classList.toggle('on')">${TUI.e(g.name)}</button>`).join("");
   opt("lb-sector", AIO_SECTORS, "id", "name");
   opt("lb-size", AIO_ORG_SIZES);
   bindProvinceCity("lb-prov", "lb-city", () => goToCity(), { mode: "form" });
@@ -663,65 +646,29 @@ function locateMe() {
 
 function clearPin() { if (picker) picker.clear(); pinned = null; document.getElementById("coord").textContent = "مختصات: هنوز انتخاب نشده"; }
 
-/* دسته سازمان به نوع سازمان و حوزه‌های فعالیت وابسته است */
-const KIND_BY_GROUP = { genetics: "genetics", pathology: "pathology" };
-function fillKind(init) {
-  const co = Auth.persona === "company", me = orgFull(Store.get("my_org_id", 1)) || {};
-  const groups = [...document.querySelectorAll("#lb-groups .cp.on")].map(b => b.dataset.g);
-  let list = Tax.list(co ? "companyTypes" : "labTypes").slice();
-  /* آزمایشگاه: اگر فقط حوزه‌ی ژنتیک یا پاتولوژی انتخاب شده، دسته‌ی متناظر اول بیاید */
-  const hint = !co && groups.length && groups.every(g => KIND_BY_GROUP[g] && KIND_BY_GROUP[g] === KIND_BY_GROUP[groups[0]]) ? KIND_BY_GROUP[groups[0]] : "";
-  if (hint) list.sort((a, b) => (b.id === hint) - (a.id === hint));
-  const sel = document.getElementById("lb-kind"), prev = init ? (co ? orgCompanyTypes(me)[0] : me.labType) : sel.value;
-  sel.innerHTML = `<option value="">${groups.length ? "انتخاب کنید" : "اول حوزه‌ی فعالیت را انتخاب کنید"}</option>` + list.map(t => `<option value="${t.id}">${TUI.e(t.name)}</option>`).join("");
-  sel.disabled = !groups.length;
-  sel.value = hint && !init ? hint : (list.some(t => t.id === prev) ? prev : "");
-  document.getElementById("lb-kind-hint").textContent = co ? "(نوع شرکت)" : "(نوع آزمایشگاه)";
-}
-
-function previewSalary() {
-  const inp = document.getElementById("lb-salary");
-  let v = parseFloat(inp.value);
-  /* حقوق منفی یا غیرواقعی پذیرفته نمی‌شود */
-  if (v < 0) { inp.value = ""; v = NaN; toast("میانگین حقوق نمی‌تواند منفی باشد"); }
-  if (v > 500) { inp.value = 500; v = 500; }
-  const box = document.getElementById("salary-preview");
-  if (!v) { document.getElementById("sp-val").textContent = "—"; document.getElementById("sp-cmp").textContent = ""; box.classList.remove("on"); return; }
-  box.classList.add("on");
-  document.getElementById("sp-val").textContent = fa(v);
-  const market = AIO_LABS.reduce((s, l) => s + l.avgSalary, 0) / AIO_LABS.length;
-  const diff = Math.round((v - market) / market * 100);
-  document.getElementById("sp-cmp").innerHTML = diff >= 0
-    ? `<i class="up">▲ ${fa(Math.abs(diff))}٪ بالاتر از میانگین بازار (${fa(market.toFixed(1))} م.ت)</i>`
-    : `<i class="down">▼ ${fa(Math.abs(diff))}٪ پایین‌تر از میانگین بازار (${fa(market.toFixed(1))} م.ت)</i>`;
-}
-
 function submitLab() {
+  const co = Auth.persona === "company";
   const name = document.getElementById("lb-name").value.trim();
   const prov = document.getElementById("lb-prov").value;
   const city = document.getElementById("lb-city").value;
-  const salaryRaw = document.getElementById("lb-salary").value;
   /* همه فیلدهای ستاره‌دار پیش از ثبت بررسی می‌شوند */
-  if (!name) { toast("نام مرکز را وارد کنید"); focusField("lb-name"); return; }
-  if (!prov) { toast("استان مرکز را انتخاب کنید"); focusField("lb-prov"); return; }
-  if (!city) { toast("شهر مرکز را انتخاب کنید"); focusField("lb-city"); return; }
+  if (!name) { toast(co ? "نام شرکت را وارد کنید" : "نام آزمایشگاه را وارد کنید"); focusField("lb-name"); return; }
+  const kinds = [...document.querySelectorAll("#lb-kinds .cp.on")].map(b => b.dataset.v);
+  if (!kinds.length) { toast(co ? "نوع شرکت را انتخاب کنید" : "نوع آزمایشگاه را انتخاب کنید (یک یا چند مورد)"); focusField("lb-kinds"); return; }
   const groups = [...document.querySelectorAll("#lb-groups .cp.on")].map(b => b.dataset.g);
-  if (!groups.length) { toast("حوزه‌ی فعالیت را انتخاب کنید"); focusField("lb-groups"); return; }
-  if (!document.getElementById("lb-kind").value) { toast("دسته‌ی سازمان را انتخاب کنید"); focusField("lb-kind"); return; }
-  if (!salaryRaw || !(parseFloat(salaryRaw) > 0) || parseFloat(salaryRaw) > 500) { toast("میانگین حقوق را درست وارد کنید (عدد مثبت، میلیون تومان)"); focusField("lb-salary"); return; }
-  if (!pinned) { toast("لطفاً موقعیت مرکز را روی نقشه پین کنید"); focusField("pick-map"); return; }
-  const salary = parseFloat(salaryRaw) || 0;
+  if (!groups.length) { toast(co ? "حوزه‌ی فعالیت را انتخاب کنید" : "بخش‌های فعال را انتخاب کنید"); focusField("lb-groups"); return; }
+  if (!prov) { toast("استان را انتخاب کنید"); focusField("lb-prov"); return; }
+  if (!city) { toast("شهر را انتخاب کنید"); focusField("lb-city"); return; }
+  if (!pinned) { toast("لطفاً موقعیت را روی نقشه پین کنید"); focusField("pick-map"); return; }
   MyLabs.add({
-    name, orgType: (document.querySelector("[name=lb-otype]:checked") || {}).value || "lab", lat: pinned.lat, lng: pinned.lng,
-    provinceId: document.getElementById("lb-prov").value,
-    city: document.getElementById("lb-city").value,
-    sector: document.getElementById("lb-sector").value,
-    groups, orgKind: Auth.persona === "company" ? document.getElementById("lb-kind").value : (document.getElementById("lb-kind").value === "research" ? "research" : "clinical"),
-    labType: Auth.persona === "company" ? "" : document.getElementById("lb-kind").value, companyTypes: Auth.persona === "company" ? [document.getElementById("lb-kind").value] : [],
-    avgSalary: salary, address: document.getElementById("lb-address").value,
+    name, orgType: co ? "company" : "lab", lat: pinned.lat, lng: pinned.lng,
+    provinceId: prov, city, sector: document.getElementById("lb-sector").value,
+    groups, orgKind: co ? kinds[0] : (kinds.length === 1 && kinds[0] === "research" ? "research" : "clinical"),
+    labTypes: co ? [] : kinds, labType: co ? "" : kinds[0], companyTypes: co ? kinds : [],
+    address: document.getElementById("lb-address").value,
     perks: [...document.querySelectorAll("#lb-perks .cp.on")].map(b => b.textContent)
   });
-  toast("مرکز ثبت شد ✓ پس از تأیید کارشناسان، روی نقشه سراسری نمایش داده می‌شود");
+  toast("ثبت شد ✓ پس از تأیید کارشناسان، روی نقشه سراسری نمایش داده می‌شود");
 }
 
 /* پرش و هایلایت فیلد ناقص، تا کاربر دنبال خطا نگردد */

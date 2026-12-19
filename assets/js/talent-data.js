@@ -182,7 +182,7 @@ const AIO_AVAILABILITY = [
 
 /* نوع سازمان: آزمایشگاه یا شرکت (هر دو روی سایت، جدا از هم) */
 const AIO_ORG_TYPES = [
-  { id: "lab", name: "آزمایشگاه / مرکز تشخیصی و پژوهشی", short: "آزمایشگاه" },
+  { id: "lab", name: "آزمایشگاه", short: "آزمایشگاه" },
   { id: "company", name: "شرکت (تولید، واردات، توزیع، خدمات)", short: "شرکت" }
 ];
 
@@ -457,7 +457,9 @@ const AIO_TAX_DEFAULT = {
   groups: [
     { id: "biochemistry", name: "بیوشیمی" }, { id: "hormone", name: "هورمون و ایمونولوژی" }, { id: "hematology", name: "هماتولوژی" },
     { id: "coagulation", name: "انعقاد" }, { id: "microbiology", name: "میکروب‌شناسی" }, { id: "genetics", name: "مولکولی و ژنتیک" },
-    { id: "pathology", name: "پاتولوژی" }, { id: "urinalysis", name: "ادرار و مایعات بدن" }, { id: "general", name: "تجهیزات عمومی و مصرفی" }
+    { id: "pathology", name: "پاتولوژی" }, { id: "urinalysis", name: "ادرار و مایعات بدن" }, { id: "serology", name: "سرولوژی" },
+    { id: "parasitology", name: "انگل‌شناسی" }, { id: "toxicology", name: "سم‌شناسی و داروها (HPLC)" }, { id: "cytology", name: "سیتولوژی" },
+    { id: "bloodbank", name: "بانک خون" }, { id: "general", name: "تجهیزات عمومی و مصرفی" }
   ],
   /* دسته‌ی محصول + تعریف ویژگی‌های پارامتریک هر دسته (type: text | number | select) */
   categories: [
@@ -607,6 +609,14 @@ AIO_PRODUCTS.push(
     specs: [["گارانتی تعمیر", "۳ ماه"]], attrs: { response: 24, coverage: "تهران و البرز" }, color: "#ea580c" }
 );
 
+/* نوع آزمایشگاه: می‌تواند چند مورد باشد (مثلاً تشخیص طبی + ژنتیک + پاتولوژی) */
+function orgLabTypes(o) {
+  if (o.labTypes && o.labTypes.length) return o.labTypes;
+  return o.labType ? [o.labType] : [];
+}
+/* حوزه‌ی «تجهیزات عمومی و مصرفی» فقط برای شرکت‌هاست، نه بخش فعال آزمایشگاه */
+const LAB_ONLY_SKIP_GROUPS = ["general"];
+function orgGroupsFor(isCompany) { return Tax.list("groups").filter(g => isCompany || !LAB_ONLY_SKIP_GROUPS.includes(g.id)); }
 /* سازمان کامل با نوع شرکت (پیش‌فرض از دسته‌ی قدیمی orgKind) */
 function orgCompanyTypes(o) {
   if (o.companyTypes && o.companyTypes.length) return o.companyTypes;
