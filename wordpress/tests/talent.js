@@ -133,7 +133,7 @@ const on = n => PART === "all" || PART === n;
   await e.goto(BASE + "/register/?role=company", { waitUntil: "networkidle" });
   await e.click('#ctype-pick .cp[data-v="importer"]');
   await e.fill("#name", "شرکت تست تجهیزات"); await e.fill("#email", `emp${stamp}@example.com`); await e.fill("#pass", "Test12345!"); await e.fill("#phone", testPhone());
-  if (await e.locator("#prov").count()) await e.selectOption("#prov", "tehran");
+  await e.click('#prov-pick .cp[data-v="tehran"]');
   await Promise.all([e.waitForNavigation({ waitUntil: "networkidle" }), e.click(".auth-form button[type=submit]")]);
   const labId = await e.evaluate(async () => (await API.post("employer/lab", { lab: { name: "شرکت تست تجهیزات", orgType: "company", provinceId: "tehran", city: "تهران", lat: 35.7, lng: 51.4, avgSalary: 20, about: "شرکت واردکننده‌ی تجهیزات آزمایشگاهی", phone: "02122220000", email: "info@test-co.example.com" } })).id);
   check(labId > 0 && (await e.evaluate(id => AIO_ME.labs.find(l => l.id === id).orgType, labId)) === "company", "سازمان از نوع «شرکت» ثبت شد");

@@ -3,8 +3,11 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("faq-q").addEventListener("input", e => renderFaq(e.target.value.trim()));
 });
 
+/* آزمایشگاه و شرکت: پرسش‌های مربوط به مراکز و کارفرمایان اول می‌آید */
+const FAQ_ORG = new URLSearchParams(location.search).get("for") === "org" || (typeof Auth !== "undefined" && ["lab", "company"].includes(Auth.persona));
+const faqRank = c => FAQ_ORG && /کارفرما|آزمایشگاه|مرکز|شرکت/.test(c.cat) ? 0 : 1;
 function renderFaq(q) {
-  const data = AIO_FAQ.map(c => ({
+  const data = AIO_FAQ.slice().sort((a, b) => faqRank(a) - faqRank(b)).map(c => ({
     cat: c.cat,
     items: c.items.filter(it => !q || it.q.includes(q) || it.a.includes(q))
   })).filter(c => c.items.length);

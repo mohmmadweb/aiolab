@@ -18,6 +18,12 @@ function aio_err(string $msg, int $code = 400, array $extra = []): WP_Error
     return new WP_Error('aio_error', $msg, ['status' => $code] + $extra);
 }
 
+/** تلفن سازمان: با پیش‌شماره (ثابت یا موبایل) یا شماره‌ی کوتاه ۴ تا ۸ رقمی */
+function aio_org_phone_ok(string $p): bool
+{
+    return (bool) preg_match('/^(0\d{9,10}|[1-9]\d{3,7})$/', preg_replace('/[\s\-]/', '', aio_en_digits(trim($p))));
+}
+
 /** محدودسازی ساده‌ی تعداد درخواست */
 function aio_rate_limit(string $key, int $max, int $window): bool
 {
@@ -334,7 +340,8 @@ function aio_api_login(WP_REST_Request $r)
 function aio_api_register(WP_REST_Request $r)
 {
     if (aio_opt('cs_enabled', 0) && !aio_preview_allowed()) return aio_err('ثبت‌نام پس از راه‌اندازی رسمی سایت فعال می‌شود.', 403);
-    if (!aio_rate_limit('reg' . aio_client_ip(), 6, HOUR_IN_SECONDS)) return aio_err('تعداد ثبت‌نام از این شبکه زیاد است؛ کمی بعد تلاش کنید.', 429);
+    /* سقف حساب‌های ساخته‌شده از یک شبکه در ساعت (تلاش‌های ناموفق مثل ایمیل تکراری شمرده نمی‌شوند؛ دفتر یک مجموعه چند حساب می‌سازد) */
+    if ((int) get_transient('aio_rl_' . md5('reg' . aio_client_ip())) >= 12) return aio_err('از این شبکه در یک ساعت گذشته حساب‌های زیادی ساخته شده است؛ کمی بعد دوباره تلاش کنید.', 429);
     $role = sanitize_key(aio_p($r, 'role', 'seeker'));
     /* پرسونا: lab و company هر دو نقش «کارفرما» با نوع سازمان؛ supplier قدیمی = شرکت؛ teacher = آموزشگاه */
     $org_kind = $role === 'lab' ? 'lab' : (in_array($role, ['company', 'supplier'], true) ? 'company' : ($role === 'employer' ? 'lab' : ''));
@@ -346,9 +353,9 @@ function aio_api_register(WP_REST_Request $r)
     $pass = (string) aio_p($r, 'password');
     if (mb_strlen($name) < 2) return aio_err('نام را کامل وارد کنید.');
     if (!is_email($email)) return aio_err('ایمیل معتبر وارد کنید.');
-    if (email_exists($email)) return aio_err('با این ایمیل قبلاً ثبت‌نام شده است؛ وارد شوید یا رمز را بازیابی کنید.', 409);
+    if (email_exists($email)) return aio_err('با این ایمیل قبلاً حسابی ساخته شده است. اگر حساب خودتان است وارد شوید؛ برای ساختن حساب آزمایشگاه یا شرکت، ایمیل خود مجموعه (یا ایمیل دیگری) را وارد کنید. هر ایمیل فقط به یک حساب وصل می‌شود.', 409, ['field' => 'email']);
     if (!preg_match('/^09\d{9}$/', $phone)) return aio_err('شماره موبایل را به شکل ۰۹xxxxxxxxx وارد کنید؛ برای ارتباط کارفرما و کارجو لازم است.', 422, ['field' => 'phone']);
-    if (get_users(['meta_key' => 'aio_phone', 'meta_value' => $phone, 'number' => 1, 'fields' => 'ID'])) return aio_err('این شماره موبایل قبلاً ثبت شده است.', 409);
+    if (get_users(['meta_key' => 'aio_phone', 'meta_value' => $phone, 'number' => 1, 'fields' => 'ID'])) return aio_err('این شماره موبایل قبلاً برای حساب دیگری ثبت شده است. اگر حساب خودتان است وارد شوید؛ برای آزمایشگاه یا شرکت، شماره‌ی موبایل مسئول آن مجموعه را وارد کنید.', 409, ['field' => 'phone']);
     if (strlen($pass) < 8) return aio_err('رمز عبور باید حداقل ۸ کاراکتر باشد.');
     $base = sanitize_user(strstr($email, '@', true), true) ?: 'user';
     $login = $base;
@@ -357,14 +364,25 @@ function aio_api_register(WP_REST_Request $r)
     $uid = wp_insert_user(['user_login' => $login, 'user_email' => $email, 'user_pass' => $pass, 'display_name' => $name,
         'first_name' => $name, 'nickname' => $name, 'role' => 'aio_' . $role]);
     if (is_wp_error($uid)) return aio_err('ثبت‌نام انجام نشد: ' . $uid->get_error_message());
+    aio_rate_limit('reg' . aio_client_ip(), 1000, HOUR_IN_SECONDS);
     update_user_meta($uid, 'aio_phone', $phone);
     update_user_meta($uid, 'aio_province', sanitize_key(aio_p($r, 'province')));
     if ($role === 'volunteer') update_user_meta($uid, 'aio_vol_status', aio_clean_text(aio_p($r, 'vol_status'), 80));
     if ($role === 'employer') {
         update_user_meta($uid, 'aio_org_kind', $org_kind);
-        update_user_meta($uid, 'aio_center_type', aio_clean_text(aio_p($r, 'center_type'), 80));
+        /* نوع آزمایشگاه چندانتخابی است (مثلاً تشخیص طبی + ژنتیک)؛ اولی برای سازگاری با داده‌ی قدیمی جدا هم ذخیره می‌شود */
+        $tax_ids = fn($k) => array_column((function_exists('aio_tax') ? aio_tax() : [])[$k] ?? [], 'id');
+        $cts = array_values(array_intersect(array_map('sanitize_key', (array) aio_p($r, 'center_types', [])), $tax_ids('labTypes')));
+        if (!$cts && aio_p($r, 'center_type')) $cts = [sanitize_key(aio_p($r, 'center_type'))];
+        update_user_meta($uid, 'aio_center_type', $cts[0] ?? '');
+        update_user_meta($uid, 'aio_center_types', array_slice($cts, 0, 10));
         $types = array_values(array_filter(array_map('sanitize_key', (array) aio_p($r, 'company_types', []))));
-        if ($org_kind === 'company') update_user_meta($uid, 'aio_company_types', $types);
+        if ($org_kind === 'company') {
+            update_user_meta($uid, 'aio_company_types', $types);
+            /* شرکت می‌تواند در چند استان فعال باشد */
+            $provs = array_values(array_intersect(array_map('sanitize_key', (array) aio_p($r, 'provinces', [])), array_keys(aio_province_options())));
+            if ($provs) { update_user_meta($uid, 'aio_provinces', array_slice($provs, 0, 31)); update_user_meta($uid, 'aio_province', $provs[0]); }
+        }
     }
     if ($role === 'teacher') update_user_meta($uid, 'aio_acct', aio_p($r, 'acct') === 'business' ? 'business' : 'personal');
     $prov = sanitize_key(aio_p($r, 'province'));
@@ -845,15 +863,10 @@ function aio_api_emp_lab(WP_REST_Request $r)
     $lat = (float) ($d['lat'] ?? 0);
     $lng = (float) ($d['lng'] ?? 0);
     if ($lat < 24 || $lat > 40.5 || $lng < 44 || $lng > 63.5) return aio_err('محل مرکز را روی نقشه پین کنید.', 422, ['field' => 'map']);
-    /* میانگین حقوق: عدد مثبت و واقعی (میلیون تومان) */
-    if (isset($d['avgSalary']) && $d['avgSalary'] !== '') {
-        $sal = (float) aio_en_digits((string) $d['avgSalary']);
-        if ($sal <= 0 || $sal > 500) return aio_err('میانگین حقوق را درست وارد کنید (عدد مثبت، میلیون تومان).', 422, ['field' => 'salary']);
-    }
     /* شرکت و آزمایشگاه جدا هستند: نوع سازمان همان نوع حساب است */
     if (function_exists('aio_persona') && in_array(aio_persona(), ['lab', 'company'], true)) $d['orgType'] = aio_persona();
     $phone = aio_en_digits(trim((string) ($d['phone'] ?? '')));
-    if (!preg_match('/^0\d{9,10}$/', preg_replace('/[\s\-]/', '', $phone))) return aio_err('تلفن سازمان را با پیش‌شماره وارد کنید (مثلاً ۰۲۱۲۲۲۲۰۰۰۰ یا موبایل).', 422, ['field' => 'phone']);
+    if (!aio_org_phone_ok($phone)) return aio_err('تلفن را با پیش‌شماره (مثلاً ۰۲۱۲۲۲۲۰۰۰۰) یا شماره‌ی کوتاه ۴ تا ۸ رقمی وارد کنید.', 422, ['field' => 'phone']);
     $org_email = sanitize_email((string) ($d['email'] ?? ''));
     if (!is_email($org_email)) return aio_err('ایمیل سازمان را وارد کنید؛ اطلاع‌رسانی درخواست‌ها به آن ارسال می‌شود.', 422, ['field' => 'email']);
     $id = (int) ($d['id'] ?? 0);
@@ -885,7 +898,11 @@ function aio_api_emp_lab(WP_REST_Request $r)
     $tax = function_exists('aio_tax') ? aio_tax() : [];
     $ids = fn($k) => array_column($tax[$k] ?? [], 'id');
     if (isset($d['groups'])) aio_set_meta($id, 'groups', array_values(array_intersect(array_map('sanitize_key', (array) $d['groups']), $ids('groups'))));
-    if (!empty($d['labType']) && in_array($d['labType'], $ids('labTypes'), true)) aio_set_meta($id, 'lab_type', $d['labType']);
+    /* نوع آزمایشگاه: چند مورد؛ اگر نیامد، همان‌هایی که هنگام ثبت‌نام انتخاب شده */
+    $lts = array_values(array_intersect(array_map('sanitize_key', (array) ($d['labTypes'] ?? (empty($d['labType']) ? [] : [$d['labType']]))), $ids('labTypes')));
+    if (!$lts && ($d['orgType'] ?? '') !== 'company' && !aio_meta($id, 'lab_types')) $lts = array_values(array_intersect((array) get_user_meta($uid, 'aio_center_types', true), $ids('labTypes')));
+    if ($lts) { aio_set_meta($id, 'lab_types', array_slice($lts, 0, 10)); aio_set_meta($id, 'lab_type', $lts[0]); }
+    if (($d['orgType'] ?? '') === 'company' && !aio_meta($id, 'provinces') && ($up = (array) get_user_meta($uid, 'aio_provinces', true))) aio_set_meta($id, 'provinces', array_values(array_filter($up)));
     if (!empty($d['companyTypes'])) aio_set_meta($id, 'company_types', array_values(array_intersect(array_map('sanitize_key', (array) $d['companyTypes']), $ids('companyTypes'))));
     /* سازمان شرکتیِ بی‌نوع: نوع‌هایی که هنگام ثبت‌نام انتخاب شده‌اند */
     if (($d['orgType'] ?? '') === 'company' && !aio_meta($id, 'company_types')) {
@@ -906,7 +923,7 @@ function aio_api_emp_lab_draft(WP_REST_Request $r)
     $out = [];
     foreach (['name', 'orgType', 'type', 'sector', 'orgKind', 'size', 'founded', 'staff', 'provinceId', 'city', 'address', 'phone', 'email', 'website', 'avgSalary', 'labType'] as $k)
         if (isset($d[$k])) $out[$k] = aio_clean_text((string) $d[$k], 200);
-    foreach (['groups', 'companyTypes'] as $k) if (isset($d[$k])) $out[$k] = aio_clean_list($d[$k], 20, 60);
+    foreach (['groups', 'companyTypes', 'labTypes'] as $k) if (isset($d[$k])) $out[$k] = aio_clean_list($d[$k], 20, 60);
     $out['about'] = aio_clean_textarea($d['about'] ?? '', 3000);
     $out['perks'] = aio_clean_list($d['perks'] ?? [], 20, 60);
     $lat = (float) ($d['lat'] ?? 0); $lng = (float) ($d['lng'] ?? 0);

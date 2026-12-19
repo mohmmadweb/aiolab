@@ -36,7 +36,9 @@ SHARED = ["css/style.css", "js/match.js", "js/talent-ui.js", "js/resume-builder.
           # ۱۴۰۵/۰۹/۱۶ — منوی گروه‌بندی‌شده‌ی پنل آزمایشگاه و شرکت
           "js/dash-groups.js",
           # دور ۵ — رده/مهارت بر اساس عنوان، مسیر ۱۰۰۰ امتیازی، پیشنهاد دوره
-          "js/career.js"]
+          "js/career.js",
+          # دور ۶ — بدون میانگین حقوق در پنجره‌ی نقشه
+          "js/map.js"]
 
 
 def role_of(name):

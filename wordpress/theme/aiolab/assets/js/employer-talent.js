@@ -71,7 +71,8 @@ const EmpTalent = (() => {
     if (!o) { host.innerHTML = '<div class="empty-inline">ابتدا سازمان خود را در بخش «ثبت سازمان روی نقشه» ثبت کنید.</div>'; return; }
     const D = Object.assign({ orgType: "lab", tagline: "", about: "", services: [], accreditations: [], hoursSpec: { days: [0, 1, 2, 3, 4], from: 8, to: 17, h24: false },
       phone: "", email: "", website: "", socials: {}, video: "", branches: "", staff: "", founded: "", gallery: [],
-      labType: "", companyTypes: [], groups: [], represents: [], repairs: [], equipment: [], ceo: {}, catalogs: [], documents: [] }, clone(o));
+      labType: "", labTypes: [], companyTypes: [], groups: [], represents: [], repairs: [], equipment: [], ceo: {}, catalogs: [], documents: [] }, clone(o));
+    if (!(D.labTypes || []).length) D.labTypes = D.labType ? [D.labType] : [];
     if (A.persona()) D.orgType = A.persona();
     if (!D.companyTypes.length && typeof orgCompanyTypes === "function") D.companyTypes = orgCompanyTypes(D).slice();
     D.ceo = D.ceo || {};
@@ -88,12 +89,14 @@ const EmpTalent = (() => {
       const isCo = D.orgType === "company", need = asks();
       const groupItems = g => Tax.itemsOf(g).filter(i => i.kind === "device").map(i => [i.id, i.name]);
       let h = `<div class="panel"><h2>${isCo ? "نوع و حوزه‌ی فعالیت شرکت" : "نوع مرکز و بخش‌های فعال"}</h2>
-        <p class="muted" style="font-size:13px">فهرست‌ها را مدیر سایت تعریف می‌کند. اگر برند یا دستگاهی در فهرست نیست، نامش را در جستجو بنویسید و «افزودن» را بزنید؛ برای تأیید به مدیر سایت می‌رود.</p>
+        ${isCo ? '<p class="muted" style="font-size:13px">فهرست‌ها را مدیر سایت تعریف می‌کند. اگر برند یا دستگاهی در فهرست نیست، نامش را در جستجو بنویسید و «افزودن» را بزنید؛ برای تأیید به مدیر سایت می‌رود.</p>' : ""}
         <div class="form-grid">
         ${isCo ? `<div class="form-field full"><label>نوع شرکت * (می‌تواند چند مورد باشد)</label>${TUI.picker({ multi: true, options: tOpts("companyTypes"), value: D.companyTypes, addLabel: "نوع شرکت", onChange: v => { D.companyTypes = v; draw(); } })}
             <small class="muted">${D.companyTypes.map(t => e((Tax.find("companyTypes", t) || {}).desc || "")).filter(Boolean).join(" · ")}</small></div>`
-          : `<div class="form-field"><label>نوع مرکز</label>${TUI.picker({ options: tOpts("labTypes"), value: D.labType, onChange: v => D.labType = v })}</div>`}
-        <div class="form-field full"><label>${isCo ? "گروه‌های محصول / حوزه‌ی فعالیت" : "بخش‌های فعال آزمایشگاه"}</label>${TUI.picker({ multi: true, options: tOpts("groups"), value: D.groups, addLabel: "گروه", onChange: v => D.groups = v })}</div>
+          : `<div class="form-field full"><label>نوع آزمایشگاه</label><div class="ro-chips">${D.labTypes.map(t => `<span class="chip">${e(Tax.name("labTypes", t))}</span>`).join("") || '<span class="muted">—</span>'}</div></div>`}
+        ${isCo ? `<div class="form-field full"><label>گروه‌های محصول / حوزه‌ی فعالیت</label>${TUI.picker({ multi: true, options: tOpts("groups"), value: D.groups, addLabel: "گروه", onChange: v => D.groups = v })}</div>`
+          : `<div class="form-field full"><label>بخش‌های فعال آزمایشگاه</label><div class="ro-chips">${(D.groups || []).map(g => `<span class="chip">${e(Tax.name("groups", g))}</span>`).join("") || '<span class="muted">—</span>'}</div>
+            <small class="ro-note">نوع آزمایشگاه و بخش‌های فعال یک بار در «دفتر اصلی» ثبت می‌شوند و برای تغییر هم به همان‌جا بروید.</small></div>`}
         ${isCo && need.includes("brands") ? `<div class="form-field full"><label>نماینده‌ی کدام شرکت‌ها / برندها؟</label>${TUI.picker({ multi: true, allowNew: true, options: tOpts("brands", D.represents), value: D.represents, addLabel: "برند / شرکت", onChange: v => D.represents = v, onNew: v => Tax.propose("brands", { id: v, name: v }, byName()) })}</div>` : ""}
         </div></div>`;
       if (isCo && need.includes("repairs")) {
@@ -110,6 +113,7 @@ const EmpTalent = (() => {
       if (!isCo) {
         h += `<div class="panel"><h2>تجهیزات آزمایشگاه</h2>
           <p class="muted" style="font-size:13px">دستگاه‌هایی که در آزمایشگاه دارید (گروه ← دستگاه ← برند ← مدل). شرکت‌ها برای سرویس، معرف و قطعه همین را می‌بینند و می‌توانند کارت ویزیت بفرستند؛ کارجوها هم می‌بینند با چه دستگاه‌هایی کار خواهند کرد.</p>
+          <p class="muted" style="font-size:13px"><b>دستگاه یا برند شما در فهرست نیست؟</b> نامش را در کادر جستجوی همان ستون بنویسید و «افزودن» را بزنید؛ همین حالا در پروفایل شما ثبت می‌شود و پس از تأیید مدیر سایت به فهرست همه اضافه می‌شود. مدل را هم آزاد بنویسید.</p>
           ${D.equipment.map((r, i) => `<div class="rep-row">
             <div class="form-field"><label>گروه</label>${TUI.picker({ options: tOpts("groups"), value: r.group, onChange: v => { r.group = v; r.item = ""; draw(); } })}</div>
             <div class="form-field"><label>دستگاه</label>${TUI.picker({ allowNew: true, options: [...groupItems(r.group), ...(r.item && !Tax.find("items", r.item) ? [[r.item, r.item + " (پیشنهادی)"]] : [])], value: r.item, onChange: v => r.item = v, onNew: v => Tax.propose("items", { id: v, name: v, group: r.group, kind: "device" }, byName()) })}</div>
@@ -139,13 +143,14 @@ const EmpTalent = (() => {
           <label class="btn btn-outline btn-sm">آپلود مدرک<input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" data-fup="documents" hidden></label></div></div>`;
       return h;
     }
+    const orgWord = D.orgType === "company" ? "شرکت" : "آزمایشگاه";
     function draw() {
       host.innerHTML = `
       <div class="panel"><div class="form-grid">
         <div class="form-field"><label>سازمان شما</label><div class="ro-field">${e((A.org(id) || {}).name || "")}</div><small class="muted">سازمان به حساب کاربری شما متصل است و از اینجا تغییر نمی‌کند.</small></div>
-        <div class="form-field"><label>نوع سازمان</label><div class="ro-field">${D.orgType === "company" ? "شرکت" : "آزمایشگاه / مرکز"}</div></div>
+        <div class="form-field"><label>نوع سازمان</label><div class="ro-field">${D.orgType === "company" ? "شرکت" : "آزمایشگاه"}</div></div>
         <div class="form-field full"><label>شعار / معرفی یک‌خطی</label><input type="text" maxlength="90" data-k="tagline" value="${e(D.tagline)}"></div>
-        <div class="form-field full"><label>درباره سازمان</label><textarea rows="4" maxlength="1500" data-k="about">${e(D.about)}</textarea></div>
+        <div class="form-field full"><label>${D.orgType === "company" ? "درباره شرکت" : "درباره آزمایشگاه"}</label><textarea rows="4" maxlength="1500" data-k="about">${e(D.about)}</textarea></div>
       </div></div>
       ${typePanels()}
 
@@ -168,13 +173,12 @@ const EmpTalent = (() => {
         <div class="form-field"><label>از ساعت</label>${hsel("from", D.hoursSpec.from)}</div>
         <div class="form-field"><label>تا ساعت</label>${hsel("to", D.hoursSpec.to)}</div>
         <div class="form-field full"><label class="check-item inline"><input type="checkbox" data-h24 ${D.hoursSpec.h24 ? "checked" : ""}> شبانه‌روزی</label> <span class="muted" data-hours style="font-size:13px">نمایش: ${e(hours(D.hoursSpec))}</span></div>
-        <div class="form-field"><label>تلفن سازمان *</label><input type="tel" dir="ltr" maxlength="20" data-k="phone" value="${e(D.phone)}" placeholder="02122220000"></div>
-        <div class="form-field"><label>ایمیل سازمان *</label><input type="email" dir="ltr" maxlength="120" data-k="email" value="${e(D.email || "")}" placeholder="info@example.ir"></div>
-        <div class="form-field"><label>وب‌سایت</label><input type="url" dir="ltr" maxlength="200" data-k="website" value="${e(D.website)}" placeholder="https://"></div>
+        <div class="form-field"><label>تلفن ${orgWord} *</label><input type="tel" dir="ltr" maxlength="20" data-k="phone" value="${e(D.phone)}" placeholder="02122220000"><small class="muted">با پیش‌شماره، یا شماره‌ی کوتاه ۴ تا ۸ رقمی</small></div>
+        <div class="form-field"><label>ایمیل ${orgWord} *</label><input type="email" dir="ltr" maxlength="120" data-k="email" value="${e(D.email || "")}" placeholder="info@example.ir"></div>
+        <div class="form-field"><label>وب‌سایت ${orgWord}</label><input type="url" dir="ltr" maxlength="200" data-k="website" value="${e(D.website)}" placeholder="https://"></div>
         ${AIO_SOCIALS.filter(([k]) => k !== "website").map(([k, n]) => `<div class="form-field"><label>${n}</label><input type="url" dir="ltr" maxlength="200" data-soc="${k}" value="${e((D.socials || {})[k] && D.socials[k] !== "#" ? D.socials[k] : "")}" placeholder="https://"></div>`).join("")}
         <div class="form-field"><label>ویدئوی معرفی (لینک ${e(videoHosts().join(" / "))})</label><input type="url" dir="ltr" maxlength="200" data-k="video" value="${e(D.video)}" placeholder="https://www.aparat.com/v/..."></div>
         <div class="form-field"><label>تعداد شعب / نمایندگی</label><input type="number" min="0" max="999" data-k="branches" data-num value="${D.branches ? e(D.branches) : ""}"></div>
-        <div class="form-field"><label>تعداد پرسنل</label><input type="number" min="0" max="99999" data-k="staff" data-num value="${D.staff ? e(D.staff) : ""}"></div>
         <div class="form-field"><label>سال تأسیس (شمسی)</label><input type="number" min="1300" max="${AioDate.thisJYear()}" data-k="founded" data-num value="${D.founded ? e(D.founded) : ""}"></div>
       </div></div>
       <div style="display:flex;justify-content:flex-end;gap:10px"><a class="btn btn-outline" href="${e(A.publicUrl(id))}" target="_blank">مشاهده صفحه‌ی عمومی</a><button type="button" class="btn btn-primary btn-lg" data-save>ذخیره پروفایل</button></div>`;
@@ -228,11 +232,11 @@ const EmpTalent = (() => {
         if (urls.some(u => !/^https:\/\/[^\s<>"']+$/.test(u))) return toast("لینک‌ها باید با https:// شروع شوند");
         if (D.video && !videoOk(D.video)) return toast("لینک ویدئو فقط از این سایت‌ها پذیرفته می‌شود: " + videoHosts().join("، "));
         const ph = String(D.phone || "").replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[\s-]/g, "");
-        if (!/^0\d{9,10}$/.test(ph)) return toast("تلفن سازمان لازم است (با پیش‌شماره، مثلاً ۰۲۱۲۲۲۲۰۰۰۰)");
-        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(D.email || "")) return toast("ایمیل سازمان لازم است تا متقاضیان و اطلاع‌رسانی‌ها به آن برسند");
+        if (!/^(0\d{9,10}|[1-9]\d{3,7})$/.test(ph)) return toast("تلفن " + orgWord + " لازم است (با پیش‌شماره مثل ۰۲۱۲۲۲۲۰۰۰۰، یا شماره‌ی کوتاه ۴ تا ۸ رقمی)");
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(D.email || "")) return toast("ایمیل " + orgWord + " لازم است تا متقاضیان و اطلاع‌رسانی‌ها به آن برسند");
         D.phone = ph;
         const keep = ["orgType", "tagline", "about", "services", "accreditations", "hoursSpec", "phone", "email", "website", "socials", "video", "branches", "staff", "founded", "gallery",
-          "labType", "companyTypes", "groups", "represents", "repairs", "equipment", "ceo", "catalogs", "documents"];
+          "labType", "labTypes", "companyTypes", "groups", "represents", "repairs", "equipment", "ceo", "catalogs", "documents"];
         const out = {}; keep.forEach(k => out[k] = D[k]); out.hours = hours(D.hoursSpec);
         b.classList.add("is-busy");
         A.saveOrg(id, out).then(() => toast("پروفایل سازمان ذخیره شد ✓ صفحه‌ی عمومی به‌روز است"), fail).finally(() => b.classList.remove("is-busy"));

@@ -82,7 +82,6 @@ function renderLabsMap(elId, labs, onSelect) {
         <span class="mp-type">${l.type} · ${l.city}</span>
         <div class="mp-row">
           <span class="mp-star">★ ${l.rating.toLocaleString("fa-IR")}</span>
-          <span>میانگین حقوق: ${l.avgSalary.toLocaleString("fa-IR")} م.ت</span>
         </div>
         <div class="mp-row"><span>${jobsCount.toLocaleString("fa-IR")} فرصت شغلی فعال</span></div>
         <a class="mp-btn" href="lab.html?id=${l.id}">مشاهده مرکز</a>

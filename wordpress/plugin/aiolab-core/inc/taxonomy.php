@@ -200,3 +200,21 @@ add_action('aio_settings_after_form', function ($tab) {
     }
     echo '</tbody></table></div>';
 });
+
+/* ---------- دور ۶ (۱۴۰۵/۰۹): بخش‌های فعال تازه (سرولوژی، HPLC و…) به فهرست ذخیره‌شده اضافه می‌شود؛ ویرایش‌های مدیر دست نمی‌خورد ---------- */
+add_action('init', function () {
+    if ((int) get_option('aio_r6_tax', 0) >= 1) return;
+    update_option('aio_r6_tax', 1);
+    $t = get_option('aio_tax');
+    if (!is_array($t)) return;
+    $groups = array_values((array) ($t['groups'] ?? []));
+    $have = array_column($groups, 'id');
+    $add = array_values(array_filter(aio_tax_defaults()['groups'] ?? [], fn($g) => !in_array($g['id'], $have, true)));
+    if (!$add) return;
+    $at = array_search('general', $have, true);
+    $at = $at === false ? count($groups) : $at;
+    array_splice($groups, $at, 0, array_map(fn($g) => ['id' => $g['id'], 'name' => $g['name']], $add));
+    $t['groups'] = $groups;
+    update_option('aio_tax', $t);
+    do_action('aio_data_changed');
+}, 25);

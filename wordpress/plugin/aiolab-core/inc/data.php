@@ -144,7 +144,7 @@ function aio_lab_item(WP_Post $p): array
         'address' => (string) aio_meta($id, 'address', ''), 'about' => wp_strip_all_tags($p->post_content),
         'perks' => array_values((array) aio_meta($id, 'perks', [])), 'staff' => (int) aio_meta($id, 'staff', 0),
         'founded' => (int) aio_meta($id, 'founded', 0), 'verified' => (bool) aio_meta($id, 'verified', 0),
-        'avgSalary' => (float) aio_meta($id, 'avg_salary', 0), 'avgSalaryUpdated' => (string) aio_meta($id, 'avg_salary_updated', ''),
+        /* میانگین حقوق دیگر عمومی نمایش داده نمی‌شود (درخواست کارفرما، ۱۴۰۵/۰۹) */
         'rating' => $r['rating'], 'ratingCount' => $r['count'], 'ratingBreakdown' => $r['breakdown'],
         'phone' => (string) aio_meta($id, 'phone', ''), 'email' => (string) aio_meta($id, 'email', ''), 'website' => (string) aio_meta($id, 'website', ''),
         'logo' => $logo ? wp_get_attachment_image_url($logo, 'thumbnail') : null,

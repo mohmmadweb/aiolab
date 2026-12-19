@@ -56,7 +56,7 @@ const AIO_CFG_ = window.AIO_CFG || { rest: "/wp-json/aio/v1/", pages: {}, ctx: {
 const P = new Proxy({}, { get: (_, k) => (AIO_CFG_.pages && AIO_CFG_.pages[k]) || ("/" + String(k) + "/") });
 
 const API = {
-  async req(method, path, body, isForm) {
+  async req(method, path, body, isForm, retried) {
     const opt = { method, credentials: "same-origin", headers: { "X-WP-Nonce": AIO_CFG_.nonce || "" } };
     if (body !== undefined) {
       if (isForm) opt.body = body;
@@ -65,12 +65,25 @@ const API = {
     let res, j = {};
     try { res = await fetch(AIO_CFG_.rest + path, opt); j = await res.json().catch(() => ({})); }
     catch (e) { const err = new Error("اتصال به سرور برقرار نشد؛ اینترنت را بررسی کنید."); err.data = {}; throw err; }
+    /* صفحه‌ای که مدتی باز مانده یا در زبانه‌ی دیگری وارد/خارج شده‌اید، کد امنیتی کهنه دارد: یک بار تازه و دوباره ارسال می‌شود */
+    if (res.status === 403 && j.code === "rest_cookie_invalid_nonce" && !retried) {
+      AIO_CFG_.nonce = await API.freshNonce();
+      return API.req(method, path, body, isForm, true);
+    }
     if (!res.ok || j.ok === false || j.code) {
       const err = new Error(j.message || "خطایی رخ داد؛ دوباره تلاش کنید.");
       err.status = res.status; err.data = (j.data || {}); throw err;
     }
     if (j.me !== undefined) setMe(j.me);
     return j;
+  },
+  /* کد امنیتی تازه برای حساب واردشده؛ اگر کسی وارد نیست، بدون کد هم پذیرفته می‌شود */
+  async freshNonce() {
+    try {
+      const r = await fetch((AIO_CFG_.home || "/") + "wp-admin/admin-ajax.php?action=rest-nonce", { credentials: "same-origin", cache: "no-store" });
+      const t = (await r.text()).trim();
+      return r.ok && /^[a-f0-9]{6,}$/i.test(t) ? t : "";
+    } catch (e) { return ""; }
   },
   get: p => API.req("GET", p),
   post: (p, b) => API.req("POST", p, b || {}),
@@ -98,6 +111,10 @@ const Auth = {
 };
 
 /* خانه‌ی هر پرسونا: پنل، عنوان پنل و مقصد «اعلان‌ها» */
+/* نوع آزمایشگاه می‌تواند چند مورد باشد؛ داده‌ی قدیمی فقط labType دارد */
+function orgLabTypes(o) { return o && o.labTypes && o.labTypes.length ? o.labTypes : (o && o.labType ? [o.labType] : []); }
+/* «تجهیزات عمومی و مصرفی» حوزه‌ی شرکت‌هاست، نه بخش فعال آزمایشگاه */
+function orgGroupsFor(isCompany) { return (typeof Tax !== "undefined" ? Tax.list("groups") : []).filter(g => isCompany || g.id !== "general"); }
 function personaHome(u) {
   const p = u ? (u.persona || Auth.persona) : Auth.persona;
   if (p === "company") return { href: P.employer, label: "پنل شرکت", inbox: P.employer + "#inquiries", inboxLabel: "استعلام‌های آزمایشگاه‌ها" };
@@ -270,7 +287,6 @@ function labCardHTML(l) {
       <h3>${l.name} ${l.verified ? "✓" : ""}</h3>
       <p>${l.type} · ${l.city}</p>
       <div class="lc-rate">${starsHTML(l.rating)}<b>${fa(l.rating)}</b><span>(${fa(l.ratingCount)} نظر)</span></div>
-      ${l.avgSalary ? `<div class="lc-salary">میانگین حقوق: <b>${fa(l.avgSalary)}</b> میلیون تومان</div>` : ""}
       <span class="open-jobs">${fa(count)} فرصت شغلی فعال</span>
     </a>`;
 }

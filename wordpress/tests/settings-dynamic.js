@@ -70,6 +70,7 @@ const mock = { close() { try { execSync(`docker exec ${CT} sh -c 'pkill -f "php 
     const cl = await newCtx(b); const lp = await page(cl);
     await lp.goto(BASE + "/register/?role=lab", { waitUntil: "networkidle" });
     await lp.fill("#name", "آزمایشگاه تنظیمات پویا"); await lp.fill("#email", "lab" + em); await lp.fill("#pass", "Test12345!"); await lp.fill("#phone", testPhone());
+    await lp.click('#center-pick .cp[data-v="clinical"]');
     await Promise.all([lp.waitForURL(/employer/, { timeout: 120000 }), lp.click(".auth-form button[type=submit]")]);
     await lp.waitForTimeout(1500);
     const vids = await lp.evaluate(() => AIO_CFG.videoHosts);

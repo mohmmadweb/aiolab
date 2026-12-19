@@ -24,7 +24,8 @@ const acct = () => (document.querySelector("input[name=acct]:checked") || {}).va
 document.addEventListener("DOMContentLoaded", () => {
   if (Auth.user) { location.href = personaHome().href; return; }
   $("prov").innerHTML = `<option value="">استان خود را انتخاب کنید</option>` + AIO_PROVINCES.map(p => `<option value="${p.id}">${p.name}</option>`).join("");
-  $("center-type").innerHTML = Tax.list("labTypes").map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("");
+  $("center-pick").innerHTML = Tax.list("labTypes").map(t => `<button type="button" class="cp" data-v="${esc(t.id)}" onclick="this.classList.toggle('on')">${esc(t.name)}</button>`).join("");
+  $("prov-pick").innerHTML = AIO_PROVINCES.map(p => `<button type="button" class="cp" data-v="${esc(p.id)}" onclick="this.classList.toggle('on')">${esc(p.name)}</button>`).join("");
   $("ctype-pick").innerHTML = Tax.list("companyTypes").map(t =>
     `<button type="button" class="cp" data-v="${esc(t.id)}" title="${esc(t.desc || "")}" onclick="this.classList.toggle('on')">${esc(t.name)}</button>`).join("");
   $("job-role").innerHTML = `<option value="">بعداً در رزومه مشخص می‌کنم</option>` + AIO_ROLES.filter(x => x.id !== "intern").map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("");
@@ -54,7 +55,11 @@ function setRole(r) {
   show("f-field", r === "lab");
   show("f-ctype", r === "company");
   show("f-acct", r === "teacher");
+  show("f-prov", r !== "company");
+  show("f-provs", r === "company");
+  show("phone-note", r === "lab" || r === "company");
 }
+const picked = id => [...document.querySelectorAll("#" + id + " .cp.on")].map(b => b.dataset.v);
 
 async function doRegister(e) {
   e.preventDefault();
@@ -62,6 +67,8 @@ async function doRegister(e) {
   m.textContent = "";
   const types = [...document.querySelectorAll("#ctype-pick .cp.on")].map(b => b.dataset.v);
   if (role === "company" && !types.length) { m.textContent = "نوع شرکت را انتخاب کنید (یک یا چند مورد)."; m.className = "form-msg"; return; }
+  if (role === "company" && !picked("prov-pick").length) { m.textContent = "استان‌های فعالیت شرکت را انتخاب کنید (یک یا چند مورد)."; m.className = "form-msg"; return; }
+  if (role === "lab" && !picked("center-pick").length) { m.textContent = "نوع آزمایشگاه را انتخاب کنید (یک یا چند مورد)."; m.className = "form-msg"; return; }
   const btn = e.target.querySelector("button[type=submit]");
   try {
     const r = await busy(btn, () => API.post("auth/register", {
@@ -70,8 +77,9 @@ async function doRegister(e) {
       email: $("email").value.trim(),
       phone: $("phone").value.trim(),
       password: $("pass").value,
-      province: $("prov").value,
-      center_type: role === "lab" ? $("center-type").value : "",
+      province: role === "company" ? (picked("prov-pick")[0] || "") : $("prov").value,
+      provinces: role === "company" ? picked("prov-pick") : [],
+      center_types: role === "lab" ? picked("center-pick") : [],
       company_types: types,
       acct: acct(),
       job_role: role === "seeker" && stage() === "pro" ? $("job-role").value : "",

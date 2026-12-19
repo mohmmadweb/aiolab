@@ -288,6 +288,8 @@ function aio_build_me(int $uid = 0): ?array
         'role' => $role === 'admin' ? 'employer' : $role, 'realRole' => $role, 'roleLabel' => aio_role_label($role),
         'province' => (string) get_user_meta($uid, 'aio_province', true), 'volStatus' => (string) get_user_meta($uid, 'aio_vol_status', true),
         'centerType' => (string) get_user_meta($uid, 'aio_center_type', true),
+        'centerTypes' => array_values(array_filter((array) get_user_meta($uid, 'aio_center_types', true))) ?: array_values(array_filter([(string) get_user_meta($uid, 'aio_center_type', true)])),
+        'provinces' => array_values(array_filter((array) get_user_meta($uid, 'aio_provinces', true))),
         'otw' => (bool) aio_umeta($uid, 'otw', 0), 'resume' => aio_resume($uid), 'strength' => aio_profile_strength($uid),
         'cv' => (object) aio_cv($uid),
         'resumeFile' => $file ? ['url' => wp_get_attachment_url($file), 'name' => basename((string) get_attached_file($file))] : null,

@@ -8,6 +8,8 @@ const { testPhone, browser, page, check, done, BASE, newCtx, wp } = require("./l
   await p.goto(BASE + "/register/?role=lab", { waitUntil: "networkidle" });
   await p.fill("#name", "آزمایشگاه تست پارس"); await p.fill("#email", email); await p.fill("#pass", "Test12345!"); await p.fill("#phone", testPhone());
   await p.selectOption("#prov", "isfahan");
+  /* ۱۴۰۵/۰۹/۲۸: نوع آزمایشگاه در ثبت‌نام (چندانتخابی، الزامی) */
+  await p.click('#center-pick .cp[data-v="clinical"]');
   await Promise.all([p.waitForNavigation({ waitUntil: "networkidle" }), p.click(".auth-form button[type=submit]")]);
   check(p.url().includes("/employer/"), "ثبت‌نام کارفرما → پنل کارفرما");
   await p.goto(BASE + "/employer/#orgprofile", { waitUntil: "networkidle" });
@@ -17,10 +19,11 @@ const { testPhone, browser, page, check, done, BASE, newCtx, wp } = require("./l
   await p.fill("#lb-name", "آزمایشگاه تست پارس");
   await p.selectOption("#lb-prov", "isfahan"); await p.selectOption("#lb-city", "اصفهان");
   /* ۱۴۰۵/۰۹: حوزه‌ی فعالیت و دسته‌ی سازمان (وابسته به حوزه) */
-  await p.click('#lb-groups .cp[data-g="biochemistry"]'); await p.selectOption("#lb-kind", "clinical");
-  await p.click('[onclick="submitLab(this)"]'); await p.waitForTimeout(500);
-  check(/میانگین حقوق/.test(await p.locator(".toast").textContent()), "اعتبارسنجی: میانگین حقوق لازم است");
-  await p.fill("#lb-salary", "19.5"); await p.fill("#lb-address", "خیابان چهارباغ"); await p.fill("#lb-phone", "03132220000"); await p.fill("#lb-email", "info@lab-test.example.com");
+  /* ۱۴۰۵/۰۹/۲۸: نوع آزمایشگاه از ثبت‌نام پر شده؛ میانگین حقوق حذف شد */
+  await p.waitForSelector("#lb-kinds .cp");
+  check((await p.$$eval("#lb-kinds .cp.on", x => x.map(b => b.dataset.v))).includes("clinical"), "نوع آزمایشگاه از ثبت‌نام پر شده");
+  await p.click('#lb-groups .cp[data-g="biochemistry"]');
+  await p.fill("#lb-address", "خیابان چهارباغ"); await p.fill("#lb-phone", "03132220000"); await p.fill("#lb-email", "info@lab-test.example.com");
   await p.click('[onclick="submitLab(this)"]'); await p.waitForTimeout(500);
   check(/نقشه/.test(await p.locator(".toast").textContent()), "اعتبارسنجی: پین روی نقشه لازم است");
   await p.evaluate(() => picker.setPin(32.6546, 51.668));

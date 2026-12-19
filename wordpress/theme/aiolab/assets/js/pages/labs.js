@@ -3,6 +3,16 @@ let mapApi = null, currentList = [];
 const ORG_TYPE = (window.AIO_CFG && AIO_CFG.role === "companies") ? "company" : "lab";
 const KINDS_OF = { lab: ["clinical", "research"], company: ["manufacturer", "distributor", "importer"] };
 
+/* سازمانی که خودتان ثبت کرده‌اید تا تأیید کارشناسان روی نقشه نمی‌آید؛ این را به خود شما می‌گوییم */
+document.addEventListener("DOMContentLoaded", () => {
+  const me = typeof ME === "function" ? ME() : null;
+  const mine = ((me && me.labs) || []).filter(l => l.status && l.status !== "publish" && ((l.orgType === "company") === (ORG_TYPE === "company")));
+  const v = document.getElementById("view-map");
+  if (!mine.length || !v) return;
+  const n = document.createElement("div"); n.className = "pending-lab-note";
+  n.innerHTML = `<span>«${esc(mine[0].name)}» ثبت شده و در انتظار تأیید کارشناسان آیولب است؛ پس از تأیید روی نقشه و در این فهرست نمایش داده می‌شود.</span> <a href="${P.employer}#addlab">مشاهده در پنل</a>`;
+  v.parentNode.insertBefore(n, v);
+});
 document.addEventListener("DOMContentLoaded", () => {
   bindProvinceCity("f-prov", "f-city", render);
   noDataYet(AIO_LABS.filter(l => (l.orgType === "company") === (ORG_TYPE === "company")), ...(ORG_TYPE === "company"
@@ -48,18 +58,17 @@ function render() {
   const f = currentFilters();
   let list = orgsOfType(ORG_TYPE).filter(l =>
     (!f.q || l.name.includes(f.q)) &&
-    (!f.prov || l.provinceId === f.prov) &&
+    (!f.prov || l.provinceId === f.prov || (l.provinces || []).includes(f.prov)) &&
     (!f.city || l.city === f.city) &&
     (!f.sector || l.sector === f.sector) &&
     (!f.kind || l.orgKind === f.kind) &&
-    (!f.type || (ORG_TYPE === "company" ? orgCompanyTypes(l).includes(f.type) : l.labType === f.type)) &&
+    (!f.type || (ORG_TYPE === "company" ? orgCompanyTypes(l).includes(f.type) : orgLabTypes(l).includes(f.type))) &&
     (!f.group || (l.groups || []).includes(f.group)) &&
     (!f.brand || (l.represents || []).includes(f.brand)) &&
     (!f.verified || l.verified));
 
   const jobsOf = l => AIO_JOBS.filter(j => j.labId === l.id).length;
   if (f.sort === "rating") list.sort((a, b) => labScore(b) - labScore(a));
-  if (f.sort === "salary") list.sort((a, b) => b.avgSalary - a.avgSalary);
   if (f.sort === "jobs")   list.sort((a, b) => jobsOf(b) - jobsOf(a));
   if (f.sort === "name")   list.sort((a, b) => a.name.localeCompare(b.name, "fa"));
 
@@ -78,7 +87,6 @@ function render() {
         <span>${esc(l.city)} · ${esc(l.tagline || sectorName(l.sector))}</span>
         <div class="ms-meta">
           ${starsHTML(l.rating)} <b>${fa(l.rating)}</b>
-          <i>·</i> میانگین حقوق ${fa(l.avgSalary)} م.ت
           <i>·</i> ${fa(AIO_JOBS.filter(j => j.labId === l.id).length)} آگهی
         </div>
       </div>

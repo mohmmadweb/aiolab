@@ -122,27 +122,29 @@ let picker = null, pinned = null, editingLab = 0;
 function initAddLab() {
   const opt = (id, arr, val, label) => document.getElementById(id).innerHTML =
     arr.map(x => `<option value="${esc(val ? x[val] : x)}">${esc(label ? x[label] : x)}</option>`).join("");
-  /* ترتیب: نوع سازمان (ثابت، همان نوع حساب) ← حوزه فعالیت ← دسته سازمان (وابسته به نوع و حوزه) */
+  /* نوع سازمان همان نوع حساب است؛ نوع آزمایشگاه/شرکت چندانتخابی و از ثبت‌نام پر می‌شود */
   const co = Auth.persona === "company";
-  document.querySelectorAll("[name=lb-otype]").forEach(r => { r.checked = r.value === (co ? "company" : "lab"); const l = r.closest("label"); if (l) l.hidden = !r.checked; });
-  document.getElementById("lb-groups").innerHTML = Tax.list("groups").map(g => `<button type="button" class="cp" data-g="${esc(g.id)}">${esc(g.name)}</button>`).join("");
-  document.getElementById("lb-groups").onclick = ev => { const b = ev.target.closest(".cp"); if (b) { b.classList.toggle("on"); fillKind(); } };
-  fillKind();
+  document.querySelectorAll("[name=lb-otype]").forEach(r => { r.checked = r.value === (co ? "company" : "lab"); });
+  const t = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  t("lb-otype-ro", co ? "شرکت" : "آزمایشگاه"); t("lb-name-label", co ? "نام شرکت *" : "نام آزمایشگاه *");
+  t("lb-kind-label", co ? "نوع شرکت" : "نوع آزمایشگاه"); t("lb-groups-label", co ? "حوزه فعالیت" : "بخش‌های فعال");
+  t("lb-about-label", co ? "درباره شرکت" : "درباره آزمایشگاه");
+  const ow = co ? "شرکت" : "آزمایشگاه";
+  document.querySelectorAll(".lb-ow").forEach(el => el.textContent = el.textContent.replace(/سازمان|آزمایشگاه|شرکت/, ow));
+  document.getElementById("lb-kinds").innerHTML = Tax.list(co ? "companyTypes" : "labTypes").map(k => `<button type="button" class="cp" data-v="${esc(k.id)}" onclick="this.classList.toggle('on')">${esc(k.name)}</button>`).join("");
+  document.getElementById("lb-groups").innerHTML = orgGroupsFor(co).map(g => `<button type="button" class="cp" data-g="${esc(g.id)}" onclick="this.classList.toggle('on')">${esc(g.name)}</button>`).join("");
   opt("lb-sector", AIO_SECTORS, "id", "name");
   opt("lb-size", AIO_ORG_SIZES);
   bindProvinceCity("lb-prov", "lb-city", () => goToCity(), { mode: "form" });
   document.getElementById("lb-perks").innerHTML = AIO_BENEFITS.map(b => `<button type="button" class="cp" onclick="this.classList.toggle('on')">${esc(b)}</button>`).join("");
-  document.getElementById("lb-salary-date").value = new Date().toLocaleDateString("fa-IR");
   picker = renderPickerMap("pick-map", {
     onPick(latlng) {
       pinned = latlng;
       document.getElementById("coord").innerHTML = `مختصات: <b>${latlng.lat.toFixed(5)}</b> , <b>${latlng.lng.toFixed(5)}</b> ✓`;
     }
   });
-  /* نوع انتخاب‌شده هنگام ثبت‌نام (نوع آزمایشگاه یا انواع شرکت) */
-  const ct = E().centerType, cts = E().companyTypes || [];
-  const pre = co ? cts[0] : ct;
-  if (pre) { const s = document.getElementById("lb-kind"); s.dataset.pre = pre; }
+  /* نوع‌های انتخاب‌شده هنگام ثبت‌نام */
+  setKinds(co ? (E().companyTypes || []) : (E().centerTypes || (E().centerType ? [E().centerType] : [])));
   if (!(E().labs || []).length) document.getElementById("lb-name").value = E().name || "";
   restoreLabDraft();
 }
@@ -170,38 +172,23 @@ function editLab(id) {
   document.getElementById("lb-submit").textContent = l ? "ذخیره تغییرات مرکز" : "ثبت مرکز و ارسال برای تأیید";
   document.getElementById("lb-cancel").style.display = l ? "" : "none";
   document.getElementById("lb-draft").style.display = l ? "none" : "";
-  if (!l) { ["lb-name", "lb-address", "lb-about", "lb-salary", "lb-phone", "lb-email", "lb-website", "lb-staff"].forEach(k => set(k, "")); clearPin(); document.querySelectorAll("#lb-perks .cp, #lb-groups .cp").forEach(b => b.classList.remove("on")); fillKind(); restoreLabDraft(); return; }
+  if (!l) { ["lb-name", "lb-address", "lb-about", "lb-phone", "lb-email", "lb-website"].forEach(k => set(k, "")); clearPin(); document.querySelectorAll("#lb-perks .cp, #lb-groups .cp").forEach(b => b.classList.remove("on")); setKinds(Auth.persona === "company" ? (E().companyTypes || []) : (E().centerTypes || [])); restoreLabDraft(); return; }
   fillLab(l);
   document.getElementById("lb-name").scrollIntoView({ behavior: "smooth", block: "center" });
 }
 function fillLab(l) {
   const set = (k, v) => { const el = document.getElementById(k); if (el) el.value = v == null ? "" : v; };
-  set("lb-name", l.name); set("lb-address", l.address); set("lb-about", l.about); set("lb-salary", l.avgSalary || "");
-  set("lb-phone", l.phone); set("lb-email", l.email); set("lb-website", l.website); set("lb-staff", l.staff || "");
+  set("lb-name", l.name); set("lb-address", l.address); set("lb-about", l.about);
+  set("lb-phone", l.phone); set("lb-email", l.email); set("lb-website", l.website);
   set("lb-sector", l.sector); set("lb-size", l.size);
   document.querySelectorAll("#lb-groups .cp").forEach(b => b.classList.toggle("on", (l.groups || []).includes(b.dataset.g)));
-  const ks = document.getElementById("lb-kind"); ks.value = ""; ks.dataset.pre = Auth.persona === "company" ? ((l.companyTypes || [])[0] || "") : (l.labType || "");
-  fillKind();
+  const kinds = Auth.persona === "company" ? (l.companyTypes || []) : ((l.labTypes || []).length ? l.labTypes : (l.labType ? [l.labType] : []));
+  if (kinds.length) setKinds(kinds);
   set("lb-prov", l.provinceId); document.getElementById("lb-prov").dispatchEvent(new Event("change")); set("lb-city", l.city);
   document.querySelectorAll("#lb-perks .cp").forEach(b => b.classList.toggle("on", (l.perks || []).includes(b.textContent)));
   if (picker && l.lat) picker.setPin(l.lat, l.lng);
-  previewSalary();
 }
-
-/* دسته سازمان وابسته به نوع سازمان و حوزه‌های فعالیت */
-const KIND_BY_GROUP = { genetics: "genetics", pathology: "pathology" };
-function fillKind() {
-  const co = Auth.persona === "company";
-  const groups = [...document.querySelectorAll("#lb-groups .cp.on")].map(b => b.dataset.g);
-  let list = Tax.list(co ? "companyTypes" : "labTypes").slice();
-  const hint = !co && groups.length && groups.every(g => KIND_BY_GROUP[g] && KIND_BY_GROUP[g] === KIND_BY_GROUP[groups[0]]) ? KIND_BY_GROUP[groups[0]] : "";
-  if (hint) list.sort((a, b) => (b.id === hint) - (a.id === hint));
-  const sel = document.getElementById("lb-kind"), prev = sel.value || sel.dataset.pre || "";
-  sel.innerHTML = `<option value="">${groups.length ? "انتخاب کنید" : "اول حوزه‌ی فعالیت را انتخاب کنید"}</option>` + list.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("");
-  sel.disabled = !groups.length;
-  sel.value = list.some(t => t.id === prev) ? prev : (hint || "");
-  const h = document.getElementById("lb-kind-hint"); if (h) h.textContent = co ? "(نوع شرکت)" : "(نوع آزمایشگاه)";
-}
+function setKinds(list) { document.querySelectorAll("#lb-kinds .cp").forEach(b => b.classList.toggle("on", (list || []).includes(b.dataset.v))); }
 
 function goToCity() {
   const p = provinceById(document.getElementById("lb-prov").value);
@@ -214,35 +201,16 @@ function locateMe() {
     () => toast("دسترسی به موقعیت داده نشد"));
 }
 function clearPin() { if (picker) picker.clear(); pinned = null; document.getElementById("coord").textContent = "مختصات: هنوز انتخاب نشده"; }
-function previewSalary() {
-  const inp = document.getElementById("lb-salary");
-  let v = parseFloat(inp.value);
-  /* حقوق منفی یا غیرواقعی پذیرفته نمی‌شود */
-  if (v < 0) { inp.value = ""; v = NaN; toast("میانگین حقوق نمی‌تواند منفی باشد"); }
-  if (v > 500) { inp.value = 500; v = 500; }
-  const box = document.getElementById("salary-preview");
-  if (!v) { document.getElementById("sp-val").textContent = "—"; document.getElementById("sp-cmp").textContent = ""; box.classList.remove("on"); return; }
-  box.classList.add("on");
-  document.getElementById("sp-val").textContent = fa(v);
-  const withSal = AIO_LABS.filter(l => l.avgSalary);
-  if (!withSal.length) { document.getElementById("sp-cmp").textContent = ""; return; }
-  const market = withSal.reduce((s, l) => s + l.avgSalary, 0) / withSal.length;
-  const diff = Math.round((v - market) / market * 100);
-  document.getElementById("sp-cmp").innerHTML = diff >= 0
-    ? `<i class="up">▲ ${fa(Math.abs(diff))}٪ بالاتر از میانگین بازار (${fa(market.toFixed(1))} م.ت)</i>`
-    : `<i class="down">▼ ${fa(Math.abs(diff))}٪ پایین‌تر از میانگین بازار (${fa(market.toFixed(1))} م.ت)</i>`;
-}
-
 function labForm() {
   const v = id => document.getElementById(id).value.trim();
-  const co = Auth.persona === "company", kind = v("lb-kind"), kt = Tax.find(co ? "companyTypes" : "labTypes", kind);
+  const co = Auth.persona === "company", kinds = [...document.querySelectorAll("#lb-kinds .cp.on")].map(b => b.dataset.v), kind = kinds[0] || "", kt = Tax.find(co ? "companyTypes" : "labTypes", kind);
   const groups = [...document.querySelectorAll("#lb-groups .cp.on")].map(b => b.dataset.g);
   /* دسته‌ی قدیمی (orgKind) برای فیلترهای موجود از نوع تازه ساخته می‌شود */
-  const orgKind = co ? (["manufacturer", "importer", "distributor"].includes(kind) ? kind : "distributor") : (["research", "university"].includes(kind) ? "research" : "clinical");
-  return { name: v("lb-name"), orgType: co ? "company" : "lab", type: kt ? kt.name : "", sector: v("lb-sector"), orgKind, size: v("lb-size"),
-    groups, labType: co ? "" : kind, companyTypes: co && kind ? [kind] : [],
-    staff: v("lb-staff"), provinceId: v("lb-prov"), city: v("lb-city"), address: v("lb-address"),
-    phone: v("lb-phone"), email: v("lb-email"), website: v("lb-website"), about: v("lb-about"), avgSalary: v("lb-salary"),
+  const orgKind = co ? (["manufacturer", "importer", "distributor"].includes(kind) ? kind : "distributor") : (kinds.length && kinds.every(k => ["research", "university"].includes(k)) ? "research" : "clinical");
+  return { name: v("lb-name"), orgType: co ? "company" : "lab", type: kinds.map(k => Tax.name(co ? "companyTypes" : "labTypes", k)).join("، ") || (kt ? kt.name : ""), sector: v("lb-sector"), orgKind, size: v("lb-size"),
+    groups, labType: co ? "" : kind, labTypes: co ? [] : kinds, companyTypes: co ? kinds : [],
+    provinceId: v("lb-prov"), city: v("lb-city"), address: v("lb-address"),
+    phone: v("lb-phone"), email: v("lb-email"), website: v("lb-website"), about: v("lb-about"),
     lat: pinned ? pinned.lat : 0, lng: pinned ? pinned.lng : 0, perks: [...document.querySelectorAll("#lb-perks .cp.on")].map(b => b.textContent) };
 }
 /* پیش‌نویس فرم ثبت مرکز روی سرور (بدون اعتبارسنجی) */
@@ -266,15 +234,14 @@ function restoreLabDraft() {
 
 async function submitLab(btn) {
   const v = id => document.getElementById(id).value.trim();
-  if (!v("lb-name")) { toast("نام مرکز را وارد کنید"); focusField("lb-name"); return; }
-  if (!v("lb-prov")) { toast("استان مرکز را انتخاب کنید"); focusField("lb-prov"); return; }
-  if (!v("lb-city")) { toast("شهر مرکز را انتخاب کنید"); focusField("lb-city"); return; }
-  if (!document.querySelector("#lb-groups .cp.on")) { toast("حوزه‌ی فعالیت را انتخاب کنید"); focusField("lb-groups"); return; }
-  if (!v("lb-kind")) { toast("دسته‌ی سازمان را انتخاب کنید"); focusField("lb-kind"); return; }
-  const sal = parseFloat(v("lb-salary"));
-  if (!(sal > 0) || sal > 500) { toast("میانگین حقوق را درست وارد کنید (عدد مثبت، میلیون تومان)"); focusField("lb-salary"); return; }
-  if (!/^0\d{9,10}$/.test(v("lb-phone").replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[\s-]/g, ""))) { toast("تلفن سازمان را با پیش‌شماره وارد کنید"); focusField("lb-phone"); return; }
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v("lb-email"))) { toast("ایمیل سازمان را وارد کنید"); focusField("lb-email"); return; }
+  const co = Auth.persona === "company", ow = co ? "شرکت" : "آزمایشگاه";
+  if (!v("lb-name")) { toast("نام " + ow + " را وارد کنید"); focusField("lb-name"); return; }
+  if (!document.querySelector("#lb-kinds .cp.on")) { toast("نوع " + ow + " را انتخاب کنید (یک یا چند مورد)"); focusField("lb-kinds"); return; }
+  if (!document.querySelector("#lb-groups .cp.on")) { toast(co ? "حوزه‌ی فعالیت را انتخاب کنید" : "بخش‌های فعال را انتخاب کنید"); focusField("lb-groups"); return; }
+  if (!v("lb-prov")) { toast("استان را انتخاب کنید"); focusField("lb-prov"); return; }
+  if (!v("lb-city")) { toast("شهر را انتخاب کنید"); focusField("lb-city"); return; }
+  if (!/^(0\d{9,10}|[1-9]\d{3,7})$/.test(v("lb-phone").replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[\s-]/g, ""))) { toast("تلفن " + ow + " را با پیش‌شماره یا شماره‌ی کوتاه ۴ تا ۸ رقمی وارد کنید"); focusField("lb-phone"); return; }
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v("lb-email"))) { toast("ایمیل " + ow + " را وارد کنید"); focusField("lb-email"); return; }
   if (!pinned) { toast("لطفاً موقعیت مرکز را روی نقشه پین کنید"); focusField("pick-map"); return; }
   try {
     const r = await busy(btn, () => API.post("employer/lab", { lab: Object.assign(labForm(), { id: editingLab }) }));

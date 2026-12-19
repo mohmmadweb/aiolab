@@ -119,6 +119,8 @@ function aio_mk_org_extra(int $id, bool $full = false): array
     if (!$types) $types = ['manufacturer' => ['manufacturer'], 'importer' => ['importer'], 'distributor' => ['distributor']][(string) aio_meta($id, 'org_kind', '')] ?? [];
     return [
         'companyTypes' => $types, 'labType' => (string) aio_meta($id, 'lab_type', ''),
+        'labTypes' => array_values(array_filter((array) aio_meta($id, 'lab_types', []))) ?: array_values(array_filter([(string) aio_meta($id, 'lab_type', '')])),
+        'provinces' => array_values(array_filter((array) aio_meta($id, 'provinces', []))),
         'groups' => array_values((array) aio_meta($id, 'groups', [])), 'represents' => array_values((array) aio_meta($id, 'represents', [])),
         'repairs' => array_values((array) aio_meta($id, 'repairs', [])), 'equipment' => array_values((array) aio_meta($id, 'equipment', [])),
         'ceo' => (object) array_filter($ceo_out, fn($v) => $v !== ''), 'catalogs' => $cats, 'documents' => $docs,
@@ -348,7 +350,8 @@ function aio_mk_api_org(WP_REST_Request $r)
     if (!aio_mk_owns_org($uid, $id)) return aio_err('سازمان پیدا نشد.', 404);
     $d = (array) aio_p($r, 'org', []);
     if (array_key_exists('companyTypes', $d)) aio_set_meta($id, 'company_types', aio_mk_list($d['companyTypes'], 6, 60));
-    if (array_key_exists('labType', $d)) aio_set_meta($id, 'lab_type', aio_mk_str($d['labType'], 60));
+    if (array_key_exists('labTypes', $d)) { $lt = aio_mk_list($d['labTypes'], 10, 60); if ($lt) { aio_set_meta($id, 'lab_types', $lt); aio_set_meta($id, 'lab_type', $lt[0]); } }
+    elseif (array_key_exists('labType', $d)) aio_set_meta($id, 'lab_type', aio_mk_str($d['labType'], 60));
     if (array_key_exists('groups', $d)) aio_set_meta($id, 'groups', aio_mk_list($d['groups'], 20, 60));
     if (array_key_exists('represents', $d)) aio_set_meta($id, 'represents', aio_mk_list($d['represents'], 30, 60));
     if (array_key_exists('repairs', $d)) aio_set_meta($id, 'repairs', array_values(array_filter(aio_mk_rows($d['repairs'], ['group' => 60, 'item' => 80, 'brand' => 60, 'models' => 120], 30), fn($x) => $x['item'] && $x['brand'])));

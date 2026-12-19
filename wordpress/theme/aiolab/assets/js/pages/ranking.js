@@ -23,7 +23,6 @@ function render() {
 
   list.sort((a, b) => {
     if (metric === "total") return labScore(b) - labScore(a);
-    if (metric === "avgSalary") return b.avgSalary - a.avgSalary;
     return b.ratingBreakdown[metric] - a.ratingBreakdown[metric];
   });
 
@@ -43,7 +42,6 @@ function render() {
       <td><span class="tiny-chip">${sectorName(l.sector)}</span></td>
       <td class="score"><b>${fa(labScore(l))}</b>${starsHTML(l.rating, "sm")}</td>
       ${METRICS.map(m => `<td class="${metric === m ? "hl" : ""}">${fa(l.ratingBreakdown[m])}</td>`).join("")}
-      <td class="${metric === "avgSalary" ? "hl" : ""}"><b>${fa(l.avgSalary)}</b> م.ت</td>
       <td>${fa(l.ratingCount)}</td>
     </tr>`;
   }).join("") || `<tr><td colspan="20"><div class="empty-inline">${AIO_LABS.length ? "مرکزی با این فیلترها نیست." : "هنوز مرکزی ثبت نشده است؛ رتبه‌ها با اولین نظرهای کاربران ساخته می‌شوند."}</div></td></tr>`;

@@ -156,7 +156,7 @@ function render() {
   const f = currentFilters();
   let list = orgsOfType(ORG_TYPE).filter(l =>
     (!f.q || l.name.includes(f.q)) &&
-    (!f.prov || l.provinceId === f.prov) &&
+    (!f.prov || l.provinceId === f.prov || (l.provinces || []).includes(f.prov)) &&
     (!f.city || l.city === f.city) &&
     (!f.sector || l.sector === f.sector) &&
     (!f.kind || l.orgKind === f.kind) &&

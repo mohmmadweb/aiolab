@@ -765,7 +765,7 @@ function aio_api_org_profile(WP_REST_Request $r)
     }
     if (isset($d['phone'])) {
         $p = aio_en_digits(trim((string) $d['phone']));
-        if (!preg_match('/^0\d{9,10}$/', preg_replace('/[\s\-]/', '', $p))) return aio_err('تلفن سازمان لازم است (با پیش‌شماره، مثلاً ۰۲۱۲۲۲۲۰۰۰۰).', 422, ['field' => 'phone']);
+        if (!aio_org_phone_ok($p)) return aio_err('تلفن لازم است (با پیش‌شماره مثل ۰۲۱۲۲۲۲۰۰۰۰، یا شماره‌ی کوتاه ۴ تا ۸ رقمی).', 422, ['field' => 'phone']);
         aio_set_meta($id, 'phone', $p);
     }
     if (isset($d['email'])) {

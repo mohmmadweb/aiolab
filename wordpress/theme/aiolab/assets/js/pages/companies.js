@@ -48,18 +48,17 @@ function render() {
   const f = currentFilters();
   let list = orgsOfType(ORG_TYPE).filter(l =>
     (!f.q || l.name.includes(f.q)) &&
-    (!f.prov || l.provinceId === f.prov) &&
+    (!f.prov || l.provinceId === f.prov || (l.provinces || []).includes(f.prov)) &&
     (!f.city || l.city === f.city) &&
     (!f.sector || l.sector === f.sector) &&
     (!f.kind || l.orgKind === f.kind) &&
-    (!f.type || (ORG_TYPE === "company" ? orgCompanyTypes(l).includes(f.type) : l.labType === f.type)) &&
+    (!f.type || (ORG_TYPE === "company" ? orgCompanyTypes(l).includes(f.type) : orgLabTypes(l).includes(f.type))) &&
     (!f.group || (l.groups || []).includes(f.group)) &&
     (!f.brand || (l.represents || []).includes(f.brand)) &&
     (!f.verified || l.verified));
 
   const jobsOf = l => AIO_JOBS.filter(j => j.labId === l.id).length;
   if (f.sort === "rating") list.sort((a, b) => labScore(b) - labScore(a));
-  if (f.sort === "salary") list.sort((a, b) => b.avgSalary - a.avgSalary);
   if (f.sort === "jobs")   list.sort((a, b) => jobsOf(b) - jobsOf(a));
   if (f.sort === "name")   list.sort((a, b) => a.name.localeCompare(b.name, "fa"));
 
@@ -78,7 +77,6 @@ function render() {
         <span>${esc(l.city)} · ${esc(l.tagline || sectorName(l.sector))}</span>
         <div class="ms-meta">
           ${starsHTML(l.rating)} <b>${fa(l.rating)}</b>
-          <i>·</i> میانگین حقوق ${fa(l.avgSalary)} م.ت
           <i>·</i> ${fa(AIO_JOBS.filter(j => j.labId === l.id).length)} آگهی
         </div>
       </div>

@@ -61,13 +61,34 @@ function aio_persona_links($u): array
     return [aio_page_url('dashboard'), 'داشبورد من', aio_page_url('dashboard', '#notifications'), 'اعلان‌ها'];
 }
 
+/** منوی آزمایشگاه و شرکت: بخش‌های ویژه‌ی کارجو (فرصت شغلی، رزومه، آزمون، خودارزیابی، MBTI، مسیر یادگیری، چالش) دیده نمی‌شود
+    و گروهی که از آن خالی شد «آموزش و مدارک» می‌شود با پیوند «مدارک و پروانه‌ها»؛ آکادمی می‌ماند */
+function aio_menu_for($u): array
+{
+    $tree = aio_menu_tree('primary');
+    if (!$u || !function_exists('aio_persona') || !in_array(aio_persona($u), ['lab', 'company'], true)) return $tree;
+    $hide = ['/jobs/', '/dashboard/#resume', '/exams/', '/assessment/', '/mbti/', '/courses/#paths', '/challenges/'];
+    $is_hidden = fn($url) => in_array(wp_make_link_relative((string) $url), $hide, true);
+    $out = [];
+    foreach ($tree as $item) {
+        if (!$item['children']) { if (!$is_hidden($item['url'])) $out[] = $item; continue; }
+        $kids = array_values(array_filter($item['children'], fn($c) => !$is_hidden($c['url'])));
+        if (count($kids) < count($item['children']) && count($item['children']) - count($kids) >= 3) {
+            $item['title'] = 'آموزش و مدارک';
+            $kids[] = ['title' => 'مدارک و پروانه‌ها', 'url' => aio_page_url('employer', '#orgprofile'), 'desc' => 'پروانه‌ی تأسیس، پروانه‌ی مسئول فنی و گواهی‌های مرکز', 'icon' => 'shield', 'parent' => 0, 'children' => [], 'target' => ''];
+        }
+        if ($kids) { $item['children'] = $kids; $out[] = $item; }
+    }
+    return $out;
+}
+
 function aio_render_header(): void
 {
     $u = wp_get_current_user();
     $logged = $u && $u->ID;
     $role = $logged ? aio_user_role($u) : '';
     $nav = '';
-    foreach (aio_menu_tree('primary') as $i => $item) {
+    foreach (aio_menu_for($logged ? $u : null) as $i => $item) {
         if (!$item['children']) {
             $nav .= '<a href="' . esc_url($item['url']) . '" class="nav-link ' . (aio_is_current_url($item['url']) ? 'active' : '') . '">' . esc_html($item['title']) . '</a>';
             continue;

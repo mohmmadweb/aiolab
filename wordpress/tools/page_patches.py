@@ -79,11 +79,9 @@ PATCHES["employer"] = [
         <h2 id="lb-form-title">اطلاعات مرکز</h2>'''),
     ('''          <div class="form-field full"><label>آدرس دقیق</label><input type="text" id="lb-address" placeholder="خیابان، کوچه، پلاک"></div>''',
      '''          <div class="form-field full"><label>آدرس دقیق</label><input type="text" id="lb-address" placeholder="خیابان، کوچه، پلاک"></div>
-          <div class="form-field"><label>تلفن سازمان *</label><input type="tel" id="lb-phone" dir="ltr" placeholder="021xxxxxxxx"></div>
-          <div class="form-field"><label>ایمیل سازمان *</label><input type="email" id="lb-email" dir="ltr" placeholder="info@example.ir"></div>
-          <div class="form-field"><label>وب‌سایت</label><input type="url" id="lb-website" dir="ltr" placeholder="https://"></div>
-          <div class="form-field"><label>تعداد پرسنل</label><input type="number" id="lb-staff" min="1"></div>'''),
-    ('<input type="text" id="lb-salary-date" value="۱۴۰۵/۰۴/۰۵" readonly>', '<input type="text" id="lb-salary-date" value="" readonly>'),
+          <div class="form-field"><label><span class="lb-ow">تلفن آزمایشگاه</span> *</label><input type="tel" id="lb-phone" dir="ltr" placeholder="021xxxxxxxx"><small class="muted">با پیش‌شماره، یا شماره‌ی کوتاه ۴ تا ۸ رقمی</small></div>
+          <div class="form-field"><label><span class="lb-ow">ایمیل آزمایشگاه</span> *</label><input type="email" id="lb-email" dir="ltr" placeholder="info@example.ir"></div>
+          <div class="form-field"><label class="lb-ow">وب‌سایت آزمایشگاه</label><input type="url" id="lb-website" dir="ltr" placeholder="https://"></div>'''),
     ('''        <button class="btn btn-outline" onclick="toast('پیش‌نویس ذخیره شد (دمو)')">ذخیره پیش‌نویس</button>
         <button class="btn btn-primary btn-lg" onclick="submitLab()">ثبت مرکز و ارسال برای تأیید</button>''',
      '''        <small class="muted" id="lb-draft-note" style="margin-inline-end:auto"></small>

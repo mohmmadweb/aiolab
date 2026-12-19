@@ -39,26 +39,15 @@ document.addEventListener("DOMContentLoaded", () => {
     : '<p style="color:var(--navy-400);font-size:14px">در حال حاضر آگهی فعالی ندارد.</p>';
 
   /* اطلاعات جانبی */
-  document.getElementById("s-type").textContent = isCo ? (orgCompanyTypes(LAB).map(t => Tax.name("companyTypes", t)).join("، ") || LAB.type) : (LAB.labType ? Tax.name("labTypes", LAB.labType) : LAB.type);
+  document.getElementById("s-type").textContent = isCo ? (orgCompanyTypes(LAB).map(t => Tax.name("companyTypes", t)).join("، ") || LAB.type) : (orgLabTypes(LAB).map(t => Tax.name("labTypes", t)).join("، ") || LAB.type);
   if (isCo && document.getElementById("s-type-l")) document.getElementById("s-type-l").textContent = "نوع شرکت";
   document.getElementById("s-sector").textContent = sectorName(LAB.sector);
-  document.getElementById("s-kind").textContent = orgKindName(LAB.orgKind);
   document.getElementById("s-city").textContent = (provinceById(LAB.provinceId) || {}).name + " / " + LAB.city;
-  document.getElementById("s-staff").textContent = LAB.staff ? fa(LAB.staff) + " نفر" : "—";
   document.getElementById("s-size").textContent = LAB.size;
   document.getElementById("s-founded").textContent = LAB.founded ? String(LAB.founded).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]) : "—";
   document.getElementById("s-verified").textContent = LAB.verified ? "✓ تأییدشده" : "در انتظار احراز";
   document.getElementById("s-address").textContent = LAB.address || "";
 
-  /* میانگین حقوق */
-  const withSal = AIO_LABS.filter(x => x.avgSalary);
-  const market = withSal.reduce((s, x) => s + x.avgSalary, 0) / Math.max(1, withSal.length);
-  const diff = market ? Math.round((LAB.avgSalary - market) / market * 100) : 0;
-  document.getElementById("s-salary").textContent = fa(LAB.avgSalary);
-  document.getElementById("s-salary-cmp").innerHTML = diff >= 0
-    ? `<span class="up">▲ ${fa(Math.abs(diff))}٪ بالاتر از میانگین بازار</span>`
-    : `<span class="down">▼ ${fa(Math.abs(diff))}٪ پایین‌تر از میانگین بازار</span>`;
-  document.getElementById("s-salary-date").textContent = "ثبت‌شده توسط مرکز · به‌روزرسانی: " + LAB.avgSalaryUpdated;
 
   /* امتیاز و رتبه */
   const ranked = [...AIO_LABS].sort((a, b) => labScore(b) - labScore(a));
@@ -95,7 +84,7 @@ document.addEventListener("DOMContentLoaded", () => {
 function renderOrgExtras(L, isCo) {
   const e = esc, $ = id => document.getElementById(id), show = id => { const el = $(id); if (el) el.hidden = false; };
   if (typeof Tax === "undefined") return;
-  const types = isCo ? orgCompanyTypes(L).map(t => Tax.name("companyTypes", t)) : (L.labType ? [Tax.name("labTypes", L.labType)] : []);
+  const types = isCo ? orgCompanyTypes(L).map(t => Tax.name("companyTypes", t)) : orgLabTypes(L).map(t => Tax.name("labTypes", t));
   $("l-acc").insertAdjacentHTML("afterbegin", types.map(t => `<span style="background:var(--teal-50);color:var(--teal-700);border-color:var(--teal-200)">${e(t)}</span>`).join(""));
   if ((L.groups || []).length) $("l-acc").insertAdjacentHTML("beforeend", L.groups.map(g => `<span>${e(Tax.name("groups", g))}</span>`).join(""));
   const C = L.ceo || {};
@@ -147,7 +136,7 @@ function renderOrgExtras(L, isCo) {
       return `<div class="person"><span class="avatar" style="background:${c === "1" ? "#0d9488" : "#94a3b8"}">${e(name.charAt(0))}</span><div><b>${e(name)}</b><small>${fa(n)} نفر · ${c === "1" ? "فعلی" : "سابق"}</small></div></div>`; }).join(""); }
   const mine = isCo ? orgCompanyTypes(L) : [L.city];
   const sim = AIO_LABS.filter(o => o.id !== L.id && (o.orgType === "company") === isCo &&
-    (isCo ? orgCompanyTypes(o).some(t => mine.includes(t)) || (o.groups || []).some(g => (L.groups || []).includes(g)) : o.city === L.city || (L.labType && o.labType === L.labType))).slice(0, 3);
+    (isCo ? orgCompanyTypes(o).some(t => mine.includes(t)) || (o.groups || []).some(g => (L.groups || []).includes(g)) : o.city === L.city || orgLabTypes(o).some(t => orgLabTypes(L).includes(t)))).slice(0, 3);
   if (sim.length && $("p-similar")) { show("p-similar"); $("l-similar-t").textContent = isCo ? "شرکت‌های هم‌حوزه" : "آزمایشگاه‌های مشابه"; $("l-similar").innerHTML = sim.map(labCardHTML).join(""); }
 }
 
