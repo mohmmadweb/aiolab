@@ -985,3 +985,32 @@ document.addEventListener("DOMContentLoaded", () => {
     if (window.innerWidth > 1080) { g.classList.remove("open"); g.querySelector(".nav-link").setAttribute("aria-expanded", "false"); }
   }));
 });
+
+/* ---------- جدول‌ها در گوشی (۱۴۰۵/۱۰): هر ردیف یک کارت؛ برچسب هر خانه از سرستون ----------
+   استایل در style.css (table.stk)؛ جدول‌هایی که خودشان نسخه‌ی موبایل دارند با کلاس no-stack کنار گذاشته می‌شوند */
+(function () {
+  function stackTables() {
+    document.querySelectorAll("table.data, table.price-table, table.rank-table").forEach(t => {
+      if (t.matches(".ats-table, .no-stack") || t.closest(".sx-table") || !t.tHead || !t.tHead.rows.length) return;
+      const heads = [];
+      for (const c of t.tHead.rows[0].cells) for (let k = 0; k < (c.colSpan || 1); k++) heads.push(c.textContent.trim());
+      if (heads.length < 3) return;
+      if (!t.classList.contains("stk")) t.classList.add("stk");
+      for (const b of t.tBodies) for (const tr of b.rows) {
+        let i = 0;
+        for (const td of tr.cells) {
+          const span = td.colSpan || 1;
+          if (span > 1) { if (!td.classList.contains("stk-full")) td.classList.add("stk-full"); }
+          else if (heads[i] && td.getAttribute("data-l") !== heads[i]) td.setAttribute("data-l", heads[i]);
+          i += span;
+        }
+      }
+    });
+  }
+  let queued = 0;
+  const run = () => { queued = 0; stackTables(); };
+  document.addEventListener("DOMContentLoaded", () => {
+    run();
+    new MutationObserver(() => { if (!queued) queued = requestAnimationFrame(run); }).observe(document.body, { childList: true, subtree: true });
+  });
+})();

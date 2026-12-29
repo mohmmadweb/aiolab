@@ -2883,3 +2883,62 @@ table.data .chip { white-space: nowrap; }
 .ro-note { font-size: 12.5px; color: var(--muted, #64748b); }
 .pending-lab-note { display: flex; gap: 10px; align-items: center; background: #fffbeb; border: 1px solid #fde68a; color: #92400e; border-radius: 12px; padding: 12px 16px; margin: 0 0 16px; font-size: 14px; }
 .pending-lab-note a { color: inherit; font-weight: 700; }
+
+/* ===============================================
+   لایه ۱۰ — بازبینی کامل ریسپانسیو (۱۴۰۵/۱۰/۰۸)
+   =============================================== */
+/* پنجره‌ی پیام‌ها و اعلان‌ها در گوشی: زیر سربرگ و هم‌عرض صفحه (قبلاً ۳۲۰ پیکسل ثابت بود و از لبه بیرون می‌زد) */
+@media (max-width: 600px) {
+  .site-header .header-inner { position: relative; }
+  .msg-wrap { position: static; }
+  .msg-menu { left: 0; right: 0; width: auto; top: calc(100% + 4px); max-height: min(70vh, 520px); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .msg-head { position: sticky; top: 0; z-index: 1; }
+  .msg-item p { overflow-wrap: anywhere; }
+  /* منوی حساب: مثل پنجره‌ی پیام‌ها به سربرگ تکیه کند تا در هر ترتیبی از دکمه‌ها داخل صفحه بماند */
+  .user-chip { position: static; }
+  .user-menu { left: 0; right: auto; top: calc(100% + 4px); max-width: calc(100vw - 24px); z-index: 150; }
+}
+/* جدول‌ها در گوشی: هر ردیف یک کارت و نام ستون کنار هر مقدار (برچسب‌ها را app.js از سرستون می‌گذارد) */
+@media (max-width: 640px) {
+  table.stk { min-width: 0 !important; width: 100%; display: block; }
+  table.stk thead { display: none; }
+  table.stk tbody, table.stk tr { display: block; width: 100%; }
+  table.stk tr { padding: 10px 14px; border-bottom: 1px solid var(--navy-100); }
+  table.stk tbody tr:last-child { border-bottom: 0; }
+  table.stk td, table.stk tbody th { display: block; position: relative; width: 100%; min-width: 0 !important; min-height: 26px; border: 0 !important;
+    padding: 5px 0 !important; padding-inline-start: calc(36% + 10px) !important; text-align: right !important; white-space: normal; overflow-wrap: anywhere; }
+  table.stk td::before, table.stk tbody th::before { content: attr(data-l); position: absolute; inset-inline-start: 0; top: 6px; width: 36%;
+    font-size: 12px; font-weight: 600; color: var(--navy-400); line-height: 1.7; white-space: normal; }
+  table.stk td:not([data-l]), table.stk td.stk-full { padding-inline-start: 0 !important; }
+  table.stk td:not([data-l])::before, table.stk td.stk-full::before { display: none; }
+  table.stk td:not([data-l]):not(.stk-full) { text-align: left !important; }
+  table.stk td:empty { display: none; }
+  table.stk td input, table.stk td select, table.stk td textarea { width: 100%; min-width: 0 !important; }
+  table.stk td .chip, table.stk td .status { white-space: normal; }
+  .table-wrap:has(> table.stk), .price-table-wrap:has(> table.stk), .rank-table-wrap:has(> table.stk), .rep-scroll:has(> table.stk) { overflow-x: visible !important; }
+  table.rank-table.stk td.rl a { justify-content: flex-start; }
+  table.price-table.stk td { font-size: 13px; }
+}
+/* فرم‌های جستجوی محصول و تعمیرکار (پنل آزمایشگاه، صفحه‌ی اول): ظاهر یکسان با بقیه‌ی فرم‌ها و تمام‌عرض در گوشی */
+.mk-search input, .mk-search select { padding: 10px 12px; border: 1.5px solid var(--navy-200); border-radius: 10px; font: inherit; font-size: 14px; background: #fff; color: var(--navy-800); min-height: 42px; }
+.mk-search input:focus, .mk-search select:focus { outline: none; border-color: var(--teal-500); }
+@media (max-width: 480px) {
+  .mk-search > input, .mk-search > select { flex: 1 1 100%; }
+  .mk-search > .btn { flex: 1 1 auto; }
+  .mk-search > b { flex: 1 1 100%; }
+}
+/* ویرایشگر فهرست‌های پنل مدیریت: فیلدها هم‌شکل فرم‌های سایت؛ در گوشی نام ستون بالای هر فیلد */
+.adm-row input[type=text], .adm-row select { padding: 8px 10px; border: 1.5px solid var(--navy-200); border-radius: 8px; font: inherit; font-size: 13.5px; background: #fff; color: var(--navy-800); min-height: 38px; }
+.adm-row input[type=text]:focus, .adm-row select:focus { outline: none; border-color: var(--teal-500); }
+@media (max-width: 720px) {
+  .adm-row:not(.adm-head) { padding: 10px 0; border-bottom-color: var(--navy-100); }
+  .adm-row:not(.adm-head) > div[data-l]::before { content: attr(data-l); display: block; font-size: 11.5px; font-weight: 600; color: var(--navy-400); margin-bottom: 3px; }
+  .adm-row:not(.adm-head) > .adm-use:not(:empty)::before { content: attr(data-l) ": "; }
+  .adm-row:not(.adm-head) > .adm-use { width: auto; margin-inline-end: auto; }
+  .adm-act button { padding: 6px 12px; }
+}
+/* تبلت و لپ‌تاپ کوچک (۶۲۱ تا ۱۲۴۰): چیدمان‌های دوستونه فاصله‌ی کناری container را صفر می‌کردند و متن به لبه‌ی صفحه می‌چسبید */
+@media (min-width: 621px) and (max-width: 1240px) {
+  .container.dash-layout, .container.listing-layout, .container.detail-layout, .container.feed-layout,
+  .container.learn-layout, .container.builder-layout, .container.faq-layout { padding-inline: 20px; }
+}
